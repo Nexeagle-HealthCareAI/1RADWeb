@@ -116,8 +116,9 @@
 .ct-row-2 > .side { flex: 1 1 320px; }
 
 /* auth */
-.ct-auth { display: flex; align-items: flex-start; justify-content: center; padding: 64px 16px 32px; }
-.ct-auth-card { width: 100%; max-width: 420px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 28px 22px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 1px 3px rgba(16,24,40,.06); }
+.ct-auth { display: flex; align-items: center; justify-content: center; min-height: 100%; padding: 32px 16px; }
+.ct-auth-card { width: 100%; max-width: 420px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 32px 28px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 12px 32px rgba(16,24,40,.08), 0 1px 3px rgba(16,24,40,.06); }
+@media (max-width: 480px) { .ct-auth { align-items: flex-start; padding-top: 40px; } .ct-auth-card { padding: 26px 20px; } }
 .ct-auth-card.wide { max-width: 480px; }
 .ct-auth-head { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .ct-auth-head h1 { font-size: 26px; font-weight: 700; }
@@ -137,7 +138,6 @@
 /* fields */
 .ct-form { display: flex; flex-direction: column; gap: 16px; }
 .ct-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); min-width: 0; }
-.ct-field > span:first-child { display: block; }
 .ct-field input, .ct-field select { height: 48px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; font-size: 16px; font-weight: 500; width: 100%; min-width: 0; }
 .ct-field input:focus, .ct-field select:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-ring); }
 .ct-field input.strong { font-weight: 700; }
@@ -145,9 +145,10 @@
 .ct-field small { font-weight: 500; }
 .ct-field.inline { flex-direction: row; align-items: center; gap: 8px; color: var(--ink-3); }
 .ct-field.inline input { height: 38px; font-size: 14px; border-radius: 10px; width: auto; }
-.ct-input-wrap { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; padding-right: 2px; }
+.ct-input-wrap { display: flex; flex-direction: row; align-items: center; height: 48px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; padding-right: 2px; }
 .ct-input-wrap:focus-within { border-color: var(--teal); box-shadow: 0 0 0 4px var(--teal-ring); }
-.ct-input-wrap input { border: 0 !important; box-shadow: none !important; }
+.ct-input-wrap input { flex: 1; min-width: 0; height: 46px !important; border: 0 !important; box-shadow: none !important; }
+.ct-input-wrap .ct-icon-btn { flex: 0 0 auto; }
 .ct-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--ink-2); }
 .ct-check input { width: 20px; height: 20px; accent-color: var(--teal); }
 .ct-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
