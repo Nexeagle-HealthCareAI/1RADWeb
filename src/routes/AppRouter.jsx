@@ -54,6 +54,8 @@ const OperationsBoard = lazy(() => import('../pages/OperationsBoard'));
 const StatusTracking = lazy(() => import('../pages/StatusTracking'));
 const DoctorReferralPortal = lazy(() => import('../pages/DoctorReferralPortal'));
 const WaitingAreaBoard = lazy(() => import('../pages/WaitingAreaBoard'));
+// CT Calculations: a standalone day book with its own shared sign-in (not a 1Rad staff page).
+const CtApp = lazy(() => import('../pages/ct/CtApp'));
 
 // Minimal centered fallback while a lazy page chunk loads — typically a
 // few hundred ms on a warm cache, so deliberately lightweight rather than
@@ -122,6 +124,8 @@ export default function AppRouter() {
       {/* Public secure study share — anonymous, signed 24h token in the path. */}
       <Route path="/share/:token" element={<SharedStudyPage />} />
       <Route path="/waiting-board" element={<WaitingAreaBoard />} />
+      {/* CT Calculations — own login (admin@123), own tables; see pages/ct/CtApp.jsx. */}
+      <Route path="/ct/*" element={<CtApp />} />
       <Route 
         path="/register" 
         element={<RegisterPage />} 
