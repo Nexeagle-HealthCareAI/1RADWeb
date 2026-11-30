@@ -643,7 +643,11 @@ const SaveStatusPill = ({ saveStatus, lastSavedAt }) => {
   } else if (saveStatus === 'saving') {
     label = 'Saving…'; color = COLOR.accent; bg = COLOR.accentSoft;
     anim = 'narrative-save-pulse 1.2s ease-in-out infinite';
-  } else if (saveStatus === 'saved') {
+  } else if (saveStatus === 'offline') {
+    label = 'No internet · kept on this computer'; color = '#b45309'; bg = 'rgba(251,191,36,0.16)';
+  } else if (saveStatus === 'conflict') {
+    label = 'Someone else changed this report'; color = '#b91c1c'; bg = 'rgba(220,38,38,0.10)';
+  } else if (saveStatus === 'saved' && !lastSavedAt) {
     label = '✓ Saved'; color = '#16a34a'; bg = 'rgba(22,163,74,0.12)';
   } else if (lastSavedAt) {
     const t = (lastSavedAt instanceof Date ? lastSavedAt : new Date(lastSavedAt))

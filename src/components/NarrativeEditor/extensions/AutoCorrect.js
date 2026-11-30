@@ -3,48 +3,26 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { lookupAutoCorrect } from '../data/autoCorrectMap';
 
 /**
- * AutoCorrect — smart typography + medical-typo replacements fired on
- * Space or Enter.
+ * AutoCorrect — a small set of typing fixes fired on Space or Enter, and
+ * NEVER silent: every change is announced (the editor's status bar shows
+ * "Changed X to Y · Undo · Never change this"), can be taken back with one
+ * press, and can be switched off for good per item.
  *
- * Checks the text immediately before the cursor against a table of patterns.
- * When a match is found the matched text is replaced.
+ * What it changes:
+ *   --  → —      ...  → …      ->  → →      <-  → ←      <->  → ↔
+ *   <=  → ≤      >=   → ≥      !=  → ≠
+ *   2.3x1.8cm → 2.3 × 1.8 cm   (measurement house style)
+ *   typing slips from data/autoCorrectMap.js (pnuemonia → pneumonia)
  *
- * Typography rules:
- *   --      → —   (em dash)
- *   ...     → …   (ellipsis)
- *   (c)     → ©
- *   (r)     → ®
- *   (tm)    → ™
- *   1/2     → ½
- *   1/4     → ¼
- *   3/4     → ¾
- *   ->      → →
- *   <-      → ←
- *   <->     → ↔
- *   !=      → ≠
- *   <=      → ≤
- *   >=      → ≥
- *
- * Medical / English typo rules (see data/autoCorrectMap.js):
- *   pnuemonia  → pneumonia
- *   atelactasis → atelectasis
- *   haemorrage → hemorrhage
- *   teh         → the
- *   ...and ~100 more
- *
- * Case is preserved on typo replacement (Pnuemonia → Pneumonia).
- * Each correction is a single undoable step so Ctrl+Z reverts cleanly.
+ * What it deliberately does NOT change any more:
+ *   (c) (r) (tm) → © ® ™ and 1/2 1/4 3/4 → ½ ¼ ¾  — in a report these are
+ *   list markers, side labels and ratios far more often than symbols.
+ *   British ↔ American spelling (oedema stays oedema).
  */
 
 const RULES = [
   { pattern: /--$/,        replacement: '\u2014' },  // em dash
   { pattern: /\.\.\.$/,    replacement: '\u2026' },  // ellipsis
-  { pattern: /\(c\)$/i,    replacement: '\u00a9' },  // ©
-  { pattern: /\(r\)$/i,    replacement: '\u00ae' },  // ®
-  { pattern: /\(tm\)$/i,   replacement: '\u2122' },  // ™
-  { pattern: /1\/2$/,      replacement: '\u00bd' },  // ½
-  { pattern: /1\/4$/,      replacement: '\u00bc' },  // ¼
-  { pattern: /3\/4$/,      replacement: '\u00be' },  // ¾
   { pattern: /<->$/,       replacement: '\u2194' },  // ↔ (must come before <- and ->)
   { pattern: /->$/,        replacement: '\u2192' },  // →
   { pattern: /<-$/,        replacement: '\u2190' },  // ←
@@ -52,6 +30,55 @@ const RULES = [
   { pattern: /<=$/,        replacement: '\u2264' },  // ≤
   { pattern: />=$/,        replacement: '\u2265' },  // ≥
 ];
+
+// ── "Never change this" — remembered on this computer ──────────────────────
+const OFF_KEY = 'narrative-editor:autocorrect-off';
+export const MEASURE_KEY = '#measurement';
+const readOff = () => {
+  try { const v = JSON.parse(window.localStorage.getItem(OFF_KEY) || '[]'); return new Set(Array.isArray(v) ? v : []); }
+  catch { return new Set(); }
+};
+const isOff = (key) => readOff().has(String(key).toLowerCase());
+export function neverAutoCorrect(key) {
+  try {
+    const set = readOff(); set.add(String(key).toLowerCase());
+    window.localStorage.setItem(OFF_KEY, JSON.stringify([...set]));
+  } catch { /* storage unavailable — the choice lasts for nothing, harmless */ }
+}
+
+export const autoCorrectKey = new PluginKey('autoCorrect');
+
+// Apply one correction: replace, remember where it is (so Undo can find it
+// even after more typing), and tell the editor chrome so it can show it.
+function applyCorrection(view, from, to, replacement, offKey) {
+  const original = view.state.doc.textBetween(from, to, undefined, '\x00');
+  view.dispatch(
+    view.state.tr
+      .replaceWith(from, to, view.state.schema.text(replacement))
+      .setMeta('addToHistory', true)
+      .setMeta(autoCorrectKey, { set: { from, to: from + replacement.length, original, replacement, offKey } })
+  );
+  try {
+    window.dispatchEvent(new CustomEvent('narrative-editor:autocorrected', {
+      detail: { dom: view.dom, original, replacement, offKey },
+    }));
+  } catch { /* no window (tests) */ }
+}
+
+/** Put back what the doctor typed. Returns true when something was restored. */
+export function undoLastAutoCorrect(editor) {
+  const view = editor?.view;
+  const last = view && autoCorrectKey.getState(view.state);
+  if (!last) return false;
+  const now = view.state.doc.textBetween(last.from, last.to, undefined, '\x00');
+  if (now !== last.replacement) return false; // edited since — leave it alone
+  view.dispatch(
+    view.state.tr
+      .replaceWith(last.from, last.to, view.state.schema.text(last.original))
+      .setMeta(autoCorrectKey, { clear: true })
+  );
+  return true;
+}
 
 const TRIGGER_KEYS = new Set([' ', 'Enter']);
 
@@ -61,7 +88,21 @@ export const AutoCorrect = Extension.create({
   addProseMirrorPlugins() {
     return [
       new Plugin({
-        key: new PluginKey('autoCorrect'),
+        key: autoCorrectKey,
+
+        // The last correction and where it now sits (mapped through later edits).
+        state: {
+          init: () => null,
+          apply(tr, last) {
+            const meta = tr.getMeta(autoCorrectKey);
+            if (meta?.set) return meta.set;
+            if (meta?.clear) return null;
+            if (!last || !tr.docChanged) return last;
+            const from = tr.mapping.map(last.from, 1);
+            const to = tr.mapping.map(last.to, -1);
+            return to > from ? { ...last, from, to } : null;
+          },
+        },
 
         props: {
           handleKeyDown(view, event) {
@@ -102,13 +143,12 @@ export const AutoCorrect = Extension.create({
             for (const { pattern, replacement } of RULES) {
               const m = textBefore.match(pattern);
               if (m) {
+                if (isOff(m[0])) return false;
                 const from = $from.pos - m[0].length;
                 const to   = $from.pos;
                 // Replace the matched text; return false so Tiptap inserts
                 // the trigger character (space/newline) normally afterwards.
-                view.dispatch(
-                  state.tr.replaceWith(from, to, state.schema.text(replacement))
-                );
+                applyCorrection(view, from, to, replacement, m[0]);
                 return false;
               }
             }
@@ -125,12 +165,10 @@ export const AutoCorrect = Extension.create({
               const dims = measMatch[1].split(/\s*[x×]\s*/).map((s) => s.trim()).filter(Boolean);
               const unit = measMatch[2].toLowerCase();
               const formatted = `${dims.join(' × ')} ${unit}`;
-              if (formatted !== measMatch[0]) {
+              if (formatted !== measMatch[0] && !isOff(MEASURE_KEY)) {
                 const from = $from.pos - measMatch[0].length;
                 const to   = $from.pos;
-                view.dispatch(
-                  state.tr.replaceWith(from, to, state.schema.text(formatted)).setMeta('addToHistory', true)
-                );
+                applyCorrection(view, from, to, formatted, MEASURE_KEY);
               }
               return false; // trigger key (space/Enter) inserts normally after
             }
@@ -146,14 +184,10 @@ export const AutoCorrect = Extension.create({
               const isAllCapsShort = word.length <= 6 && word === word.toUpperCase();
               if (!isAllCapsShort && word.length >= 2) {
                 const corrected = lookupAutoCorrect(word);
-                if (corrected && corrected !== word) {
+                if (corrected && corrected !== word && !isOff(word)) {
                   const from = $from.pos - word.length;
                   const to   = $from.pos;
-                  view.dispatch(
-                    state.tr
-                      .replaceWith(from, to, state.schema.text(corrected))
-                      .setMeta('addToHistory', true)
-                  );
+                  applyCorrection(view, from, to, corrected, word);
                   // fall through to return false so the trigger key inserts
                   return false;
                 }

@@ -45,7 +45,7 @@ import { ListStyles } from './extensions/ListStyles';
 import { Sort } from './extensions/Sort';
 import { MultilevelList } from './extensions/MultilevelList';
 import { PageNumber } from './extensions/PageNumberNode';
-import { AutoCorrect } from './extensions/AutoCorrect';
+import { AutoCorrect, undoLastAutoCorrect, neverAutoCorrect } from './extensions/AutoCorrect';
 import Footnote from './extensions/Footnote';
 import { GrammarCheck, buildOffsetMap, buildGrammarDecorations } from './extensions/GrammarCheck';
 import { SpellCheck, buildSpellDecorations, buildSpellDecorationsForRange, spellCheckKey } from './extensions/SpellCheck';
@@ -519,6 +519,11 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
   placeholder = 'Start typing your radiology report...',
   editable = true,
   onSave,
+  // The page's own save state, when the page does the saving (the report
+  // screen). 'modified' | 'saving' | 'saved' | 'offline' | 'conflict' | ''.
+  // When given, the editor shows THIS and keeps no save state of its own.
+  saveState,
+  savedAt,
   onPrint,
   className = '',
   style = {},
@@ -645,8 +650,12 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
   // Auto-save
   const [saveStatus, setSaveStatus] = useState(''); // '' | 'modified' | 'saving' | 'saved'
   const [lastSavedAt, setLastSavedAt] = useState(null);
-  const autoSaveTimerRef = useRef(null);
-  const fadeTimerRef = useRef(null);
+  // The last thing autocorrect changed, shown in the status bar with Undo.
+  const [autoFix, setAutoFix] = useState(null); // { original, replacement, offKey }
+  // What the ribbon pill and status bar show: the page's truth when it gives
+  // one, else the editor's own "edited since the last manual save" flag.
+  const shownSaveStatus = saveState !== undefined ? saveState : saveStatus;
+  const shownSavedAt = savedAt !== undefined ? (savedAt ? new Date(savedAt) : null) : lastSavedAt;
 
   // Word count goal
   const [wordCountGoal, setWordCountGoal] = useState(null); // null | number
@@ -758,6 +767,10 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
   const handleSave = useCallback(() => {
     flushPendingChange();
     onSave?.();
+    // The editor cannot know whether the save reached the server, so it never
+    // claims "Saved" by itself — it only stops saying "Unsaved changes".
+    setSaveStatus('');
+    setLastSavedAt(null);
     // Return focus to the editor after a manual save so the doctor can
     // immediately Ctrl+Z to undo what they just typed/saved. Clicking the
     // ribbon Save button (or Ctrl+S landing focus on it) blurs the ProseMirror
@@ -2271,28 +2284,33 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
     editor.storage.spellCheck.onOpenSuggestions = (payload) => setSpellPopup({ open: true, ...payload });
   }, [editor]);
 
-  // Auto-save: debounce 3 s after last change, then call onSave()
+  // Autocorrect is never silent: show what it just changed, with Undo, for a
+  // short while (or until the next change).
   useEffect(() => {
-    if (!editor || !onSave) return;
-    const handleUpdate = () => {
-      setSaveStatus('modified');
-      clearTimeout(autoSaveTimerRef.current);
-      clearTimeout(fadeTimerRef.current);
-      autoSaveTimerRef.current = setTimeout(() => {
-        setSaveStatus('saving');
-        try { onSave(); } catch (_) { /* ignore */ }
-        setSaveStatus('saved');
-        setLastSavedAt(new Date());
-        fadeTimerRef.current = setTimeout(() => setSaveStatus(''), 3000);
-      }, 3000);
+    if (!editor) return;
+    let hide = null;
+    const onFix = (e) => {
+      if (e.detail?.dom !== editor.view?.dom) return; // another editor on the page
+      setAutoFix({ original: e.detail.original, replacement: e.detail.replacement, offKey: e.detail.offKey });
+      clearTimeout(hide);
+      hide = setTimeout(() => setAutoFix(null), 12000);
     };
+    window.addEventListener('narrative-editor:autocorrected', onFix);
+    return () => { window.removeEventListener('narrative-editor:autocorrected', onFix); clearTimeout(hide); };
+  }, [editor]);
+
+  // The editor does NOT save by itself. It used to run a 3-second timer that
+  // called onSave() and then showed "Saved" without waiting for an answer —
+  // and every keystroke re-rendered the parent, which cancelled the timer, so
+  // it almost never fired and the badge stuck on "Unsaved changes". Saving is
+  // the owning page's job (useReportAutosave on the report screen); here we
+  // only note that the text changed since the last manual save.
+  useEffect(() => {
+    if (!editor) return;
+    const handleUpdate = () => setSaveStatus('modified');
     editor.on('update', handleUpdate);
-    return () => {
-      editor.off('update', handleUpdate);
-      clearTimeout(autoSaveTimerRef.current);
-      clearTimeout(fadeTimerRef.current);
-    };
-  }, [editor, onSave]);
+    return () => { editor.off('update', handleUpdate); };
+  }, [editor]);
 
   // Inject / update header & footer divs on every .word-page element.
   // These sit alongside .word-page-inner (outside ProseMirror's content hole),
@@ -2678,7 +2696,7 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
         <MobileToolbar
           editor={editor}
           onSave={handleSave}
-          saveStatus={saveStatus}
+          saveStatus={shownSaveStatus}
           isFinalized={isFinalized}
           isFullscreen={isFullscreen || cssFullscreen}
           toggleFullscreen={toggleFullscreen}
@@ -2689,8 +2707,8 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
         <Ribbon
           editor={editor}
           onSave={handleSave}
-          saveStatus={saveStatus}
-          lastSavedAt={lastSavedAt}
+          saveStatus={shownSaveStatus}
+          lastSavedAt={shownSavedAt}
           isFullscreen={isFullscreen || cssFullscreen}
           toggleFullscreen={toggleFullscreen}
           zoom={zoom}
@@ -3227,16 +3245,29 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
           })()}
         </div>
         <div className="statusbar-right">
-          {saveStatus === 'modified' && <span className="autosave-status autosave-modified">Unsaved changes</span>}
-          {saveStatus === 'saving'   && <span className="autosave-status autosave-saving">Saving…</span>}
-          {saveStatus === 'saved'    && <span className="autosave-status autosave-saved">✓ Saved</span>}
-          {!saveStatus && lastSavedAt && (
-            <span className="autosave-status autosave-saved-idle"
-                  title={`Last saved at ${lastSavedAt.toLocaleTimeString()}`}>
-              Saved at {lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          {autoFix && (
+            <span role="status" data-testid="autocorrect-note" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#3730A3', fontWeight: 600 }}>
+              Changed {autoFix.original} to {autoFix.replacement}
+              <button type="button" onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { undoLastAutoCorrect(latestEditorRef.current); setAutoFix(null); try { latestEditorRef.current?.commands.focus(); } catch { /* not ready */ } }}
+                style={{ border: '1px solid #C7D2FE', background: '#EEF2FF', color: '#3730A3', borderRadius: 6, padding: '2px 8px', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}>Undo</button>
+              <button type="button" onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { neverAutoCorrect(autoFix.offKey); undoLastAutoCorrect(latestEditorRef.current); setAutoFix(null); try { latestEditorRef.current?.commands.focus(); } catch { /* not ready */ } }}
+                style={{ border: 'none', background: 'transparent', color: '#4B5563', textDecoration: 'underline', cursor: 'pointer', padding: '2px 4px', font: 'inherit' }}>Never change this</button>
+              <span className="statusbar-sep" />
             </span>
           )}
-          {(saveStatus || lastSavedAt) && <span className="statusbar-sep" />}
+          {shownSaveStatus === 'modified' && <span className="autosave-status autosave-modified">Unsaved changes</span>}
+          {shownSaveStatus === 'saving'   && <span className="autosave-status autosave-saving">Saving…</span>}
+          {shownSaveStatus === 'offline'  && <span className="autosave-status autosave-modified">No internet · kept on this computer</span>}
+          {shownSaveStatus === 'conflict' && <span className="autosave-status autosave-modified">Someone else changed this report</span>}
+          {(shownSaveStatus === 'saved' || !shownSaveStatus) && shownSavedAt && (
+            <span className="autosave-status autosave-saved-idle"
+                  title={`Last saved at ${shownSavedAt.toLocaleTimeString()}`}>
+              ✓ Saved at {shownSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
+          {(shownSaveStatus || shownSavedAt) && <span className="statusbar-sep" />}
           <kbd>Ctrl+S</kbd><span> Save</span>
           <span className="statusbar-sep" />
           <kbd>Ctrl+F</kbd><span> Find</span>

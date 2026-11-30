@@ -2621,6 +2621,14 @@ const ReportingPage = () => {
       placeholder={placeholder}
       editable={!isFinalized}
       onSave={() => handleSaveReport(false)}
+      // One save status: the page saves (useReportAutosave), the editor only
+      // shows it. "saved" is reported only after the server answered.
+      saveState={!isOnline ? 'offline'
+        : saveStatus === 'CONFLICT' ? 'conflict'
+        : saveStatus === 'SAVING' ? 'saving'
+        : saveStatus === 'DIRTY' ? 'modified'
+        : saveStatus === 'SUCCESS' ? 'saved' : ''}
+      savedAt={lastSavedAt || null}
       // Ctrl+P opens the report Preview (which owns the correct A4 print path)
       // instead of the browser's native print, which would dump the whole app
       // chrome with broken layout. The editor's shortcut handler calls this and

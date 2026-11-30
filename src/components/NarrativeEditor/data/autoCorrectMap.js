@@ -11,6 +11,11 @@
  * Matching is case-insensitive on the key; the replacement preserves the
  * typist's leading-case (Pnuemonia → Pneumonia, pnuemonia → pneumonia).
  *
+ * Spelling variety is the typist's choice: a British-spelt typo is fixed to
+ * the British word (haemorrage → haemorrhage) and an American-spelt one to the
+ * American word. Nothing here turns a correctly spelt British word into its
+ * American form or the other way round.
+ *
  * Add entries with: { 'typedform': 'correctform' }
  */
 export const AUTOCORRECT_MAP = {
@@ -25,12 +30,11 @@ export const AUTOCORRECT_MAP = {
   'pneumothroax': 'pneumothorax',
   'pneumothrax': 'pneumothorax',
   'pnuemothorax': 'pneumothorax',
-  'haemorrage': 'hemorrhage',
+  'haemorrage': 'haemorrhage',
   'hemorrage': 'hemorrhage',
-  'haemorhage': 'hemorrhage',
+  'haemorhage': 'haemorrhage',
   'hemorhage': 'hemorrhage',
-  'haemmorhage': 'hemorrhage',
-  'oedema': 'edema',           // BE → AE for consistency in reports
+  'haemmorhage': 'haemorrhage',
   'occulsion': 'occlusion',
   'oclusion': 'occlusion',
   'thromboisis': 'thrombosis',
@@ -102,8 +106,7 @@ export const AUTOCORRECT_MAP = {
   'infract': 'infarct',
   'infarctt': 'infarct',
   'ischemic': 'ischemic',
-  'ishaemic': 'ischemic',
-  'ischaemic': 'ischemic',
+  'ishaemic': 'ischaemic',
   'sublxation': 'subluxation',
   'sublaxation': 'subluxation',
   'flunoroscopy': 'fluoroscopy',
