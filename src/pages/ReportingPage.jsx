@@ -2601,7 +2601,7 @@ const ReportingPage = () => {
     try { localStorage.removeItem(`ne:header-editable:${appointmentId}`); } catch { /* storage blocked */ }
   };
 
-  const renderNarrativeEditor = (placeholder) => {
+  const renderNarrativeEditor = (placeholder, opts = {}) => {
     // The editable patient header (buildPatientHeaderHtml) is injected into the
     // report CONTENT, while the locked premium banner (PatientInfoBlock) renders
     // as firstPageBanner chrome. They must NEVER show together. The headerEditable
@@ -2629,6 +2629,9 @@ const ReportingPage = () => {
         : saveStatus === 'DIRTY' ? 'modified'
         : saveStatus === 'SUCCESS' ? 'saved' : ''}
       savedAt={lastSavedAt || null}
+      // Report pad: simple tools (large buttons + picture tiles) instead of the ribbon.
+      simpleTools={!!opts.simpleTools}
+      simpleToolsStart={opts.simpleToolsStart || null}
       // Ctrl+P opens the report Preview (which owns the correct A4 print path)
       // instead of the browser's native print, which would dump the whole app
       // chrome with broken layout. The editor's shortcut handler calls this and
@@ -2737,12 +2740,21 @@ const ReportingPage = () => {
 
   return (
     <>
-    <div className="reporting-app-container" style={{ position: 'relative', overflow: 'hidden' }}>
+    <div className="reporting-app-container" style={{ position: 'relative', overflow: 'hidden' }}
+      ref={(el) => {
+        // Fit the screen exactly. The old fixed "100vh - 20px" ignored the app
+        // header above this page, so the bottom row (Preview / Sign) sat ~60px
+        // below the fold and the doctor had to scroll the page to sign.
+        if (!el) return;
+        const scroller = el.closest('.page-content');
+        const top = el.getBoundingClientRect().top + (scroller ? scroller.scrollTop : 0);
+        el.style.setProperty('--rp-h', `${Math.max(420, window.innerHeight - top)}px`);
+      }}>
 
       {/* SCOPED CSS */}
       <style>{`
         .reporting-app-container {
-          height: calc(100vh - 20px);
+          height: var(--rp-h, calc(100vh - 20px));
           width: calc(100% - 24px);
           margin-left: 24px;
           margin-top: 20px;
@@ -3930,6 +3942,10 @@ const ReportingPage = () => {
             selectedTemplateId={selectedTemplateId}
             setSelectedTemplateId={setSelectedTemplateId}
             applyEditorContent={applyEditorContent}
+            editorText={editorText}
+            insertIntoEditor={(html) => { try { editorRef.current?.insertContent?.(html); } catch { /* editor not ready */ } }}
+            modality={String(activeService?.modality || activeAppointment?.modality || '')}
+            studyName={String(activeService?.serviceName || activeAppointment?.service || '')}
             impression={impression}
             setImpression={setImpression}
             advice={advice}

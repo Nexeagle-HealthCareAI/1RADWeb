@@ -30,6 +30,7 @@ import { CharacterCount } from '@tiptap/extension-character-count';
 import { Extension, Mark, InputRule } from '@tiptap/core';
 import EditorToolbar from './EditorToolbar';
 import Ribbon from './Ribbon';
+import SimpleTools from './SimpleTools';
 import MobileToolbar from './MobileToolbar';
 import SlashMenu from './SlashMenu';
 import TermAutocomplete from './TermAutocomplete';
@@ -524,6 +525,12 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
   // When given, the editor shows THIS and keeps no save state of its own.
   saveState,
   savedAt,
+  // Simple tools: a few large buttons with the rest as picture tiles behind
+  // "More tools" (see SimpleTools.jsx), instead of the ribbon. The classic
+  // ribbon stays one press away. simpleToolsStart is the host's own buttons
+  // (e.g. "All normal") shown first in that row.
+  simpleTools = false,
+  simpleToolsStart = null,
   onPrint,
   className = '',
   style = {},
@@ -652,6 +659,7 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
   const [lastSavedAt, setLastSavedAt] = useState(null);
   // The last thing autocorrect changed, shown in the status bar with Undo.
   const [autoFix, setAutoFix] = useState(null); // { original, replacement, offKey }
+  const [classicTools, setClassicTools] = useState(false); // simpleTools host chose "All tools"
   // What the ribbon pill and status bar show: the page's truth when it gives
   // one, else the editor's own "edited since the last manual save" flag.
   const shownSaveStatus = saveState !== undefined ? saveState : saveStatus;
@@ -2299,6 +2307,15 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
     return () => { window.removeEventListener('narrative-editor:autocorrected', onFix); clearTimeout(hide); };
   }, [editor]);
 
+  // Host buttons outside the editor ("Take me there") reach in through an
+  // event, like the other narrative-editor:* ones.
+  useEffect(() => {
+    if (!editor) return;
+    const nextField = () => { jumpReportField(editor, 1); };
+    window.addEventListener('narrative-editor:next-field', nextField);
+    return () => window.removeEventListener('narrative-editor:next-field', nextField);
+  }, [editor]);
+
   // The editor does NOT save by itself. It used to run a 3-second timer that
   // called onSave() and then showed "Saved" without waiting for an answer —
   // and every keystroke re-rendered the parent, which cancelled the timer, so
@@ -2703,7 +2720,49 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
           position="top"
         />
       )}
-      {!previewMode && !isMobile && (
+      {!previewMode && !isMobile && simpleTools && !classicTools && (
+        <SimpleTools
+          editor={editor}
+          start={simpleToolsStart}
+          disabled={isFinalized}
+          voice={{ supported: voice.supported, active: voice.active, toggle: voice.toggle }}
+          on={{
+            templates: () => setTemplatesOpen(true),
+            normalFindings: () => setNormalFindingsOpen(true),
+            measurement: () => setMeasurementOpen(true),
+            rads: () => setRadsOpen(true),
+            snippets: () => setSnippetManagerOpen(true),
+            versions: () => setVersionsOpen(true),
+            qualityCheck: handleRunQualityCheck,
+            toggleSpellcheck: () => setSpellcheckOn(v => !v),
+            spellcheckOn,
+            comments: () => setCommentsOpen(v => !v),
+            addComment: () => {
+              if (!editor || editor.state.selection.empty) { showToast('Select the words the note is about first', 'warning'); return; }
+              const id = 'cmt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+              editor.commands.addComment(id);
+              setComments(prev => [...prev, { id, text: '', author: trackAuthorRef.current, date: new Date().toISOString(), resolved: false, replies: [] }]);
+              setPendingCommentId(id);
+              setCommentsOpen(true);
+            },
+            zoomIn: () => setZoom(z => ZOOM_LEVELS.find(l => l > z) ?? z),
+            zoomOut: () => setZoom(z => [...ZOOM_LEVELS].reverse().find(l => l < z) ?? z),
+            fullscreen: toggleFullscreen,
+            classic: () => setClassicTools(true),
+            tidy: onWholeReportAi && !aiBusy ? () => onWholeReportAi('polish') : null,
+          }}
+        />
+      )}
+      {!previewMode && !isMobile && simpleTools && classicTools && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', background: '#EEF2FF', borderBottom: '1px solid #C7D2FE', fontSize: 14, color: '#3730A3' }}>
+          <button type="button" onClick={() => setClassicTools(false)}
+            style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #3730A3', background: 'white', color: '#3730A3', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            ← Simple tools
+          </button>
+          All tools
+        </div>
+      )}
+      {!previewMode && !isMobile && !(simpleTools && !classicTools) && (
         <Ribbon
           editor={editor}
           onSave={handleSave}
@@ -2791,7 +2850,7 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
           access. Restructures the report AND fixes spelling/grammar in one pass,
           then opens the before/after review. Renders under the desktop ribbon and
           the mobile toolbar alike; inside containerRef so it survives fullscreen. */}
-      {onWholeReportAi && !previewMode && (
+      {onWholeReportAi && !previewMode && !(simpleTools && !classicTools && !isMobile) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 14px', borderBottom: '1px solid #ece9fb', background: 'linear-gradient(90deg,#faf9ff,#f3f0ff)', flexShrink: 0 }}>
           <button
             type="button"
@@ -2875,7 +2934,7 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
         </div>
       )}
 
-      {!previewMode && showRuler && (
+      {!previewMode && showRuler && !(simpleTools && !classicTools) && (
         <HorizontalRuler editor={editor} zoom={zoom} pageMargins={pageMargins} />
       )}
 

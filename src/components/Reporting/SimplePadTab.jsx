@@ -3,6 +3,36 @@ import { t } from '../../i18n';
 import { C, FONT } from '../saral/tokens';
 import SearchableTemplatePicker from '../SearchableTemplatePicker';
 import { sanitizeReportHtml } from '../../utils/sanitizeHtml';
+import { NORMAL_FINDINGS } from '../NarrativeEditor/data/normalFindings';
+
+// ── Ready sentences — the normal-findings library cut into single sentences ──
+const MOD_ALIAS = { 'X-RAY': 'XRAY', XRAY: 'XRAY', CR: 'XRAY', DX: 'XRAY', US: 'US', USG: 'US', ULTRASOUND: 'US', CT: 'CT', MRI: 'MRI', MR: 'MRI' };
+const modKey = (m) => MOD_ALIAS[String(m || '').toUpperCase().trim()] || String(m || '').toUpperCase().trim();
+const plain = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+function sentencesOf(entry) {
+  const out = [];
+  for (const sec of entry.sections || []) {
+    const re = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+    let m;
+    while ((m = re.exec(sec.html || '')) !== null) {
+      const text = plain(m[1]);
+      if (text.length > 3) out.push({ text, html: `<p>${m[1]}</p>` });
+    }
+  }
+  return out;
+}
+/** Library entries for this scan, best match for the study name first. */
+function readySetsFor(modality, studyName) {
+  const want = modKey(modality);
+  const sameMod = NORMAL_FINDINGS.filter(e => modKey(e.modality) === want);
+  const pool = sameMod.length ? sameMod : [];
+  const words = String(studyName || '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2);
+  const score = (e) => words.filter(w => String(e.label || '').toLowerCase().includes(w)).length;
+  return [...pool].sort((a, b) => score(b) - score(a));
+}
+// Same shapes the editor's F2 jump treats as a fill-in box.
+const BLANK_RE = /\[[^\][\n]{0,80}\]|_{3,}|\*{3,}/g;
+const countBlanks = (html) => (plain(html).match(BLANK_RE) || []).length;
 
 /**
  * Report pad — the simple reporting tab (Saral look). One rule: the doctor sees
@@ -23,6 +53,10 @@ export default function SimplePadTab({
   selectedTemplateId,
   setSelectedTemplateId,
   applyEditorContent,
+  editorText = '',
+  insertIntoEditor,
+  modality = '',
+  studyName = '',
   impression, setImpression,
   advice, setAdvice,
   saveStatus, lastSavedAt, savingVisible, handleUndoConflict,
@@ -41,6 +75,13 @@ export default function SimplePadTab({
 }) {
   // Images start hidden on tablets (one screen), visible on desktop.
   const [showImgs, setShowImgs] = React.useState(!isTablet);
+  const [readyOpen, setReadyOpen] = React.useState(false);
+  const readySets = React.useMemo(() => readySetsFor(modality, studyName), [modality, studyName]);
+  const [readyId, setReadyId] = React.useState(null);
+  const readySet = readySets.find(e => e.id === readyId) || readySets[0] || null;
+  const readyList = React.useMemo(() => (readySet ? sentencesOf(readySet) : []), [readySet]);
+  const blanks = React.useMemo(() => countBlanks(editorText), [editorText]);
+  const leftText = isFinalized ? '' : blanks > 1 ? t('rp.leftBlanks', { n: blanks }) : blanks === 1 ? t('rp.leftBlank') : !String(impression || '').trim() ? t('rp.leftImpression') : '';
 
   const openSign = React.useCallback(() => {
     if (!isFinalized && canSign) window.dispatchEvent(new CustomEvent('narrative-editor:open-finalize'));
@@ -61,19 +102,50 @@ export default function SimplePadTab({
       : saveStatus === 'CONFLICT' ? t('rp.conflict')
         : lastSavedAt ? t('rp.savedAt', { time: new Date(lastSavedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) })
           : t('rp.unsaved');
-  const savedTone = saveStatus === 'CONFLICT' ? C.danger : !isOnline ? C.dueInk : C.ok;
+  const savedTone = saveStatus === 'CONFLICT' ? C.danger : !isOnline ? C.dueInk : lastSavedAt ? C.ok : C.muted;
 
   const fieldBox = {
     width: '100%', boxSizing: 'border-box', border: `1.5px solid ${C.lineStrong}`, borderRadius: 12,
     padding: '10px 12px', fontFamily: 'inherit', fontSize: 16, lineHeight: 1.5, resize: 'vertical', background: 'white',
   };
 
+  const startButtons = (
+    <>
+          <button type="button" onClick={allNormal} disabled={!selectedTemplate || isFinalized}
+        title={selectedTemplate ? '' : t('rp.pickTemplate')}
+        style={{ height: 44, padding: '0 12px', borderRadius: 12, border: 'none', background: C.okSoft, color: C.ok, fontSize: 15, fontWeight: 800, cursor: selectedTemplate && !isFinalized ? 'pointer' : 'not-allowed', opacity: selectedTemplate && !isFinalized ? 1 : 0.5, fontFamily: 'inherit' }}>
+        {t('rp.allNormal')}
+      </button>
+      {visionEnabled && canSign && !isFinalized && (
+        <button type="button" onClick={onVisionDraft} disabled={!keyImageCount || visionDraft?.busy}
+          title={keyImageCount ? '' : t('rp.aiDraftNeedKeys')}
+          style={{ height: 44, padding: '0 12px', borderRadius: 12, border: `1.5px solid ${C.primary}`, background: 'white', color: C.primary, fontSize: 15, fontWeight: 800, cursor: keyImageCount && !visionDraft?.busy ? 'pointer' : 'not-allowed', opacity: keyImageCount ? 1 : 0.55, fontFamily: 'inherit' }}>
+          ✨ {visionDraft?.busy ? t('rp.aiDrafting') : `${t('rp.aiDraft')}${keyImageCount ? ` (${keyImageCount})` : ''}`}
+        </button>
+      )}
+      <button type="button" onClick={() => setReadyOpen(o => !o)} aria-expanded={readyOpen}
+        style={{ height: 44, padding: '0 12px', borderRadius: 12, border: `1.5px solid ${C.lineStrong}`, background: readyOpen ? C.primarySoft : 'white', color: C.ink, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h5v5H7c0 2 1 3 3 3M14 7h5v5h-3c0 2 1 3 3 3" /></svg>
+        {t('rp.ready')}
+      </button>
+    </>
+  );
+  const step = (n, label, state) => (
+    <li aria-current={state === 'now' ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: state === 'now' ? 800 : 600, color: state === 'done' ? C.ok : state === 'now' ? C.primary : C.muted }}>
+      <span style={{ width: 26, height: 26, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, background: state === 'done' ? C.okSoft : state === 'now' ? C.primary : '#F3F4F6', color: state === 'now' ? 'white' : 'inherit' }}>
+        {state === 'done' ? '✓' : n}
+      </span>
+      {label}
+    </li>
+  );
+  const stepBar = <li aria-hidden="true" style={{ width: 20, height: 2, background: C.lineStrong }} />;
+
   return (
     <div onKeyDown={onKeyDown} style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', background: C.ground, fontFamily: FONT, color: C.ink }}>
 
       {/* Images — half the screen, or a slim handle when hidden */}
       {showImgs ? (
-        <div style={{ width: isTablet ? '44%' : '46%', minWidth: 360, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative', borderRight: `1px solid ${C.line}` }}>
+        <div style={{ width: isTablet ? '44%' : 'clamp(380px, 40%, 560px)', minWidth: 360, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative', borderRight: `1px solid ${C.line}` }}>
           <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>{renderDicomPanel()}</div>
           <button type="button" onClick={() => setShowImgs(false)}
             style={{ position: 'absolute', top: 8, right: 8, zIndex: 30, height: 36, padding: '0 12px', borderRadius: 10, border: '1.5px solid #374151', background: 'rgba(11,17,32,0.85)', color: '#E5E7EB', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
@@ -94,8 +166,24 @@ export default function SimplePadTab({
 
         {/* Template line */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', background: 'white', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 14, color: C.muted, fontWeight: 700 }}>{t('rp.template')}:</span>
-          <div style={{ flex: '1 1 240px', minWidth: 200, maxWidth: 420 }}>
+          {/* Where you are: look → write → sign */}
+          <ol data-testid="pad-steps" aria-label="Steps" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {step(1, t('rp.step1'), 'done')}
+            {stepBar}
+            {step(2, t('rp.step2'), isFinalized ? 'done' : 'now')}
+            {stepBar}
+            {step(3, t('rp.step3'), isFinalized ? 'done' : 'todo')}
+          </ol>
+          <span style={{ fontSize: 14, fontWeight: 700, color: savedTone, whiteSpace: 'nowrap' }}>{saveStatus === 'CONFLICT' ? '⚠ ' : (isOnline && lastSavedAt && !(savingVisible && saveStatus === 'SAVING')) ? '✓ ' : ''}{savedText}</span>
+          {saveStatus === 'CONFLICT' && (
+            <button type="button" onClick={handleUndoConflict}
+              style={{ height: 36, padding: '0 12px', borderRadius: 10, border: `1.5px solid ${C.danger}`, background: 'white', color: C.danger, fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+              {t('rp.undo')}
+            </button>
+          )}
+          <span style={{ flex: 1 }}></span>
+          <div style={{ flex: '0 1 250px', minWidth: 170, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ flex: 1, minWidth: 0 }} title={t('rp.template')} aria-label={t('rp.template')}>
             <SearchableTemplatePicker
               templates={templates}
               value={selectedTemplateId}
@@ -103,31 +191,45 @@ export default function SimplePadTab({
               onChange={(tpl) => { setSelectedTemplateId(tpl.id); applyEditorContent(tpl.content || tpl.Content || ''); }}
             />
           </div>
-          <button type="button" onClick={allNormal} disabled={!selectedTemplate || isFinalized}
-            title={selectedTemplate ? '' : t('rp.pickTemplate')}
-            style={{ height: 40, padding: '0 16px', borderRadius: 999, border: 'none', background: C.okSoft, color: C.ok, fontSize: 15, fontWeight: 800, cursor: selectedTemplate && !isFinalized ? 'pointer' : 'not-allowed', opacity: selectedTemplate && !isFinalized ? 1 : 0.5, fontFamily: 'inherit' }}>
-            {t('rp.allNormal')}
-          </button>
-          {visionEnabled && canSign && !isFinalized && (
-            <button type="button" onClick={onVisionDraft} disabled={!keyImageCount || visionDraft?.busy}
-              title={keyImageCount ? '' : t('rp.aiDraftNeedKeys')}
-              style={{ height: 40, padding: '0 16px', borderRadius: 999, border: `1.5px solid ${C.primary}`, background: 'white', color: C.primary, fontSize: 15, fontWeight: 800, cursor: keyImageCount && !visionDraft?.busy ? 'pointer' : 'not-allowed', opacity: keyImageCount ? 1 : 0.55, fontFamily: 'inherit' }}>
-              ✨ {visionDraft?.busy ? t('rp.aiDrafting') : `${t('rp.aiDraft')}${keyImageCount ? ` (${keyImageCount})` : ''}`}
-            </button>
-          )}
-          <span style={{ flex: 1 }}></span>
-          <span style={{ fontSize: 14, fontWeight: 700, color: savedTone }}>{saveStatus === 'CONFLICT' ? '⚠' : '✓'} {savedText}</span>
-          {saveStatus === 'CONFLICT' && (
-            <button type="button" onClick={handleUndoConflict}
-              style={{ height: 36, padding: '0 12px', borderRadius: 10, border: `1.5px solid ${C.danger}`, background: 'white', color: C.danger, fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
-              {t('rp.undo')}
-            </button>
-          )}
+          </div>
         </div>
 
         {/* The editor (the page's live instance: autosave, macros, RadLex, dialogs) */}
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: 'white' }}>
-          {renderNarrativeEditor('')}
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: 'white', position: 'relative' }}>
+          {renderNarrativeEditor('', { simpleTools: true, simpleToolsStart: startButtons })}
+
+          {/* Ready sentences — press one and it goes in where the cursor is */}
+          {readyOpen && (
+            <aside data-testid="ready-sentences" aria-label={t('rp.ready')}
+              style={{ position: 'absolute', top: 62, right: 10, bottom: 10, width: 300, maxWidth: '80%', zIndex: 40, background: 'white', border: `1.5px solid ${C.lineStrong}`, borderRadius: 14, boxShadow: '0 12px 32px rgba(17,24,39,0.18)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <div style={{ padding: '12px 14px 8px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 16, fontWeight: 800 }}>{t('rp.ready')}</div>
+                  <div style={{ fontSize: 13, color: C.muted }}>{t('rp.readyHint')}</div>
+                </div>
+                <button type="button" onClick={() => setReadyOpen(false)}
+                  style={{ height: 36, padding: '0 10px', borderRadius: 8, border: `1.5px solid ${C.lineStrong}`, background: 'white', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.close')}</button>
+              </div>
+              {readySets.length > 1 && (
+                <div style={{ padding: '0 14px 8px' }}>
+                  <select aria-label={t('rp.ready')} value={readySet?.id || ''} onChange={e => setReadyId(e.target.value)}
+                    style={{ width: '100%', height: 40, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+                    {readySets.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
+                  </select>
+                </div>
+              )}
+              <div style={{ flex: 1, overflow: 'auto', padding: '0 10px 12px', display: 'grid', gap: 6, alignContent: 'start' }}>
+                {readyList.length === 0 && <div style={{ padding: 12, fontSize: 14, color: C.muted }}>{t('rp.readyNone')}</div>}
+                {readyList.map((p, i) => (
+                  <button key={i} type="button" disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => insertIntoEditor && insertIntoEditor(p.html)}
+                    style={{ display: 'flex', alignItems: 'flex-start', gap: 8, textAlign: 'left', border: `1px solid ${C.line}`, background: 'white', padding: '8px 10px', borderRadius: 10, fontSize: 14, lineHeight: 1.4, color: C.ink, minHeight: 44, cursor: isFinalized ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
+                    <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: C.primarySoft, color: C.primary, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>+</span>
+                    <span>{p.text}</span>
+                  </button>
+                ))}
+              </div>
+            </aside>
+          )}
         </div>
 
         {/* Impression & advice — finally first-class fields */}
@@ -150,11 +252,24 @@ export default function SimplePadTab({
             style={{ height: 46, padding: '0 16px', borderRadius: 14, border: `1.5px solid ${C.lineStrong}`, background: 'white', color: C.ink, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             {t('rp.preview')}
           </button>
-          <button type="button" onClick={() => handleSaveReport(false)}
+          {!leftText && <button type="button" onClick={() => handleSaveReport(false)}
             style={{ height: 46, padding: '0 16px', borderRadius: 14, border: 'none', background: 'transparent', color: C.primary, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             {t('rp.saveNow')}
-          </button>
-          <span style={{ flex: 1, textAlign: 'center', fontSize: 12, color: C.faint }}>{isFinalized ? '' : canSign ? t('rp.signHint') : t('rp.doctorSigns')}</span>
+          </button>}
+          {/* What is left before signing — one plain line, with the way there */}
+          {leftText ? (
+            <span role="status" data-testid="pad-left" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 15, fontWeight: 700, color: C.dueInk }}>
+              <span style={{ whiteSpace: 'nowrap' }}>{leftText}</span>
+              {blanks > 0 && (
+                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('narrative-editor:next-field'))}
+                  style={{ height: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: C.due, color: 'white', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' }}>
+                  {t('rp.takeMe')}
+                </button>
+              )}
+            </span>
+          ) : (
+            <span style={{ flex: 1, textAlign: 'center', fontSize: 12, color: C.faint }}>{isFinalized ? '' : canSign ? t('rp.signHint') : t('rp.doctorSigns')}</span>
+          )}
           {isFinalized ? (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: C.okSoft, color: C.ok, borderRadius: 999, padding: '10px 18px', fontSize: 16, fontWeight: 800 }}
               title={t('rp.signedNote')}>
