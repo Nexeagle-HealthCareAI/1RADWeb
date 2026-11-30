@@ -20,15 +20,6 @@ import '../styles/global.css';
 import '../styles/DoctorBoard.css';
 import { useViewport } from '../components/saral/hooks';
 
-const MODALITY_ICONS = {
-  'X-RAY': '🩻',
-  'MRI': '🧠',
-  'CT': '🌀',
-  'ULTRASOUND': '🤰',
-  'DEXA': '🦴',
-  'MAMMOGRAPHY': '🎀'
-};
-
 // Today as YYYY-MM-DD for a given clock reading.
 const dayOf = (ms) => new Date(ms).toLocaleDateString('en-CA');
 // Scanned but not yet signed — the doctor's backlog, whatever day it's from.
@@ -67,6 +58,7 @@ export default function DoctorBoard() {
   // Preview-modal spinner only — the worklist's own loading state comes from
   // the live hook below.
   const [loading, setLoading] = useState(false);
+  const [previewBusyId, setPreviewBusyId] = useState(null);
   const [view, setView] = useState('QUEUE'); // 'QUEUE' or 'HISTORY'
   
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -232,7 +224,7 @@ export default function DoctorBoard() {
       const matchesStatus = fs === 'ALL'
         || (fs === 'WAITING' ? c.isWaiting
           : fs === 'REPORTED' ? ['reported', 'completed'].includes(status) && (view === 'HISTORY' || c.isToday)
-          : fs === 'DELIVERED' ? status === 'delivered' && c.isToday
+          : fs === 'DELIVERED' ? status === 'delivered' && (view === 'HISTORY' || c.isToday)
           : fs === 'EXPECTED' ? c.isToday && ['scheduled', 'confirmed', 'in_progress', 'booked'].includes(status)
           : status === fs.toLowerCase());
       // Normalize UUIDs to lowercase before comparing to handle API casing differences
@@ -253,7 +245,7 @@ export default function DoctorBoard() {
       } else {
         const studyDate = c.dateTime ? c.dateTime.split('T')[0] : null;
         const matchesDate = archiveFilterMode === 'ALL' || (studyDate && studyDate >= archiveDateRange.start && studyDate <= archiveDateRange.end);
-        return matchesDoctor && matchesSearch && matchesModality && matchesPriority && matchesStatus && matchesDate && (status === 'reported' || (!c.isToday && !c.isWaiting));
+        return matchesDoctor && matchesSearch && matchesModality && matchesPriority && matchesStatus && matchesDate && !c.isToday && !c.isWaiting;
       }
     });
   }, [cases, search, filters, view, archiveFilterMode, archiveDateRange, selectedDoctor, doctors]);
@@ -275,6 +267,11 @@ export default function DoctorBoard() {
         if (sortConfig.key === 'dateTime') {
           aValue = new Date(aValue || 0).getTime();
           bValue = new Date(bValue || 0).getTime();
+        } else if (sortConfig.key === 'tokenNo') {
+          // "10" must come after "9"; visits without a token go last.
+          const num = (v) => { const x = parseInt(String(v ?? '').replace(/\D/g, ''), 10); return Number.isFinite(x) ? x : Number.MAX_SAFE_INTEGER; };
+          aValue = num(aValue);
+          bValue = num(bValue);
         } else if (typeof aValue === 'string') {
           aValue = aValue.toLowerCase();
           bValue = (bValue || '').toLowerCase();
@@ -296,6 +293,26 @@ export default function DoctorBoard() {
 
   const totalPages = Math.ceil(filteredCases.length / itemsPerPage);
 
+  // Scan types to offer in the filter: whatever the visits on the board carry
+  // (USG, PET, ECG… included), not a fixed list.
+  const modalityOptions = useMemo(() => {
+    const seen = new Set();
+    for (const c of cases) for (const m of getUniqueModalities(c)) if (m) seen.add(String(m).toUpperCase());
+    if (filters.modality !== 'ALL') seen.add(String(filters.modality).toUpperCase());
+    return [...seen].sort();
+  }, [cases, filters.modality]);
+
+  // The one report to write next: urgent first, then whoever has waited longest.
+  const nextCase = useMemo(() => {
+    const rank = { STAT: 0, URGENT: 1, ROUTINE: 2 };
+    const waitedSince = (c) => new Date(c.scannedAt || c.scanStartedAt || c.arrivedAt || c.dateTime || 0).getTime();
+    const normalizedSelected = selectedDoctor?.toLowerCase();
+    const mine = (c) => selectedDoctor === 'ALL' || (!c.doctorId && !c.doctor) || (c.doctorId && c.doctorId.toLowerCase() === normalizedSelected);
+    return cases
+      .filter(c => String(c.status || '').toLowerCase() === 'scanned' && isPatientArrived(c) && mine(c))
+      .sort((a, b) => ((rank[a.priority] ?? 2) - (rank[b.priority] ?? 2)) || (waitedSince(a) - waitedSince(b)))[0] || null;
+  }, [cases, selectedDoctor]);
+
   useEffect(() => {
     setArchivePage(1);
   }, [search, filters, view, archiveFilterMode, archiveDateRange]);
@@ -315,16 +332,20 @@ export default function DoctorBoard() {
     finalizedToday: cases.filter(c => ['reported', 'completed'].includes(c.status?.toLowerCase()) && c.isToday).length,
     delivered: cases.filter(c => c.isToday && c.status?.toLowerCase() === 'delivered').length,
     upcoming: cases.filter(c => c.isToday && ['scheduled', 'confirmed', 'in_progress', 'booked'].includes(c.status?.toLowerCase())).length,
-    archiveTotal: cases.filter(c => !c.isToday || c.status?.toLowerCase() === 'reported').length,
-    archiveFinalized: cases.filter(c => c.status?.toLowerCase() === 'reported').length,
-    archiveDrafts: cases.filter(c => !c.isToday && c.status?.toLowerCase() === 'reporting').length,
+    // Earlier days only, and never a scan still waiting (those stay in today's list).
+    archiveTotal: cases.filter(c => !c.isToday && !c.isWaiting).length,
+    archiveFinalized: cases.filter(c => !c.isToday && ['reported', 'completed'].includes(c.status?.toLowerCase())).length,
+    archiveGiven: cases.filter(c => !c.isToday && c.status?.toLowerCase() === 'delivered').length,
   };
 
   // --- HANDLERS ---
   const handleOpenWorkspace = async (c) => {
-    // Update status to reporting if not already reporting, reported, completed, or delivered
+    // Only a scan that is waiting for its report becomes "being written", and
+    // only because the doctor pressed the write button. Opening anything else
+    // (not scanned yet, already signed, already given) is just looking — it
+    // must not change the stage.
     const currentStatus = c.status?.toLowerCase();
-    if (!['reporting', 'reported', 'completed', 'delivered'].includes(currentStatus)) {
+    if (currentStatus === 'scanned') {
       await handleStatusUpdate(c.appointmentId || c.id, 'reporting');
     }
 
@@ -352,6 +373,7 @@ export default function DoctorBoard() {
   const handlePreviewPrint = async (c) => {
     try {
       setLoading(true);
+      setPreviewBusyId(c.appointmentId || c.id);
       setPreviewAppointment(c);
       
       // Attempt to fetch existing report for this appointment
@@ -385,6 +407,7 @@ export default function DoctorBoard() {
       console.error('[DOCTOR] Preview preparation failed', err);
     } finally {
       setLoading(false);
+      setPreviewBusyId(null);
     }
   };
 
@@ -432,7 +455,7 @@ export default function DoctorBoard() {
   ] : [
     { key: 'ALL', label: 'All earlier', value: stats.archiveTotal, tone: '#111827', soft: '#F9FAFB' },
     { key: 'REPORTED', label: 'Signed', value: stats.archiveFinalized, tone: '#166534', soft: '#F0FDF4' },
-    { key: 'REPORTING', label: 'Drafts left open', value: stats.archiveDrafts, tone: '#92400E', soft: '#FFFBEB' },
+    { key: 'DELIVERED', label: tr('stage.given'), value: stats.archiveGiven, tone: '#065F46', soft: '#ECFDF5' },
   ];
 
   const selectStyle = { height: 44, padding: '0 12px', borderRadius: 10, border: '1.5px solid #D1D5DB', fontSize: 14, fontWeight: 600, background: 'white', color: '#111827', minWidth: 0, fontFamily: 'inherit' };
@@ -474,11 +497,11 @@ export default function DoctorBoard() {
 
     const buttons = (
       <div style={{ display: 'flex', gap: 8, justifyContent: vp.phone ? 'stretch' : 'flex-end' }}>
-        <button type="button" onClick={(e) => { e.stopPropagation(); handlePreviewPrint(c); }} title="Preview and print"
+        <button type="button" disabled={previewBusyId === (c.appointmentId || c.id)} aria-busy={previewBusyId === (c.appointmentId || c.id)} onClick={(e) => { e.stopPropagation(); handlePreviewPrint(c); }} title="Preview and print"
           aria-label={`Preview and print report for ${c.patientName || 'patient'}`}
           style={{ height: 40, minWidth: 44, padding: vp.phone ? '0 14px' : 0, borderRadius: 10, border: '1.5px solid #D1D5DB', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#374151', fontWeight: 700, fontSize: 14, fontFamily: 'inherit' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6" /><rect x="4" y="9" width="16" height="8" rx="2" /><path d="M7 14h10v7H7z" /></svg>
-          {vp.phone && 'Print'}
+          {previewBusyId === (c.appointmentId || c.id) ? 'Opening…' : (vp.phone && 'Print')}
         </button>
         <button type="button" disabled={!act.enabled} onClick={() => handleOpenWorkspace(c)}
           title={!act.enabled ? 'Mark the patient as arrived at the front desk first' : undefined}
@@ -581,6 +604,26 @@ export default function DoctorBoard() {
         </div>
       </div>
 
+      {/* The one thing to do next */}
+      {view === 'QUEUE' && nextCase && (
+        <div data-testid="next-patient" style={{ background: '#1E1B4B', color: 'white', borderRadius: 14, padding: vp.phone ? '12px 14px' : '14px 18px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+            <div style={{ fontSize: 13, color: '#C7D2FE' }}>{tr('rp.nextPatient')}</div>
+            <div style={{ fontSize: vp.phone ? 16 : 18, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {titleCase(nextCase.patientName)}
+              <span style={{ fontWeight: 600, color: '#E0E7FF' }}> · {getServiceLines(nextCase).map(l => l.serviceName).filter(Boolean).join(', ') || '—'}</span>
+            </div>
+            {nextCase.priority && nextCase.priority !== 'ROUTINE' && (
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#FDBA74' }}>{nextCase.priority === 'STAT' ? 'STAT' : 'Urgent'}</div>
+            )}
+          </div>
+          <button type="button" onClick={() => handleOpenWorkspace(nextCase)}
+            style={{ height: 48, padding: '0 22px', borderRadius: 12, border: 'none', background: 'white', color: '#1E1B4B', fontSize: 16, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', flex: vp.phone ? '1 1 100%' : '0 0 auto' }}>
+            {tr('rp.startThis')}
+          </button>
+        </div>
+      )}
+
       {/* Counts — tap one to show just those */}
       <div style={{ display: 'grid', gap: 8, gridTemplateColumns: vp.phone ? 'repeat(3, minmax(0,1fr))' : `repeat(${TILES.length}, minmax(0,1fr))` }}>
         {TILES.map(k => {
@@ -618,7 +661,7 @@ export default function DoctorBoard() {
             </select>
             <select aria-label="Scan type" value={filters.modality} onChange={e => setFilters({ ...filters, modality: e.target.value })} style={{ ...selectStyle, flex: vp.phone ? '1 1 45%' : '0 0 auto' }}>
               <option value="ALL">All scan types</option>
-              {Object.keys(MODALITY_ICONS).map(m => <option key={m} value={m}>{m}</option>)}
+              {modalityOptions.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
             <select aria-label="Priority" value={filters.priority} onChange={e => setFilters({ ...filters, priority: e.target.value })} style={{ ...selectStyle, flex: vp.phone ? '1 1 45%' : '0 0 auto' }}>
               <option value="ALL">Any priority</option>
