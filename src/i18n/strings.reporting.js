@@ -27,6 +27,7 @@ export const en = {
   'et.bigger': 'Bigger text', 'et.smaller': 'Smaller text', 'et.onlyPage': 'Only the page', 'et.allTools': 'All tools',
   // Report pad — steps, ready sentences, what is left
   'rp.step1': 'Look', 'rp.step2': 'Write', 'rp.step3': 'Sign', 'et.tidy': 'RadAI tidy-up',
+  'rp.back': 'Back to list', 'rp.sentBy': 'sent by {name}', 'rp.printed': 'See printed page', 'rp.pictures': 'Pictures', 'rp.bigPictures': 'Make pictures big', 'rp.earlier': 'See earlier reports', 'rp.tplLoaded': 'The template for this scan is loaded.',
   'rp.ready': 'Ready sentences', 'rp.readyHint': 'Press one to add it to the report.', 'rp.readyNone': 'No ready sentences for this scan yet.', 'rp.close': 'Close',
   'rp.leftBlank': '1 empty box left', 'rp.leftBlanks': '{n} empty boxes left', 'rp.leftImpression': 'Impression is empty',
   'rp.takeMe': 'Take me there', 'rp.allDone': 'Nothing left to fill. You can sign.',

@@ -2694,9 +2694,12 @@ const ReportingPage = () => {
 
   // The DICOM viewer panel, shared by the DICOM tab and the Report pad tab so
   // both mount the identical viewer with identical wiring.
-  const renderDicomPanel = () => (
+  // opts.phone: the phone-style viewer, embedded (used beside the page in the
+  // report workspace) — one picture, series strip, touch-sized tools.
+  const renderDicomPanel = (opts = {}) => (
     <ReportingDicomPanel
-            isMobile={isMobile}
+            isMobile={isMobile || !!opts.phone}
+            embedded={!!opts.phone}
             isTablet={isTablet}
             isSyncEnabled={isSyncEnabled}
             isHistoricalMode={isHistoricalMode}
@@ -3943,6 +3946,21 @@ const ReportingPage = () => {
             setSelectedTemplateId={setSelectedTemplateId}
             applyEditorContent={applyEditorContent}
             editorText={editorText}
+            patient={activeAppointment}
+            services={appointmentServices || []}
+            activeServiceId={activeServiceId}
+            onPickService={(id) => {
+              if (!id || id === activeServiceId) return;
+              flushNow();
+              markContentLoading();
+              setActiveServiceId(id);
+              const next = new URLSearchParams(searchParams);
+              next.set('serviceId', id);
+              navigate({ search: next.toString() }, { replace: true });
+            }}
+            onBack={() => navigate('/doctor-board')}
+            onOpenViewer={() => handleSelectMainTab('DICOM')}
+            onOpenTimeline={() => handleSelectMainTab('TIMELINE')}
             insertIntoEditor={(html) => { try { editorRef.current?.insertContent?.(html); } catch { /* editor not ready */ } }}
             modality={String(activeService?.modality || activeAppointment?.modality || '')}
             studyName={String(activeService?.serviceName || activeAppointment?.service || '')}

@@ -63,7 +63,6 @@ export default function SimplePadTab({
   isOnline,
   isFinalized, reportStatus,
   handlePreviewPrint,
-  handleSaveReport,
   isTablet,
   canSign = true,
   keyImageCount = 0,
@@ -72,10 +71,25 @@ export default function SimplePadTab({
   onVisionDraft,
   onApplyVisionDraft,
   onDiscardVisionDraft,
+  // Workspace chrome (the pad now owns the whole screen: its own header, no
+  // app sidebar, no tab strip).
+  patient = null,
+  services = [],
+  activeServiceId = null,
+  onPickService,
+  onBack,
+  onOpenViewer,
+  onOpenTimeline,
 }) {
+  // While the workspace is open, the app's own chrome steps aside so the
+  // doctor has the pictures, the page and the sentences — nothing else.
+  React.useEffect(() => {
+    document.body.classList.add('rp-focus');
+    return () => document.body.classList.remove('rp-focus');
+  }, []);
   // Images start hidden on tablets (one screen), visible on desktop.
   const [showImgs, setShowImgs] = React.useState(!isTablet);
-  const [readyOpen, setReadyOpen] = React.useState(false);
+  const [readyOpen, setReadyOpen] = React.useState(!isTablet);
   const readySets = React.useMemo(() => readySetsFor(modality, studyName), [modality, studyName]);
   const [readyId, setReadyId] = React.useState(null);
   const readySet = readySets.find(e => e.id === readyId) || readySets[0] || null;
@@ -141,151 +155,184 @@ export default function SimplePadTab({
   const stepBar = <li aria-hidden="true" style={{ width: 20, height: 2, background: C.lineStrong }} />;
 
   return (
-    <div onKeyDown={onKeyDown} style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', background: C.ground, fontFamily: FONT, color: C.ink }}>
+    <div onKeyDown={onKeyDown} data-testid="report-workspace" style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', background: '#EEF0F5', fontFamily: FONT, color: C.ink }}>
+      <style>{`
+        body.rp-focus .sidebar, body.rp-focus .top-nav, body.rp-focus .reporting-header { display: none !important; }
+        body.rp-focus .reporting-app-container { margin: 0 !important; width: 100% !important; height: 100vh !important; }
+      `}</style>
 
-      {/* Images — half the screen, or a slim handle when hidden */}
-      {showImgs ? (
-        <div style={{ width: isTablet ? '44%' : 'clamp(380px, 40%, 560px)', minWidth: 360, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative', borderRight: `1px solid ${C.line}` }}>
-          <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>{renderDicomPanel()}</div>
-          <button type="button" onClick={() => setShowImgs(false)}
-            style={{ position: 'absolute', top: 8, right: 8, zIndex: 30, height: 36, padding: '0 12px', borderRadius: 10, border: '1.5px solid #374151', background: 'rgba(11,17,32,0.85)', color: '#E5E7EB', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-            {t('rp.hideImgs')}
-          </button>
+      {/* One header: who, what, saved, sign */}
+      <header style={{ background: 'white', borderBottom: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 14, padding: '8px 16px', flexWrap: 'wrap' }}>
+        <button type="button" onClick={onBack}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 12px', borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, background: 'white', color: '#374151', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          {t('rp.back')}
+        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 300px', minWidth: 0 }}>
+          {(patient?.tokenNo || patient?.dailyTokenNumber) && (
+            <span title="Token" style={{ flex: 'none', minWidth: 36, height: 36, padding: '0 6px', borderRadius: 9, background: C.primarySoft, color: C.primary, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{patient.tokenNo || patient.dailyTokenNumber}</span>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {String(patient?.patientName || '…').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase())}
+              <span style={{ fontWeight: 500, color: C.muted }}>{[patient?.patientAge != null ? ` · ${patient.patientAge}` : '', patient?.patientGender ? ` ${String(patient.patientGender).charAt(0).toUpperCase()}` : ''].join('')}</span>
+            </div>
+            <div style={{ fontSize: 14, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {studyName || modality}{patient?.referredBy ? ` · ${t('rp.sentBy', { name: patient.referredBy })}` : ''}
+            </div>
+          </div>
+          <span style={{ flex: 'none', fontSize: 13, fontWeight: 700, borderRadius: 999, padding: '4px 10px', color: isFinalized ? C.ok : '#92400E', background: isFinalized ? C.okSoft : '#FEF3C7' }}>
+            {isFinalized ? `${t('rp.signed')} · ${reportStatus}` : t('stage.drafting')}
+          </span>
+          {services.length > 1 && (
+            <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
+              style={{ height: 40, maxWidth: 220, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+              {services.filter(l => l.id).map(l => <option key={l.id} value={l.id}>{l.modality} · {l.serviceName}</option>)}
+            </select>
+          )}
         </div>
-      ) : (
-        <div style={{ width: 52, flexShrink: 0, background: '#0B1120', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <button type="button" onClick={() => setShowImgs(true)}
-            style={{ writingMode: 'vertical-rl', height: 170, borderRadius: 10, border: '1.5px solid #374151', background: 'transparent', color: '#E5E7EB', fontSize: 13, fontWeight: 700, padding: '10px 5px', cursor: 'pointer' }}>
-            {t('rp.showImgs')}
+        <span role="status" data-testid="pad-saved" style={{ fontSize: 14, fontWeight: 700, color: savedTone, whiteSpace: 'nowrap' }}>{saveStatus === 'CONFLICT' ? '⚠ ' : (isOnline && lastSavedAt && !(savingVisible && saveStatus === 'SAVING')) ? '✓ ' : ''}{savedText}</span>
+        {saveStatus === 'CONFLICT' && (
+          <button type="button" onClick={handleUndoConflict}
+            style={{ height: 40, padding: '0 12px', borderRadius: 10, border: `1.5px solid ${C.danger}`, background: 'white', color: C.danger, fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {t('rp.undo')}
           </button>
+        )}
+        <button type="button" onClick={handlePreviewPrint}
+          style={{ minHeight: 46, padding: '0 16px', borderRadius: 12, border: `1.5px solid ${C.lineStrong}`, background: 'white', color: C.ink, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+          {t('rp.printed')}
+        </button>
+        {isFinalized ? (
+          <span title={t('rp.signedNote')} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 46, padding: '0 18px', borderRadius: 12, background: C.okSoft, color: C.ok, fontSize: 16, fontWeight: 800 }}>✓ {t('rp.signed')}</span>
+        ) : !canSign ? (
+          <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: 46, padding: '0 16px', borderRadius: 12, background: C.ground, color: C.muted, border: `1.5px solid ${C.line}`, fontSize: 15, fontWeight: 700 }}>{t('rp.doctorSigns')}</span>
+        ) : (
+          <button type="button" onClick={openSign} title={t('rp.signHint')}
+            style={{ minHeight: 46, padding: '0 24px', borderRadius: 12, border: 'none', background: C.ok, color: 'white', fontSize: 16, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {t('rp.sign')}
+          </button>
+        )}
+      </header>
+
+      {/* Where you are: look → write → sign, and the template that loaded */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 16px', background: 'white', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
+        <ol data-testid="pad-steps" aria-label="Steps" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {step(1, t('rp.step1'), 'done')}
+          {stepBar}
+          {step(2, t('rp.step2'), isFinalized ? 'done' : 'now')}
+          {stepBar}
+          {step(3, t('rp.step3'), isFinalized ? 'done' : 'todo')}
+        </ol>
+        <span style={{ flex: 1 }}></span>
+        <span style={{ fontSize: 14, color: C.muted }}>{selectedTemplate ? t('rp.tplLoaded') : t('rp.pickTemplate')}</span>
+        <div style={{ flex: '0 1 260px', minWidth: 180 }} title={t('rp.template')}>
+          <SearchableTemplatePicker
+            templates={templates}
+            value={selectedTemplateId}
+            placeholder="…"
+            onChange={(tpl) => { setSelectedTemplateId(tpl.id); applyEditorContent(tpl.content || tpl.Content || ''); }}
+          />
         </div>
-      )}
+      </div>
 
-      {/* The paper */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, padding: 12 }}>
 
-        {/* Template line */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', background: 'white', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
-          {/* Where you are: look → write → sign */}
-          <ol data-testid="pad-steps" aria-label="Steps" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {step(1, t('rp.step1'), 'done')}
-            {stepBar}
-            {step(2, t('rp.step2'), isFinalized ? 'done' : 'now')}
-            {stepBar}
-            {step(3, t('rp.step3'), isFinalized ? 'done' : 'todo')}
-          </ol>
-          <span style={{ fontSize: 14, fontWeight: 700, color: savedTone, whiteSpace: 'nowrap' }}>{saveStatus === 'CONFLICT' ? '⚠ ' : (isOnline && lastSavedAt && !(savingVisible && saveStatus === 'SAVING')) ? '✓ ' : ''}{savedText}</span>
-          {saveStatus === 'CONFLICT' && (
-            <button type="button" onClick={handleUndoConflict}
-              style={{ height: 36, padding: '0 12px', borderRadius: 10, border: `1.5px solid ${C.danger}`, background: 'white', color: C.danger, fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
-              {t('rp.undo')}
+        {/* Pictures — a phone-sized viewer beside the page */}
+        {showImgs ? (
+          <aside aria-label={t('rp.pictures')} style={{ flex: 'none', width: isTablet ? '44%' : 'clamp(360px, 30%, 430px)', background: '#0B0F19', borderRadius: 22, border: '6px solid #1F2937', display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', color: '#F9FAFB' }}>
+              <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{t('rp.pictures')}</span>
+              <button type="button" onClick={onOpenViewer}
+                style={{ minHeight: 36, padding: '0 10px', borderRadius: 9, border: '1px solid #374151', background: '#1F2937', color: '#F9FAFB', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.bigPictures')}</button>
+              <button type="button" onClick={() => setShowImgs(false)}
+                style={{ minHeight: 36, padding: '0 10px', borderRadius: 9, border: '1px solid #374151', background: 'transparent', color: '#D1D5DB', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.hideImgs')}</button>
+            </div>
+            <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>{renderDicomPanel({ phone: true })}</div>
+          </aside>
+        ) : (
+          <div style={{ width: 52, flexShrink: 0, background: '#0B0F19', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <button type="button" onClick={() => setShowImgs(true)}
+              style={{ writingMode: 'vertical-rl', height: 170, borderRadius: 10, border: '1.5px solid #374151', background: 'transparent', color: '#E5E7EB', fontSize: 13, fontWeight: 700, padding: '10px 5px', cursor: 'pointer' }}>
+              {t('rp.showImgs')}
             </button>
-          )}
-          <span style={{ flex: 1 }}></span>
-          <div style={{ flex: '0 1 250px', minWidth: 170, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ flex: 1, minWidth: 0 }} title={t('rp.template')} aria-label={t('rp.template')}>
-            <SearchableTemplatePicker
-              templates={templates}
-              value={selectedTemplateId}
-              placeholder="…"
-              onChange={(tpl) => { setSelectedTemplateId(tpl.id); applyEditorContent(tpl.content || tpl.Content || ''); }}
-            />
           </div>
+        )}
+
+        {/* The page */}
+        <main style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, overflow: 'hidden' }}>
+            {renderNarrativeEditor('', { simpleTools: true, simpleToolsStart: startButtons })}
           </div>
-        </div>
 
-        {/* The editor (the page's live instance: autosave, macros, RadLex, dialogs) */}
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: 'white', position: 'relative' }}>
-          {renderNarrativeEditor('', { simpleTools: true, simpleToolsStart: startButtons })}
+          {/* Impression & advice — part of the report, kept as their own fields */}
+          <div style={{ display: 'grid', gridTemplateColumns: isTablet ? '1fr' : '2fr 1fr', gap: 10, background: '#F8FAFF', border: '1px solid #E0E7FF', borderRadius: 14, padding: '8px 12px' }}>
+            <label style={{ display: 'grid', gap: 2 }}>
+              <span style={{ fontSize: 13, fontWeight: 800, color: C.primary }}>{t('rp.impression')}</span>
+              <textarea rows={2} value={impression} disabled={isFinalized} placeholder={t('rp.impressionHint')}
+                onChange={e => setImpression(e.target.value)} style={{ ...fieldBox, padding: '6px 10px', border: `1.5px solid ${C.primary}`, fontWeight: 600 }} />
+            </label>
+            <label style={{ display: 'grid', gap: 2 }}>
+              <span style={{ fontSize: 13, fontWeight: 800, color: C.muted }}>{t('rp.advice')}</span>
+              <textarea rows={2} value={advice} disabled={isFinalized}
+                onChange={e => setAdvice(e.target.value)} style={{ ...fieldBox, padding: '6px 10px' }} />
+            </label>
+          </div>
 
-          {/* Ready sentences — press one and it goes in where the cursor is */}
-          {readyOpen && (
-            <aside data-testid="ready-sentences" aria-label={t('rp.ready')}
-              style={{ position: 'absolute', top: 62, right: 10, bottom: 10, width: 300, maxWidth: '80%', zIndex: 40, background: 'white', border: `1.5px solid ${C.lineStrong}`, borderRadius: 14, boxShadow: '0 12px 32px rgba(17,24,39,0.18)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-              <div style={{ padding: '12px 14px 8px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 16, fontWeight: 800 }}>{t('rp.ready')}</div>
-                  <div style={{ fontSize: 13, color: C.muted }}>{t('rp.readyHint')}</div>
-                </div>
-                <button type="button" onClick={() => setReadyOpen(false)}
-                  style={{ height: 36, padding: '0 10px', borderRadius: 8, border: `1.5px solid ${C.lineStrong}`, background: 'white', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.close')}</button>
-              </div>
-              {readySets.length > 1 && (
-                <div style={{ padding: '0 14px 8px' }}>
-                  <select aria-label={t('rp.ready')} value={readySet?.id || ''} onChange={e => setReadyId(e.target.value)}
-                    style={{ width: '100%', height: 40, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
-                    {readySets.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
-                  </select>
-                </div>
-              )}
-              <div style={{ flex: 1, overflow: 'auto', padding: '0 10px 12px', display: 'grid', gap: 6, alignContent: 'start' }}>
-                {readyList.length === 0 && <div style={{ padding: 12, fontSize: 14, color: C.muted }}>{t('rp.readyNone')}</div>}
-                {readyList.map((p, i) => (
-                  <button key={i} type="button" disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => insertIntoEditor && insertIntoEditor(p.html)}
-                    style={{ display: 'flex', alignItems: 'flex-start', gap: 8, textAlign: 'left', border: `1px solid ${C.line}`, background: 'white', padding: '8px 10px', borderRadius: 10, fontSize: 14, lineHeight: 1.4, color: C.ink, minHeight: 44, cursor: isFinalized ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-                    <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: C.primarySoft, color: C.primary, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>+</span>
-                    <span>{p.text}</span>
-                  </button>
-                ))}
-              </div>
-            </aside>
-          )}
-        </div>
-
-        {/* Impression & advice — finally first-class fields */}
-        <div style={{ display: 'grid', gridTemplateColumns: isTablet ? '1fr' : '2fr 1fr', gap: 10, padding: '10px 14px', background: C.ground, borderTop: `1px solid ${C.line}` }}>
-          <label style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 13, fontWeight: 800, color: C.primary, letterSpacing: 1 }}>{t('rp.impression').toUpperCase()}</span>
-            <textarea rows={2} value={impression} disabled={isFinalized} placeholder={t('rp.impressionHint')}
-              onChange={e => setImpression(e.target.value)} style={{ ...fieldBox, border: `2px solid ${C.primary}`, fontWeight: 600 }} />
-          </label>
-          <label style={{ display: 'grid', gap: 4 }}>
-            <span style={{ fontSize: 13, fontWeight: 800, color: C.muted, letterSpacing: 1 }}>{t('rp.advice').toUpperCase()}</span>
-            <textarea rows={2} value={advice} disabled={isFinalized}
-              onChange={e => setAdvice(e.target.value)} style={fieldBox} />
-          </label>
-        </div>
-
-        {/* One action bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: 'white', borderTop: `1px solid ${C.line}` }}>
-          <button type="button" onClick={handlePreviewPrint}
-            style={{ height: 46, padding: '0 16px', borderRadius: 14, border: `1.5px solid ${C.lineStrong}`, background: 'white', color: C.ink, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-            {t('rp.preview')}
-          </button>
-          {!leftText && <button type="button" onClick={() => handleSaveReport(false)}
-            style={{ height: 46, padding: '0 16px', borderRadius: 14, border: 'none', background: 'transparent', color: C.primary, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
-            {t('rp.saveNow')}
-          </button>}
           {/* What is left before signing — one plain line, with the way there */}
-          {leftText ? (
-            <span role="status" data-testid="pad-left" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 15, fontWeight: 700, color: C.dueInk }}>
-              <span style={{ whiteSpace: 'nowrap' }}>{leftText}</span>
+          {leftText && (
+            <div role="status" data-testid="pad-left" style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: 14, padding: '8px 12px', color: C.dueInk, fontSize: 15, fontWeight: 700 }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16v.5" /></svg>
+              <span style={{ flex: 1 }}>{leftText}</span>
               {blanks > 0 && (
                 <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('narrative-editor:next-field'))}
-                  style={{ height: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: C.due, color: 'white', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', flex: 'none' }}>
+                  style={{ height: 40, padding: '0 16px', borderRadius: 10, border: 'none', background: C.due, color: 'white', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
                   {t('rp.takeMe')}
                 </button>
               )}
-            </span>
-          ) : (
-            <span style={{ flex: 1, textAlign: 'center', fontSize: 12, color: C.faint }}>{isFinalized ? '' : canSign ? t('rp.signHint') : t('rp.doctorSigns')}</span>
+            </div>
           )}
-          {isFinalized ? (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: C.okSoft, color: C.ok, borderRadius: 999, padding: '10px 18px', fontSize: 16, fontWeight: 800 }}
-              title={t('rp.signedNote')}>
-              ✓ {t('rp.signed')} · {reportStatus}
-            </span>
-          ) : !canSign ? (
-            <span style={{ display: 'inline-flex', alignItems: 'center', background: C.ground, color: C.muted, borderRadius: 16, padding: '0 20px', height: 54, fontSize: 15, fontWeight: 700, border: `1.5px solid ${C.line}` }}>
-              {t('rp.doctorSigns')}
-            </span>
-          ) : (
-            <button type="button" onClick={openSign}
-              style={{ height: 54, padding: '0 28px', borderRadius: 16, border: 'none', background: C.ok, color: 'white', fontSize: 18, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
-              {t('rp.sign')} ▸
-            </button>
-          )}
-        </div>
+        </main>
+
+        {/* Ready sentences — press one and it goes in where the cursor is */}
+        {readyOpen && (
+          <aside data-testid="ready-sentences" aria-label={t('rp.ready')}
+            style={{ flex: 'none', width: isTablet ? 260 : 'clamp(240px, 20%, 290px)', background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+            <div style={{ padding: '12px 14px 8px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 800 }}>{t('rp.ready')}</div>
+                <div style={{ fontSize: 13, color: C.muted }}>{t('rp.readyHint')}</div>
+              </div>
+              <button type="button" onClick={() => setReadyOpen(false)} aria-label={t('rp.close')}
+                style={{ width: 36, height: 36, borderRadius: 8, border: `1.5px solid ${C.lineStrong}`, background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </div>
+            {readySets.length > 1 && (
+              <div style={{ padding: '0 12px 8px' }}>
+                <select aria-label={t('rp.ready')} value={readySet?.id || ''} onChange={e => setReadyId(e.target.value)}
+                  style={{ width: '100%', height: 40, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+                  {readySets.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
+                </select>
+              </div>
+            )}
+            <div style={{ flex: 1, overflow: 'auto', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {readyList.length === 0 && <div style={{ padding: 12, fontSize: 14, color: C.muted }}>{t('rp.readyNone')}</div>}
+              {readyList.map((p, i) => (
+                <button key={i} type="button" disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => insertIntoEditor && insertIntoEditor(p.html)}
+                  style={{ display: 'flex', alignItems: 'flex-start', gap: 8, textAlign: 'left', border: `1px solid ${C.line}`, background: 'white', padding: '8px 10px', borderRadius: 10, fontSize: 14, lineHeight: 1.4, color: C.ink, minHeight: 44, flex: 'none', cursor: isFinalized ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
+                  <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: C.primarySoft, color: C.primary, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>+</span>
+                  <span>{p.text}</span>
+                </button>
+              ))}
+            </div>
+            <div style={{ borderTop: `1px solid ${C.line}`, padding: 10 }}>
+              <button type="button" onClick={onOpenTimeline}
+                style={{ width: '100%', minHeight: 44, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, background: C.ground, fontSize: 14, fontWeight: 700, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
+                {t('rp.earlier')}
+              </button>
+            </div>
+          </aside>
+        )}
       </div>
       {visionDraft?.open && (
         <VisionDraftSheet draft={visionDraft} onApply={onApplyVisionDraft} onDiscard={onDiscardVisionDraft} />

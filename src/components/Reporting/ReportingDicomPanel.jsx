@@ -8,6 +8,9 @@ import AdvancedDicomViewer from '../AdvancedDicomViewer';
  */
 export default function ReportingDicomPanel({
   isMobile,
+  // Phone layout placed inside another screen (the report workspace): fill
+  // the box it is given instead of the phone's full viewport height.
+  embedded = false,
   isTablet,
   isSyncEnabled,
   isHistoricalMode,
@@ -66,8 +69,8 @@ export default function ReportingDicomPanel({
             // smallest reasonable viewport, so the canvas height never shifts
             // after mount. 80 px = 20 px container top margin + 60 px page
             // header.
-            height: 'calc(100svh - 80px)',
-            minHeight: '480px',
+            height: embedded ? '100%' : 'calc(100svh - 80px)',
+            minHeight: embedded ? 0 : '480px',
             padding: 0,
             background: '#0a0a0f',
             overflow: 'hidden',
