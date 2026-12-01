@@ -11,6 +11,7 @@ import { jwtDecode } from 'jwt-decode';
 import useOffline from '../hooks/useOffline';
 import { notifyToast } from '../utils/toast';
 import useAuth from '../auth/useAuth';
+import usePackage from '../hooks/usePackage';
 import useReportAutosave, { reportDraftKey } from '../hooks/useReportAutosave';
 import useReportAi from '../hooks/useReportAi';
 import useKeyImages from '../hooks/useKeyImages';
@@ -43,6 +44,7 @@ const ReportingPage = () => {
   // This page used to read `user`, which doesn't exist, so the signer's name
   // never reached the sign-off dialog.
   const { currentUser } = useAuth();
+  const pkg = usePackage();
   // Only doctors sign (the server enforces it too). Technicians can type a
   // draft; a doctor takes it over and signs.
   const canSign = (currentUser?.roles || []).some(r => r === 'admindoctor' || r === 'doctor');
@@ -3958,7 +3960,9 @@ const ReportingPage = () => {
               next.set('serviceId', id);
               navigate({ search: next.toString() }, { replace: true });
             }}
-            onBack={() => navigate('/doctor-board')}
+            // A study opened from Cloud PACS goes back there; a centre without visits has no Reports page.
+            onBack={() => navigate(studyId || pkg.pacsOnly ? '/studies' : '/doctor-board')}
+            hasPics={pkg.hasPics}
             onOpenViewer={() => handleSelectMainTab('DICOM')}
             onOpenTimeline={() => handleSelectMainTab('TIMELINE')}
             insertIntoEditor={(html) => { try { editorRef.current?.insertContent?.(html); } catch { /* editor not ready */ } }}

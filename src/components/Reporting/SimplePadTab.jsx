@@ -78,6 +78,7 @@ export default function SimplePadTab({
   activeServiceId = null,
   onPickService,
   onBack,
+  hasPics = true,
   onOpenViewer,
   onOpenTimeline,
 }) {
@@ -238,7 +239,7 @@ export default function SimplePadTab({
       <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, padding: 12 }}>
 
         {/* Pictures — a phone-sized viewer beside the page */}
-        {showImgs ? (
+        {!hasPics ? null : showImgs ? (
           <aside aria-label={t('rp.pictures')} style={{ flex: 'none', width: isTablet ? '44%' : 'clamp(360px, 30%, 430px)', background: '#0B0F19', borderRadius: 22, border: '6px solid #1F2937', display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', color: '#F9FAFB' }}>
               <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{t('rp.pictures')}</span>

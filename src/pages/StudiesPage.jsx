@@ -5,6 +5,8 @@ import apiClient from '../api/apiClient';
 import { registerStudy, uploadStudyAssetToStudy } from '../utils/azureUpload';
 import useOffline from '../hooks/useOffline';
 import { QRCodeSVG } from 'qrcode.react';
+import usePackage from '../hooks/usePackage';
+import PacsBoard from './cloudpacs/PacsBoard';
 
 /**
  * Cloud PACS-only worklist + Upload Center.
@@ -103,6 +105,12 @@ export default function StudiesPage() {
   const [storage, setStorage] = useState({ used: 0, quota: null }); // whole-centre usage
   const [sort, setSort] = useState({ by: 'created', dir: 'desc' });
   const PAGE_SIZE = 10;
+  // Desktop board: one load for the chosen period; grouping, scan type and
+  // sorting then happen on the page so every count on screen agrees.
+  const { pacsOnly } = usePackage();
+  const [period, setPeriod] = useState('all'); // 'today' | 'week' | 'all' | 'range'
+  const [range, setRange] = useState({ from: '', to: '' });
+  const BOARD_LOAD = 200;
 
   // Upload state
   const fileInputRef = useRef(null);
@@ -145,7 +153,18 @@ export default function StudiesPage() {
     if (!opts.silent) setLoading(true);
     setError(null);
     try {
-      const params = { page, pageSize: PAGE_SIZE };
+      let params;
+      if (!isMobile) {
+        // The centre's own calendar day (IST), not the UTC day.
+        const ist = (d) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const today = ist(new Date());
+        params = { page: 1, pageSize: BOARD_LOAD, sortBy: 'created', sortDir: 'desc' };
+        if (q.trim()) params.q = q.trim();
+        if (period === 'today') { params.from = today; params.to = today; }
+        else if (period === 'week') { params.from = ist(new Date(Date.now() - 6 * 86400000)); params.to = today; }
+        else if (period === 'range') { if (range.from) params.from = range.from; if (range.to) params.to = range.to; }
+      } else {
+      params = { page, pageSize: PAGE_SIZE };
       if (tab === TABS.INBOX) params.assigned = false;
       if (q.trim()) params.q = q.trim();
       if (modality.trim()) params.modality = modality.trim();
@@ -159,13 +178,14 @@ export default function StudiesPage() {
       }
       params.sortBy = sort.by;
       params.sortDir = sort.dir;
+      }
       const res = await apiClient.get('/Study/studies', { params });
       const data = res?.data?.data;
       setStudies(data?.items || []);
       setTotal(data?.total || 0);
       setStorage({ used: data?.usedBytes ?? 0, quota: data?.quotaBytes ?? null });
       // Lightweight inbox badge count (1-row page; total is all we need).
-      apiClient
+      if (isMobile) apiClient
         .get('/Study/studies', { params: { assigned: false, page: 1, pageSize: 1 } })
         .then((r) => setInboxCount(r?.data?.data?.total ?? null))
         .catch(() => {});
@@ -177,7 +197,7 @@ export default function StudiesPage() {
     } finally {
       if (!opts.silent) setLoading(false);
     }
-  }, [tab, q, modality, page, dateMode, dateFrom, dateTo, sort.by, sort.dir]);
+  }, [isMobile, period, range.from, range.to, tab, q, modality, page, dateMode, dateFrom, dateTo, sort.by, sort.dir]);
 
   // Reset to page 1 whenever the tab or filters change.
   useEffect(() => { setPage(1); }, [tab, q, modality, dateMode, dateFrom, dateTo, sort.by, sort.dir]);
@@ -475,7 +495,7 @@ export default function StudiesPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="st-page">
+    <div className="st-page" style={isMobile ? undefined : { padding: 0, background: '#F6F7FB' }}>
       <style>{`
         @keyframes stFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes stPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
@@ -640,6 +660,33 @@ export default function StudiesPage() {
         }
       `}</style>
 
+      {!isMobile && (
+        <>
+          <input
+            ref={fileInputRef} type="file" multiple accept=".zip,.dcm,.dicom,application/zip,application/dicom"
+            style={{ display: 'none' }}
+            onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }}
+          />
+          <PacsBoard
+            pacsOnly={pacsOnly}
+            studies={studies} total={total} loading={loading} error={error} storage={storage} uploads={uploads}
+            q={q} setQ={setQ} period={period} setPeriod={setPeriod} range={range} setRange={setRange}
+            onUpload={() => fileInputRef.current?.click()}
+            onDropFiles={handleFiles}
+            onRefresh={() => fetchStudies()}
+            onOpenViewer={(s) => window.open(`/reporting?studyId=${s.imagingStudyId}&view=dicom`, '_blank', 'noopener')}
+            onOpenReport={(s) => navigate(`/reporting?studyId=${s.imagingStudyId}`)}
+            onShare={openShare}
+            onAssign={(s, mode) => { setAssignFor(s); setAssignMode(mode); setApptQuery(mode === 'appointment' ? (s.patientName || '') : ''); }}
+            onExport={exportStudy}
+            onRetry={reextract}
+            onDelete={setDeleteFor}
+          />
+        </>
+      )}
+
+      {isMobile && (
+        <>
       {/* Header */}
       <div className="st-header">
         <div>
@@ -976,6 +1023,9 @@ export default function StudiesPage() {
             </div>
           )}
         </div>
+      )}
+
+        </>
       )}
 
       {/* Assign modal */}
