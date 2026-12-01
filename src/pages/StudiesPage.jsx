@@ -7,6 +7,7 @@ import useOffline from '../hooks/useOffline';
 import { QRCodeSVG } from 'qrcode.react';
 import usePackage from '../hooks/usePackage';
 import PacsBoard from './cloudpacs/PacsBoard';
+import PacsLink from './cloudpacs/PacsLink';
 
 /**
  * Cloud PACS-only worklist + Upload Center.
@@ -111,6 +112,8 @@ export default function StudiesPage() {
   const [period, setPeriod] = useState('all'); // 'today' | 'week' | 'all' | 'range'
   const [range, setRange] = useState({ from: '', to: '' });
   const BOARD_LOAD = 200;
+  // The "Whose are they?" screen: the studies being placed, from an upload or from Link / Move.
+  const [linkFor, setLinkFor] = useState(null); // { fromUpload, items: [{ key, studyId, fileName, size }] }
 
   // Upload state
   const fileInputRef = useRef(null);
@@ -246,6 +249,10 @@ export default function StudiesPage() {
 
       try {
         const studyId = await registerStudy({ source: 'web-upload' });
+        if (!isMobile) {
+          setLinkFor((cur) => ({ fromUpload: true, items: [...(cur?.fromUpload ? cur.items : []), { key, studyId, fileName: file.name, size: file.size }] }));
+          fetchStudies({ silent: true });
+        }
         await uploadStudyAssetToStudy(file, studyId, onProgress);
         setUploads((u) => u.map((x) => (x.key === key ? { ...x, pct: 1, stage: 'done' } : x)));
       } catch (e) {
@@ -253,7 +260,7 @@ export default function StudiesPage() {
       }
     }));
     fetchStudies();
-  }, [fetchStudies]);
+  }, [fetchStudies, isMobile]);
 
   const onDrop = (e) => {
     e.preventDefault();
@@ -330,6 +337,17 @@ export default function StudiesPage() {
     } finally {
       setAssignBusy(false);
     }
+  };
+  // Used by the link screen: same call and offline queue as the dialog, for any study.
+  const placeStudy = async (studyId, body) => {
+    try {
+      if (!isOnline) throw Object.assign(new Error('offline'), { offline: true });
+      await apiClient.post(`/Study/studies/${studyId}/assign`, body);
+    } catch (e) {
+      if (e.offline || !e.response) await addToOutbox('STUDY_ASSIGN', { id: studyId, body });
+      else throw e;
+    }
+    fetchStudies({ silent: true });
   };
   const assignToPatient = (patientId) => doAssign({ PatientId: patientId });
   const assignToAppointment = (appointmentId) => doAssign({ AppointmentId: appointmentId });
@@ -677,11 +695,22 @@ export default function StudiesPage() {
             onOpenViewer={(s) => window.open(`/reporting?studyId=${s.imagingStudyId}&view=dicom`, '_blank', 'noopener')}
             onOpenReport={(s) => navigate(`/reporting?studyId=${s.imagingStudyId}`)}
             onShare={openShare}
-            onAssign={(s, mode) => { setAssignFor(s); setAssignMode(mode); setApptQuery(mode === 'appointment' ? (s.patientName || '') : ''); }}
+            onAssign={(s) => setLinkFor({ fromUpload: false, items: [{ key: s.imagingStudyId, studyId: s.imagingStudyId }] })}
             onExport={exportStudy}
             onRetry={reextract}
             onDelete={setDeleteFor}
           />
+          {linkFor && (
+            <PacsLink
+              key={linkFor.fromUpload ? 'upload' : linkFor.items[0].key}
+              pacsOnly={pacsOnly} fromUpload={linkFor.fromUpload} items={linkFor.items} studies={studies} uploads={uploads}
+              onAddFiles={() => fileInputRef.current?.click()}
+              onClose={() => { setLinkFor(null); setUploads((u) => u.filter((x) => x.stage !== 'done')); fetchStudies(); }}
+              placeStudy={placeStudy}
+              onOpenViewer={(s) => window.open(`/reporting?studyId=${s.imagingStudyId}&view=dicom`, '_blank', 'noopener')}
+              onOpenReport={(s) => navigate(`/reporting?studyId=${s.imagingStudyId}`)}
+            />
+          )}
         </>
       )}
 
