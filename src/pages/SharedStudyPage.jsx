@@ -175,7 +175,7 @@ function OutsideWriter({ token, code, defaultName, centreName, onSigned }) {
 function Message({ title, text, children }) {
   return (
     <div style={{ minHeight: '100dvh', background: '#F6F7FB', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: FONT, color: '#111827', boxSizing: 'border-box' }}>
-      <div style={{ width: '100%', maxWidth: 420, background: 'white', border: '1px solid #E5E7EB', borderRadius: 18, padding: '28px 22px', textAlign: 'center' }}>
+      <div style={{ width: '100%', maxWidth: 420, boxSizing: 'border-box', background: 'white', border: '1px solid #E5E7EB', borderRadius: 18, padding: '28px 22px', textAlign: 'center' }}>
         <h1 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>{title}</h1>
         <p style={{ color: '#4B5563', fontSize: 15, lineHeight: 1.55, margin: 0 }}>{text}</p>
         {children}
@@ -236,12 +236,12 @@ export default function SharedStudyPage() {
   if (state === 'pin') {
     return (
       <Message title="Enter the 4-digit code" text="The centre sent the code in a separate message.">
-        <form onSubmit={(e) => { e.preventDefault(); submitPin(); }} style={{ marginTop: 16, display: 'grid', gap: 10 }}>
+        <form onSubmit={(e) => { e.preventDefault(); submitPin(); }} style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}>
           <input aria-label="4-digit code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={4} value={pin}
             onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-            style={{ height: 60, borderRadius: 14, border: '2px solid #C7D2FE', textAlign: 'center', fontSize: 30, letterSpacing: 12, fontWeight: 700, fontFamily: 'inherit' }} />
+            style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', height: 60, borderRadius: 14, border: '2px solid #C7D2FE', textAlign: 'center', fontSize: 30, letterSpacing: 12, paddingLeft: 12, fontWeight: 700, fontFamily: 'inherit' }} />
           {pinNote && <div role="alert" style={{ color: '#B91C1C', fontSize: 14, fontWeight: 600 }}>{pinNote}</div>}
-          <button type="submit" disabled={pin.length !== 4 || busy} style={{ minHeight: 52, borderRadius: 12, border: 'none', background: '#3730A3', color: 'white', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', opacity: pin.length !== 4 || busy ? 0.5 : 1 }}>{busy ? 'Checking…' : 'Open'}</button>
+          <button type="submit" disabled={pin.length !== 4 || busy} style={{ width: '100%', boxSizing: 'border-box', minHeight: 52, borderRadius: 12, border: 'none', background: '#3730A3', color: 'white', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', opacity: pin.length !== 4 || busy ? 0.5 : 1 }}>{busy ? 'Checking…' : 'Open'}</button>
         </form>
       </Message>
     );
@@ -304,25 +304,26 @@ export default function SharedStudyPage() {
         <style>{`
           @media (orientation: landscape) and (max-height: 520px) {
             .shared-full { flex-direction: row !important; }
-            .shared-full .sf-top { flex-direction: column; width: 104px; height: auto !important; padding: 8px !important; align-items: stretch !important; border-right: 1px solid #1F2937; }
+            .shared-full .sf-top { flex-direction: column; flex-wrap: nowrap !important; width: 104px; height: auto !important; padding: 8px !important; align-items: stretch !important; border-right: 1px solid #1F2937; }
             .shared-full .sf-top .sf-where { display: none; }
             .shared-full .sf-bottom { width: 104px; border-left: 1px solid #1F2937; border-top: 0 !important; }
             .shared-full .sf-bottom .sf-tools { flex-direction: column; height: 100%; }
             .shared-full .sf-hint { position: absolute; left: 116px; right: 116px; bottom: 0; background: transparent !important; z-index: 5; }
             .shared-full .sf-hint [role=status] { display: none; }
+            .shared-full .sf-sets { flex: 0 1 auto !important; }
             .shared-full .sf-sets .shared-chips { flex-direction: column !important; padding: 0 !important; }
             .shared-full .sf-sets .shared-chips button { max-width: 100% !important; }
           }
         `}</style>
-        <div className="sf-top" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', background: 'rgba(11,15,25,.96)' }}>
+        <div className="sf-top" style={{ flex: 'none', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', padding: '8px 10px', background: 'rgba(11,15,25,.96)' }}>
           <button type="button" onClick={closeFull} aria-label="Leave full screen" style={{ flex: 'none', minWidth: 44, height: 44, borderRadius: 12, border: 0, background: '#1F2937', color: '#F9FAFB', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', padding: '0 12px' }}>Close</button>
-          <div className="sf-where" style={{ flex: 1, minWidth: 0 }}>
+          <div className="sf-where" style={{ flex: '1 1 0', minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: '#F9FAFB', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{patient}{scan ? ` · ${scan}` : ''}</div>
-            <div style={{ fontSize: 12, color: '#9CA3AF' }}>{titleCase(current.name)} · picture {Math.min(slice, total)} of {total}</div>
+            <div style={{ fontSize: 12, color: '#9CA3AF', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{titleCase(current.name)} · picture {Math.min(slice, total)} of {total}</div>
           </div>
-          <div className="sf-sets" style={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>{chips(true, false)}</div>
+          {series.length > 1 && <div className="sf-sets" style={{ flex: '1 0 100%', minWidth: 0, overflow: 'hidden' }}>{chips(true, false)}</div>}
         </div>
-        <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative' }}>{viewer}</div>
+        <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative' }}><div style={{ position: 'absolute', inset: 0 }}>{viewer}</div></div>
         <div className="sf-hint" style={{ flex: 'none', padding: '2px 14px 0', background: '#000' }}>
           {slider}
           <div role="status" style={{ textAlign: 'center', fontSize: 12, color: '#9CA3AF', paddingBottom: 4 }}>Slide the bar to move through the pictures · pinch to go closer</div>
@@ -383,14 +384,15 @@ export default function SharedStudyPage() {
         ) : null}
 
         {current && (
-          <section aria-label="Pictures" className="shared-pictures" style={{ flex: 1, minHeight: 360, background: '#0B0F19', borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column', color: '#E5E7EB' }}>
+          <section aria-label="Pictures" className="shared-pictures" style={{ flex: 'none', background: '#0B0F19', borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column', color: '#E5E7EB' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 12px', fontSize: 13 }}>
               <span style={{ fontWeight: 600, color: '#F9FAFB', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{titleCase(current.name)} · picture {Math.min(slice, total)} of {total}</span>
               <button type="button" data-testid="shared-fullbtn" onClick={openFull} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', borderRadius: 999, border: 0, background: '#F9FAFB', color: '#111827', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Full screen
               </button>
             </div>
-            <div style={{ flex: 1, minHeight: 260, position: 'relative', background: '#000' }}>{viewer}</div>
+            {/* A fixed share of the screen: the picture engine needs a real height to draw into. */}
+            <div data-testid="shared-stage" style={{ flex: 'none', height: 'min(62dvh, 560px)', minHeight: 260, position: 'relative', background: '#000' }}><div style={{ position: 'absolute', inset: 0 }}>{viewer}</div></div>
             {slider && <div style={{ padding: '4px 12px 0' }}>{slider}</div>}
             {chips(true, false)}
           </section>

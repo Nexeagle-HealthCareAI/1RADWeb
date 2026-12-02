@@ -26,6 +26,14 @@ import CasePanel from './reports/CasePanel';
 const dayOf = (ms) => new Date(ms).toLocaleDateString('en-CA');
 // Scanned but not yet signed — the doctor's backlog, whatever day it's from.
 const WAITING = ['scanned', 'reporting'];
+// The server sends these stamps in UTC without a zone mark.
+const utcMs = (v) => { const t = Date.parse(typeof v === 'string' && !/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? `${v}Z` : v); return Number.isNaN(t) ? null : t; };
+// Was this visit signed, or its report given, on the day shown? A report
+// signed today for a visit from an earlier day belongs on today's board too.
+const doneOn = (a, day) => {
+  const stamps = [a.deliveredAt, ...(a.services || []).flatMap(l => [l.reportedAt, l.deliveredAt])];
+  return stamps.some(v => { const t = v ? utcMs(v) : null; return t != null && dayOf(t) === day; });
+};
 
 // Only these exact system roles get their own queue pre-selected by default.
 // Custom roles, Admin, Technician, Receptionist, Accountant → all default to 'ALL'.
@@ -127,6 +135,8 @@ export default function DoctorBoard() {
       priority: a.priority || (a.type === 'EMERGENCY' ? 'STAT' : 'ROUTINE'),
       isToday: a.dateTime ? new Date(a.dateTime).toLocaleDateString('en-CA') === TODAY : false,
       isWaiting: WAITING.includes(String(a.status || '').toLowerCase()),
+      // Booked on an earlier day, signed or given today.
+      doneToday: ['reported', 'completed', 'delivered'].includes(String(a.status || '').toLowerCase()) && doneOn(a, TODAY),
     })), [liveRows, TODAY]);
 
   // Manual refresh / post-action nudge — pull what changed right now.
@@ -246,8 +256,8 @@ export default function DoctorBoard() {
       const fs = filters.clinicalStatus;
       const matchesStatus = fs === 'ALL'
         || (fs === 'WAITING' ? status === 'scanned'
-          : fs === 'REPORTED' ? ['reported', 'completed'].includes(status) && (view === 'HISTORY' || c.isToday)
-          : fs === 'DELIVERED' ? status === 'delivered' && (view === 'HISTORY' || c.isToday)
+          : fs === 'REPORTED' ? ['reported', 'completed'].includes(status) && (view === 'HISTORY' || c.isToday || c.doneToday)
+          : fs === 'DELIVERED' ? status === 'delivered' && (view === 'HISTORY' || c.isToday || c.doneToday)
           : fs === 'EXPECTED' ? c.isToday && ['scheduled', 'confirmed', 'in_progress', 'booked'].includes(status)
           : status === fs.toLowerCase());
       // Normalize UUIDs to lowercase before comparing to handle API casing differences
@@ -264,7 +274,7 @@ export default function DoctorBoard() {
       if (view === 'QUEUE') {
         // Today's visits PLUS any earlier day's scan still waiting for its
         // report — the backlog used to drop off at midnight.
-        return matchesDoctor && matchesSearch && matchesModality && matchesPriority && matchesStatus && (c.isToday || c.isWaiting) && ['scheduled', 'confirmed', 'in_progress', 'scanned', 'reporting', 'booked', 'reported', 'completed', 'delivered'].includes(status);
+        return matchesDoctor && matchesSearch && matchesModality && matchesPriority && matchesStatus && (c.isToday || c.isWaiting || c.doneToday) && ['scheduled', 'confirmed', 'in_progress', 'scanned', 'reporting', 'booked', 'reported', 'completed', 'delivered'].includes(status);
       } else {
         const studyDate = c.dateTime ? c.dateTime.split('T')[0] : null;
         const matchesDate = archiveFilterMode === 'ALL' || (studyDate && studyDate >= archiveDateRange.start && studyDate <= archiveDateRange.end);
@@ -362,8 +372,8 @@ export default function DoctorBoard() {
     pendingReports: cases.filter(c => c.status?.toLowerCase() === 'scanned').length,
     visitsToday: cases.filter(c => c.isToday).length,
     drafts: cases.filter(c => c.status?.toLowerCase() === 'reporting').length,
-    finalizedToday: cases.filter(c => ['reported', 'completed'].includes(c.status?.toLowerCase()) && c.isToday).length,
-    delivered: cases.filter(c => c.isToday && c.status?.toLowerCase() === 'delivered').length,
+    finalizedToday: cases.filter(c => ['reported', 'completed'].includes(c.status?.toLowerCase()) && (c.isToday || c.doneToday)).length,
+    delivered: cases.filter(c => (c.isToday || c.doneToday) && c.status?.toLowerCase() === 'delivered').length,
     upcoming: cases.filter(c => c.isToday && ['scheduled', 'confirmed', 'in_progress', 'booked'].includes(c.status?.toLowerCase())).length,
     // Earlier days only, and never a scan still waiting (those stay in today's list).
     archiveTotal: cases.filter(c => !c.isToday && !c.isWaiting).length,
@@ -470,7 +480,7 @@ export default function DoctorBoard() {
 
   const actionFor = (c) => {
     const s = String(c.status || '').toLowerCase();
-    const isActive = ['scheduled', 'confirmed', 'in_progress', 'scanned', 'reporting', 'booked', 'reported', 'completed', 'delivered'].includes(s) && (c.isToday || c.isWaiting);
+    const isActive = ['scheduled', 'confirmed', 'in_progress', 'scanned', 'reporting', 'booked', 'reported', 'completed', 'delivered'].includes(s) && (c.isToday || c.isWaiting || c.doneToday);
     const arrived = isPatientArrived(c);
     const enabled = view === 'HISTORY' || (isActive && arrived);
     const label = !enabled && !arrived ? tr('stage.notArrived')
