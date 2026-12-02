@@ -1,5 +1,6 @@
 import React from 'react';
 import AdvancedDicomViewer from '../AdvancedDicomViewer';
+import ViewerBoard from './ViewerBoard';
 
 /**
  * ReportingDicomPanel — the DICOM tab of the Reporting page (mobile IIFE +
@@ -49,6 +50,13 @@ export default function ReportingDicomPanel({
   showNotif,
   loading,
   onMeasurement,
+  // New viewer screen (Dec 2026). The older tool column below stays available
+  // behind legacyChrome for one release.
+  legacyChrome = false,
+  setViewportProps,
+  onBackToReport,
+  onPutInReport,
+  studyName = '',
 }) {
   if (isMobile) {
           // Use the per-service filtered list — switching services
@@ -288,6 +296,24 @@ export default function ReportingDicomPanel({
             </div>
           </div>
           );
+  }
+
+  if (!legacyChrome && setViewportProps) {
+    return (
+      <ViewerBoard
+        isSyncEnabled={isSyncEnabled} isHistoricalMode={isHistoricalMode} annotationKey={annotationKey}
+        activeAppointment={activeAppointment} activeServiceId={activeServiceId} activeServiceMod={activeServiceMod} studyName={studyName}
+        activeAssetIndex={activeAssetIndex} setActiveAssetIndex={setActiveAssetIndex} setActiveMetadata={setActiveMetadata}
+        activeTool={activeTool} setActiveTool={setActiveTool} cineEnabled={cineEnabled} setCineEnabled={setCineEnabled}
+        currentSlice={currentSlice} setCurrentSlice={setCurrentSlice} layoutMode={layoutMode} setLayoutMode={setLayoutMode}
+        resetTrigger={resetTrigger} setResetTrigger={setResetTrigger} setShowShortcutsHelp={setShowShortcutsHelp}
+        keyImages={keyImages} toggleKeyImage={toggleKeyImage} loadingProgress={loadingProgress} processingStatus={processingStatus}
+        historicalStudyContext={historicalStudyContext} visibleUploadedFiles={visibleUploadedFiles}
+        viewportProps={viewportProps} setViewportProps={setViewportProps} handleFileChange={handleFileChange}
+        handleRestoreCurrentStudy={handleRestoreCurrentStudy} hydrateZipAsset={hydrateZipAsset} loading={loading}
+        onMeasurement={onMeasurement} onBackToReport={onBackToReport} onPutInReport={onPutInReport}
+      />
+    );
   }
 
   return (

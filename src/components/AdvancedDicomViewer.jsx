@@ -820,7 +820,12 @@ const AdvancedDicomViewer = ({
   // Compact sizing for grid cells (e.g. the 2×2 comparison layout): drops the
   // 400px canvas min-height so the viewer fits its cell instead of overflowing
   // and pushing the page chrome off-screen. Single view keeps the min-height.
-  compact = false
+  compact = false,
+  // The screen around the viewer draws its own tools, picture counter and Keep
+  // button (the new viewer board): leave those overlays out here.
+  bare = false,
+  // Which viewport answers outside commands (go to picture, preset) when several are on screen.
+  commandTarget = true
 }) => {
   const containerRef = useRef(null);
   const elementRef = useRef(null);
@@ -3126,6 +3131,27 @@ const AdvancedDicomViewer = ({
     }
   }, [isReady, viewportId]);
 
+  // Commands from the screen around the viewer: jump to a picture, apply a
+  // brightness preset. Same pattern as 'dicom-viewer:zoom' above.
+  useEffect(() => {
+    if (!commandTarget) return undefined;
+    const handler = (e) => {
+      const d = e.detail || {};
+      if (d.preset) applyWindowingPreset(d.preset);
+      if (Number.isInteger(d.goto) && renderingEngineRef.current && !mprMode) {
+        try {
+          const vp = renderingEngineRef.current.getViewport(viewportId);
+          // Only as far as the pictures already in the stack (they arrive in steps).
+          const total = vp?.getImageIds ? vp.getImageIds().length : 0;
+          const index = Math.max(0, Math.min(total - 1, d.goto));
+          if (vp && total > 0) { vp.setImageIdIndex(index); setCurrentImageIndex(index); if (onSliceChange) onSliceChange(index, total); }
+        } catch { /* viewport not ready */ }
+      }
+    };
+    window.addEventListener('dicom-viewer:command', handler);
+    return () => window.removeEventListener('dicom-viewer:command', handler);
+  }, [commandTarget, applyWindowingPreset, viewportId, mprMode, files, onSliceChange]);
+
   // --- MEASUREMENT HANDLING ---
   const handleMeasurementAdded = useCallback((evt) => {
     const { detail } = evt;
@@ -3586,7 +3612,7 @@ const AdvancedDicomViewer = ({
       )}
 
       {/* TABLET GESTURE HINT */}
-      {(isTablet || isMobile) && isReady && !isFullscreen && !mprMode && (
+      {(isTablet || isMobile) && isReady && !bare && !isFullscreen && !mprMode && (
         <div className="dicom-viewer-gesture-hint" style={{
           position: 'absolute',
           bottom: '20px',
@@ -4182,7 +4208,7 @@ const AdvancedDicomViewer = ({
 
       {/* ENHANCED STACK SCROLL HUD - Desktop & Tablet Compatible - RIGHT SIDE */}
       {(() => {
-        const shouldShow = isReady && !mprMode && files && files.length > 1;
+        const shouldShow = isReady && !bare && !mprMode && files && files.length > 1;
         console.log('[DICOM HUD] Visibility check:', {
           isReady,
           hasFiles: !!files,
@@ -4564,14 +4590,14 @@ const AdvancedDicomViewer = ({
       {/* Bottom-center slice counter removed - using left-side navigation only */}
 
       {/* SYNC INDICATOR */}
-      {isReady && isSynced && (
+      {isReady && isSynced && !bare && (
         <div style={{ position: 'absolute', top: '15px', right: '15px', background: 'rgba(15, 82, 186, 0.9)', color: 'white', padding: '4px 10px', borderRadius: '6px', fontSize: '9px', fontWeight: 950, zIndex: 10, display: 'flex', alignItems: 'center', gap: '5px', boxShadow: '0 4px 10px rgba(0,0,0,0.3)', pointerEvents: 'none' }}>
           <span>🔗</span> SYNCED
         </div>
       )}
 
       {/* KEY IMAGE TOGGLE — desktop/tablet only */}
-      {isReady && onKeyImageToggle && !isMobile && (
+      {isReady && onKeyImageToggle && !isMobile && !bare && (
         <button className="dicom-viewer-key-image-btn"
           onClick={() => {
             const viewport = renderingEngineRef.current.getViewport(viewportId);

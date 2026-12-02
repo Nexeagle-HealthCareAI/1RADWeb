@@ -1243,6 +1243,18 @@ const ReportingPage = () => {
 
 
 
+  // "Put in the report" on the viewer's measurement card. With the page open the
+  // size goes in at the cursor; from the big viewer (no page on screen) it is
+  // added as its own line at the end of the findings, before the impression.
+  const putMeasurementInReport = (text, where) => {
+    if (!text || isFinalized) return;
+    if (editorRef.current?.editor) { editorRef.current.insertContent(` ${text} `); return; }
+    const line = `<p>Measures ${text}${where?.set ? ` (${String(where.set).replace(/[<>&]/g, '')}, picture ${where.slice})` : ''}.</p>`;
+    const current = editorText || '';
+    const m = current.match(/<h[1-6][^>]*>\s*(?:<[^>]+>\s*)*(impression|conclusion|opinion)/i);
+    applyEditorContent(m ? current.slice(0, m.index) + line + current.slice(m.index) : current + line);
+  };
+
   const onMeasurement = (measurement) => {
     console.log('[1RAD] Clinical Measurement Recorded:', measurement);
     // Future: Auto-populate findings if desired
@@ -2740,6 +2752,12 @@ const ReportingPage = () => {
             showNotif={showNotif}
             loading={loading}
             onMeasurement={onMeasurement}
+            setViewportProps={setViewportProps}
+            // Safety net for one release: add ?viewer=old to the address to get the previous tool column.
+            legacyChrome={searchParams.get('viewer') === 'old'}
+            onBackToReport={() => handleSelectMainTab('PAD')}
+            onPutInReport={putMeasurementInReport}
+            studyName={String(activeService?.serviceName || activeAppointment?.service || '')}
           />
   );
 
