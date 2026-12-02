@@ -1,189 +1,295 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import AdvancedDicomViewer from '../components/AdvancedDicomViewer';
+import { sanitizeReportHtml } from '../utils/sanitizeHtml';
 
 /**
- * Public, login-free viewer for a study shared via a secret 24h link
- * (/share/:token). No auth — access is gated entirely by the signed token.
- * On expiry the backend returns 410 and we show a branded expiry + upgrade
- * message. Designed to work on mobile, tablet and desktop.
+ * What the other person sees when they open a share link (/share/:token).
+ * No login: the link's secret is the key, with an optional 4-digit code.
+ *
+ * Built phone-first to the "What the other person sees" designs: who sent it,
+ * the signed report with the impression first, then the pictures, which open
+ * full screen (upright or sideways). The older 24-hour links open here too and
+ * simply show the pictures.
  */
-const LOGO = `${import.meta.env.BASE_URL}Logo.png`;
+const FONT = "'Inter', system-ui, 'Segoe UI', sans-serif";
+const titleCase = (n) => String(n || '').replace(/\^+/g, ' ').trim().toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+const MOD_NAME = { CT: 'CT', MR: 'MRI', MRI: 'MRI', US: 'Ultrasound', USG: 'Ultrasound', CR: 'X-ray', DX: 'X-ray', XR: 'X-ray', MG: 'Mammogram' };
+const modName = (m) => { const k = String(m || '').toUpperCase().split(/[\\/, ]+/).find(x => MOD_NAME[x]); return k ? MOD_NAME[k] : ''; };
+const asUtc = (v) => (typeof v === 'string' && !/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? `${v}Z` : v);
+const dayOf = (iso, withTime) => {
+  if (!iso) return '';
+  const d = new Date(asUtc(iso));
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', ...(withTime ? { hour: 'numeric', minute: '2-digit' } : { year: 'numeric' }) });
+};
 
-function Brand({ size = 34 }) {
+function buildSeries(assets) {
+  const built = [];
+  for (const asset of assets || []) {
+    if (asset.extractionStatus === 'Extracted' && Array.isArray(asset.series)) {
+      asset.series.forEach((s) => {
+        const files = (s.slices || []).map((slice, i) => ({
+          name: `${slice.sopInstanceUID || 'slice'}_${i}.dcm`, size: 0, type: 'application/dicom',
+          dicomUrl: slice.url, frameUrl: slice.frameUrl, sopInstanceUID: slice.sopInstanceUID, instanceNumber: slice.instanceNumber,
+        }));
+        if (files.length) built.push({ name: s.seriesDescription || `Set ${built.length + 1}`, modality: s.modality, files, thumbnailUrl: s.thumbnailUrl });
+      });
+    } else if (asset.extractionStatus === 'NotApplicable' && asset.blobUrl) {
+      const ft = (asset.fileType || '').toLowerCase();
+      if (ft === 'dcm' || ft === 'dicom') built.push({ name: asset.fileName || 'Picture', modality: '', files: [{ name: asset.fileName || 'image.dcm', size: 0, type: 'application/dicom', dicomUrl: asset.blobUrl }] });
+    }
+  }
+  return built;
+}
+
+async function fetchShared(token, code) {
+  try {
+    // This page shows its own plain messages, so the app's automatic error pop-up stays off.
+    const res = await apiClient.get(`/Study/shared/${token}/manifest`, { suppressErrorToast: true, ...(code ? { headers: { 'X-Share-Pin': code } } : {}) });
+    const d = res?.data?.data;
+    const built = buildSeries(d?.assets);
+    // The older links are pictures only: with none, there is nothing to show.
+    if (!d || (built.length === 0 && !d.report && !d.history)) return { state: 'error' };
+    return { state: 'ready', data: d, series: built };
+  } catch (e) {
+    const c = e?.response?.data?.code;
+    const status = e?.response?.status;
+    if (c === 'SHARE_PIN_REQUIRED') return { state: 'pin' };
+    if (c === 'SHARE_PIN_WRONG') { const left = e.response.data.triesLeft; return { state: 'pin', note: left > 0 ? `That code is not right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That code is not right.' }; }
+    if (c === 'SHARE_PIN_LOCKED' || status === 423) return { state: 'locked' };
+    if (c === 'SHARE_EXPIRED' || status === 410) return { state: 'expired' };
+    if (c === 'SHARE_INVALID' || status === 404) return { state: 'invalid' };
+    return { state: 'error' };
+  }
+}
+
+function Message({ title, text, children }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <img src={LOGO} alt="NexEagle" style={{ width: size, height: size, objectFit: 'contain', borderRadius: 8, background: 'rgba(255,255,255,0.1)', padding: 3 }} />
-      <div style={{ lineHeight: 1.1 }}>
-        <div style={{ color: 'white', fontSize: size * 0.5, fontWeight: 900, letterSpacing: 0.3 }}>NexEagle</div>
-        <div style={{ color: '#93c5fd', fontSize: size * 0.34, fontWeight: 800, letterSpacing: 1.5 }}>1Rad Flow</div>
+    <div style={{ minHeight: '100dvh', background: '#F6F7FB', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: FONT, color: '#111827', boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: 420, background: 'white', border: '1px solid #E5E7EB', borderRadius: 18, padding: '28px 22px', textAlign: 'center' }}>
+        <h1 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>{title}</h1>
+        <p style={{ color: '#4B5563', fontSize: 15, lineHeight: 1.55, margin: 0 }}>{text}</p>
+        {children}
       </div>
+      <div style={{ color: '#6B7280', fontSize: 12, marginTop: 16 }}>Shared through NexEagle 1Rad</div>
     </div>
   );
 }
 
 export default function SharedStudyPage() {
   const { token } = useParams();
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 767);
-  const [state, setState] = useState('loading'); // loading | ready | expired | invalid | error
+  const [state, setState] = useState('loading'); // loading | pin | ready | expired | invalid | locked | error
+  const [data, setData] = useState(null);
   const [series, setSeries] = useState([]);
   const [active, setActive] = useState(0);
-  const [meta, setMeta] = useState(null);
+  const [pin, setPin] = useState('');
+  const [pinNote, setPinNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [full, setFull] = useState(false);
+  const [tool, setTool] = useState('StackScrollTool');
+  const [cine, setCine] = useState(false);
+  const [slice, setSlice] = useState(1);
+  const [showAll, setShowAll] = useState(false);
 
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 767);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+  // Ask the server; turn its answer into what the page should show.
+  const apply = useCallback((r) => {
+    setBusy(false);
+    if (r.data) { setData(r.data); setSeries(r.series); }
+    if (r.state === 'pin') { setPin(''); setPinNote(r.note || ''); }
+    setState(r.state);
   }, []);
-
+  const submitPin = () => { if (pin.length !== 4 || busy) return; setBusy(true); fetchShared(token, pin).then(apply); };
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await apiClient.get(`/Study/shared/${token}/manifest`);
-        if (cancelled) return;
-        const data = res?.data?.data;
-        const assets = data?.assets || [];
-        const built = [];
-        for (const asset of assets) {
-          if (asset.extractionStatus === 'Extracted' && Array.isArray(asset.series)) {
-            asset.series.forEach((s) => {
-              const files = (s.slices || []).map((slice, i) => ({
-                name: `${slice.sopInstanceUID || 'slice'}_${i}.dcm`,
-                size: 0, type: 'application/dicom',
-                dicomUrl: slice.url,
-                frameUrl: slice.frameUrl,
-                sopInstanceUID: slice.sopInstanceUID,
-                instanceNumber: slice.instanceNumber,
-              }));
-              if (files.length) built.push({ name: s.seriesDescription || `Series ${built.length + 1}`, modality: s.modality, files, thumbnailUrl: s.thumbnailUrl });
-            });
-          } else if (asset.extractionStatus === 'NotApplicable' && asset.blobUrl) {
-            const ft = (asset.fileType || '').toLowerCase();
-            if (ft === 'dcm' || ft === 'dicom') {
-              built.push({ name: asset.fileName || 'Image', modality: '', files: [{ name: asset.fileName || 'image.dcm', size: 0, type: 'application/dicom', dicomUrl: asset.blobUrl }] });
-            }
-          }
-        }
-        if (built.length === 0) { setState('error'); return; }
-        setSeries(built);
-        setMeta({ patientName: data?.patientName, modality: data?.modality, studyDate: data?.studyDate });
-        setState('ready');
-      } catch (e) {
-        if (cancelled) return;
-        const code = e?.response?.data?.code;
-        const status = e?.response?.status;
-        if (code === 'SHARE_EXPIRED' || status === 410) setState('expired');
-        else if (code === 'SHARE_INVALID' || status === 404) setState('invalid');
-        else setState('error');
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [token]);
+    let live = true;
+    fetchShared(token, '').then((r) => { if (live) apply(r); });
+    return () => { live = false; };
+  }, [token, apply]);
 
-  // ── Branded full-screen message (expired / invalid / error) ──────────────
-  if (state === 'expired' || state === 'invalid' || state === 'error') {
-    const isExpired = state === 'expired';
+  // Leaving full screen with the phone's Back button, and with Escape.
+  useEffect(() => {
+    if (!full) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setFull(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
+  // The page itself fills the screen. (The browser's own full-screen mode is
+  // not used: the picture engine reacts to it and would cover these controls.)
+  const openFull = () => setFull(true);
+  const closeFull = () => { setFull(false); setCine(false); };
+
+  if (state === 'loading') return <Message title="Opening…" text="Getting the study ready." />;
+  if (state === 'expired') return <Message title="This link has ended" text="Share links stop working after the time the centre chose. Please ask the centre to send a new one." />;
+  if (state === 'invalid') return <Message title="This link does not open" text="It may have been stopped by the centre, or part of it is missing. Please ask the centre to share the study again." />;
+  if (state === 'locked') return <Message title="Too many wrong codes" text="For safety this link is now closed. Please ask the centre for a new link." />;
+  if (state === 'error') return <Message title="The study could not be opened" text="Please check your connection and try again, or ask the centre for a new link." />;
+  if (state === 'pin') {
     return (
-      <div style={{ minHeight: '100dvh', background: 'radial-gradient(ellipse at top, #0f172a 0%, #020617 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'system-ui, "Segoe UI", sans-serif' }}>
-        <div style={{ marginBottom: 28 }}><Brand size={46} /></div>
-        <div style={{ width: '100%', maxWidth: 460, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 22, padding: '36px 28px', textAlign: 'center' }}>
-          <div style={{ fontSize: 44, marginBottom: 14 }}>{isExpired ? '⏳' : '🔒'}</div>
-          <h1 style={{ color: 'white', fontSize: 20, fontWeight: 800, margin: '0 0 10px' }}>
-            {isExpired ? 'This share link has expired' : state === 'invalid' ? 'This link is not valid' : 'Study unavailable'}
-          </h1>
-          <p style={{ color: '#94a3b8', fontSize: 13.5, lineHeight: 1.7, margin: '0 0 24px' }}>
-            {isExpired
-              ? 'Shared study links stay active for 24 hours for security. Please ask the centre to send you a fresh link.'
-              : state === 'invalid'
-                ? 'The link may be mistyped or was revoked. Ask the centre to share the study again.'
-                : 'The shared study could not be loaded. Please request a new link.'}
-          </p>
-          <div style={{ background: 'linear-gradient(135deg, rgba(29,78,216,0.18), rgba(56,189,248,0.12))', border: '1px solid rgba(56,189,248,0.25)', borderRadius: 16, padding: '18px 18px', textAlign: 'left' }}>
-            <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 1.5, color: '#7dd3fc', marginBottom: 8 }}>WHY 1Rad Flow?</div>
-            <ul style={{ margin: 0, paddingLeft: 18, color: '#cbd5e1', fontSize: 12.5, lineHeight: 1.9 }}>
-              <li><strong>Faster reporting</strong> — cloud DICOM that opens in seconds, even on mobile.</li>
-              <li><strong>Bank-grade security</strong> — encrypted storage and expiring, audited share links.</li>
-              <li><strong>Effortless collaboration</strong> — share studies with any referring doctor instantly.</li>
-            </ul>
-            <div style={{ color: '#7dd3fc', fontSize: 12, fontWeight: 700, marginTop: 12 }}>
-              Ask your diagnostic centre about NexEagle 1Rad Flow.
-            </div>
-          </div>
-        </div>
-        <div style={{ color: '#475569', fontSize: 11, marginTop: 20 }}>Powered by NexEagle 1Rad Flow · Secure cloud radiology</div>
-      </div>
+      <Message title="Enter the 4-digit code" text="The centre sent the code in a separate message.">
+        <form onSubmit={(e) => { e.preventDefault(); submitPin(); }} style={{ marginTop: 16, display: 'grid', gap: 10 }}>
+          <input aria-label="4-digit code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={4} value={pin}
+            onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            style={{ height: 60, borderRadius: 14, border: '2px solid #C7D2FE', textAlign: 'center', fontSize: 30, letterSpacing: 12, fontWeight: 700, fontFamily: 'inherit' }} />
+          {pinNote && <div role="alert" style={{ color: '#B91C1C', fontSize: 14, fontWeight: 600 }}>{pinNote}</div>}
+          <button type="submit" disabled={pin.length !== 4 || busy} style={{ minHeight: 52, borderRadius: 12, border: 'none', background: '#3730A3', color: 'white', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', opacity: pin.length !== 4 || busy ? 0.5 : 1 }}>{busy ? 'Checking…' : 'Open'}</button>
+        </form>
+      </Message>
     );
   }
 
-  if (state === 'loading') {
-    return (
-      <div style={{ minHeight: '100dvh', background: '#020617', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-        <Brand size={44} />
-        <div style={{ width: 38, height: 38, border: '3px solid rgba(59,130,246,0.2)', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'shspin 0.8s linear infinite' }} />
-        <div style={{ color: '#3b82f6', fontSize: 13, fontWeight: 800, letterSpacing: 2 }}>LOADING SECURE STUDY</div>
-        <style>{`@keyframes shspin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    );
-  }
-
-  // ── Ready: header + viewer ───────────────────────────────────────────────
+  // ── Ready ────────────────────────────────────────────────────────────────
+  const share = data.share;
+  const report = data.report;
   const current = series[active];
-  return (
-    <div style={{ height: '100dvh', width: '100dvw', background: '#000', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxSizing: 'border-box', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
-      <div style={{ height: 56, flexShrink: 0, background: 'linear-gradient(135deg, #0f172a, #1e293b)', borderBottom: '2px solid #334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px' }}>
-        <Brand size={32} />
-        <div style={{ textAlign: 'right', color: '#94a3b8', fontSize: 12 }}>
-          <div style={{ color: 'white', fontWeight: 800, fontSize: 13 }}>{meta?.patientName || 'Shared study'}</div>
-          <div>{(meta?.modality || '') } · secure 24h link</div>
+  const total = current?.files?.length || 0;
+  const patient = titleCase(data.patientName) || 'Shared study';
+  const scan = [modName(data.modality), titleCase(data.studyDescription)].filter(Boolean).join(' ');
+  const impressionLines = String(report?.impression || '').split(/\n+/).map(x => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
+  const foot = share
+    ? [share.recipientName ? `Private link for ${share.recipientName}` : 'Private link', share.expiresAt ? `works until ${dayOf(share.expiresAt)}` : '', 'no app or account needed'].filter(Boolean).join(' · ')
+    : 'Private link · works for 24 hours · no app or account needed';
+
+  const viewer = current ? (
+    <AdvancedDicomViewer
+      key={`shared-${active}-${full ? 'f' : 'n'}`}
+      files={current.files}
+      seriesName={current.name}
+      modality={current.modality || undefined}
+      autoMpr={false}
+      enableFullscreen={false}
+      showMetadata={false}
+      showWindowingPresets={false}
+      showMeasurements={false}
+      activeTool={tool}
+      isCine={cine}
+      onSliceChange={(i) => setSlice(i + 1)}
+      placeholderUrl={current.thumbnailUrl}
+      compact
+      bare
+    />
+  ) : null;
+  // One slider moves through the pictures (the viewer's own small controls are left out here).
+  const goTo = (n) => window.dispatchEvent(new CustomEvent('dicom-viewer:command', { detail: { goto: n - 1 } }));
+  const slider = total > 1 && (
+    <input type="range" className="shared-slider" aria-label="Picture" min={1} max={total} value={Math.min(slice, total)}
+      onChange={e => { const n = Number(e.target.value); setSlice(n); goTo(n); }}
+      style={{ width: '100%', height: 36, accentColor: '#818CF8', margin: 0 }} />
+  );
+  const chips = (dark, vertical) => series.length > 1 && (
+    <div className="shared-chips" style={{ display: 'flex', flexDirection: vertical ? 'column' : 'row', gap: 6, overflow: 'auto', padding: vertical ? 0 : '8px 10px', WebkitOverflowScrolling: 'touch' }}>
+      {series.map((s, i) => (
+        <button key={i} type="button" aria-pressed={active === i} onClick={() => { setActive(i); setSlice(1); }}
+          style={{ flex: 'none', minHeight: 40, padding: '0 12px', borderRadius: vertical ? 12 : 999, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', maxWidth: vertical ? '100%' : 180, overflow: 'hidden', textOverflow: 'ellipsis',
+            border: active === i ? '1px solid #A5B4FC' : `1px solid ${dark ? '#374151' : '#D1D5DB'}`, background: active === i ? (dark ? '#1E1B4B' : '#EEF2FF') : 'transparent', color: active === i ? (dark ? '#FFFFFF' : '#3730A3') : (dark ? '#E5E7EB' : '#374151'), fontWeight: active === i ? 600 : 400 }}>
+          {titleCase(s.name)}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (full && current) {
+    const tbtn = (on) => ({ flex: 1, minHeight: 52, border: on ? 0 : '1px solid #374151', borderRadius: 12, background: on ? '#4F46E5' : 'transparent', color: on ? '#FFFFFF' : '#E5E7EB', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' });
+    return (
+      <div data-testid="shared-full" className="shared-full" style={{ position: 'fixed', inset: 0, background: '#000', color: '#E5E7EB', fontFamily: FONT, display: 'flex', flexDirection: 'column', overflow: 'hidden', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)', boxSizing: 'border-box' }}>
+        <style>{`
+          @media (orientation: landscape) and (max-height: 520px) {
+            .shared-full { flex-direction: row !important; }
+            .shared-full .sf-top { flex-direction: column; width: 104px; height: auto !important; padding: 8px !important; align-items: stretch !important; border-right: 1px solid #1F2937; }
+            .shared-full .sf-top .sf-where { display: none; }
+            .shared-full .sf-bottom { width: 104px; border-left: 1px solid #1F2937; border-top: 0 !important; }
+            .shared-full .sf-bottom .sf-tools { flex-direction: column; height: 100%; }
+            .shared-full .sf-hint { position: absolute; left: 116px; right: 116px; bottom: 0; background: transparent !important; z-index: 5; }
+            .shared-full .sf-hint [role=status] { display: none; }
+            .shared-full .sf-sets .shared-chips { flex-direction: column !important; padding: 0 !important; }
+            .shared-full .sf-sets .shared-chips button { max-width: 100% !important; }
+          }
+        `}</style>
+        <div className="sf-top" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', background: 'rgba(11,15,25,.96)' }}>
+          <button type="button" onClick={closeFull} aria-label="Leave full screen" style={{ flex: 'none', minWidth: 44, height: 44, borderRadius: 12, border: 0, background: '#1F2937', color: '#F9FAFB', fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', padding: '0 12px' }}>Close</button>
+          <div className="sf-where" style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#F9FAFB', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{patient}{scan ? ` · ${scan}` : ''}</div>
+            <div style={{ fontSize: 12, color: '#9CA3AF' }}>{titleCase(current.name)} · picture {Math.min(slice, total)} of {total}</div>
+          </div>
+          <div className="sf-sets" style={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>{chips(true, false)}</div>
         </div>
+        <div style={{ flex: 1, minHeight: 0, minWidth: 0, position: 'relative' }}>{viewer}</div>
+        <div className="sf-hint" style={{ flex: 'none', padding: '2px 14px 0', background: '#000' }}>
+          {slider}
+          <div role="status" style={{ textAlign: 'center', fontSize: 12, color: '#9CA3AF', paddingBottom: 4 }}>Slide the bar to move through the pictures · pinch to go closer</div>
+        </div>
+        <div className="sf-bottom" style={{ flex: 'none', background: 'rgba(11,15,25,.96)', borderTop: '1px solid #1F2937', padding: 8 }}>
+          <div className="sf-tools" role="toolbar" aria-label="Picture tools" style={{ display: 'flex', gap: 6 }}>
+            <button type="button" aria-pressed={tool === 'StackScrollTool'} onClick={() => setTool('StackScrollTool')} style={tbtn(tool === 'StackScrollTool')}>Move</button>
+            <button type="button" aria-pressed={tool === 'WindowLevelTool'} onClick={() => setTool('WindowLevelTool')} style={tbtn(tool === 'WindowLevelTool')}>Brightness</button>
+            <button type="button" aria-pressed={cine} disabled={total < 2} onClick={() => setCine(c => !c)} style={tbtn(cine)}>{cine ? 'Stop' : 'Play'}</button>
+            {report && <button type="button" onClick={closeFull} style={tbtn(false)}>Report</button>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div data-testid="shared-page" style={{ minHeight: '100dvh', background: '#F6F7FB', fontFamily: FONT, color: '#111827', display: 'flex', flexDirection: 'column' }}>
+      <header style={{ background: '#1E1B4B', color: 'white', padding: 'calc(14px + env(safe-area-inset-top)) 16px 14px' }}>
+        <div style={{ maxWidth: 860, margin: '0 auto' }}>
+          <div style={{ fontSize: 13, color: '#C7D2FE' }}>{[data.centreName, report?.signerName ? `reported by ${report.signerName}` : ''].filter(Boolean).join(' · ') || 'Shared study'}</div>
+          <div style={{ fontSize: 19, fontWeight: 700, marginTop: 2 }}>{patient}</div>
+          <div style={{ fontSize: 14, color: '#E0E7FF' }}>{[scan, dayOf(data.studyDate)].filter(Boolean).join(' · ')}</div>
+        </div>
+      </header>
+
+      <div style={{ flex: 1, width: '100%', maxWidth: 860, margin: '0 auto', padding: 12, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {share?.purpose === 'OUTSIDE' && (
+          <section data-testid="shared-history" style={{ background: 'white', border: '1px solid #FED7AA', borderRadius: 14, padding: 14 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#9A3412' }}>YOUR OPINION IS ASKED{data.referredBy ? ` · REFERRED BY ${String(data.referredBy).toUpperCase()}` : ''}</div>
+            <h2 style={{ margin: '6px 0 4px', fontSize: 15 }}>History</h2>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{(data.history || '').trim() || 'Nothing was written for this visit.'}</p>
+            <p style={{ margin: '10px 0 0', fontSize: 13, color: '#6B7280' }}>Please send what you find to the doctor who asked you.</p>
+          </section>
+        )}
+
+        {report ? (
+          <section data-testid="shared-report" style={{ background: 'white', border: '1px solid #E5E7EB', borderRadius: 14, padding: 14 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#166534' }}>✓ REPORT · SIGNED{report.signedAt ? ` ${dayOf(report.signedAt, true).toUpperCase()}` : ''}</div>
+            <h2 style={{ margin: '6px 0 4px', fontSize: 15 }}>Impression</h2>
+            {impressionLines.length > 1
+              ? <ol style={{ margin: 0, paddingLeft: 20, fontSize: 15, lineHeight: 1.45 }}>{impressionLines.map((l, i) => <li key={i}>{l}</li>)}</ol>
+              : <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>{impressionLines[0] || 'See the full report.'}</p>}
+            {showAll && (
+              <div className="shared-report-body" style={{ marginTop: 12, borderTop: '1px solid #F3F4F6', paddingTop: 10, fontSize: 15, lineHeight: 1.55, overflowWrap: 'anywhere' }}>
+                {report.findingsHtml ? <div dangerouslySetInnerHTML={{ __html: sanitizeReportHtml(report.findingsHtml) }} /> : <p style={{ color: '#6B7280' }}>The full findings are on the printed report from the centre.</p>}
+                {String(report.advice || '').trim() && <><h3 style={{ fontSize: 15, margin: '10px 0 2px' }}>Advice</h3><p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{report.advice}</p></>}
+                <p style={{ margin: '12px 0 0', fontSize: 14, color: '#374151' }}>{[report.signerName, report.signerCredentials].filter(Boolean).join(', ')}</p>
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button type="button" onClick={() => setShowAll(v => !v)} style={{ flex: 1, minHeight: 46, borderRadius: 10, border: 0, background: '#3730A3', color: '#FFFFFF', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{showAll ? 'Show less' : 'Read full report'}</button>
+              <button type="button" onClick={() => { setShowAll(true); setTimeout(() => window.print(), 150); }} style={{ flex: 1, minHeight: 46, borderRadius: 10, border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>Save as PDF</button>
+            </div>
+          </section>
+        ) : share?.includeReport ? (
+          <section style={{ background: 'white', border: '1px solid #E5E7EB', borderRadius: 14, padding: 14, fontSize: 15, color: '#4B5563' }}>The report is not signed yet. It will show here once the doctor signs it.</section>
+        ) : null}
+
+        {current && (
+          <section aria-label="Pictures" className="shared-pictures" style={{ flex: 1, minHeight: 360, background: '#0B0F19', borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column', color: '#E5E7EB' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 12px', fontSize: 13 }}>
+              <span style={{ fontWeight: 600, color: '#F9FAFB', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{titleCase(current.name)} · picture {Math.min(slice, total)} of {total}</span>
+              <button type="button" data-testid="shared-fullbtn" onClick={openFull} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', borderRadius: 999, border: 0, background: '#F9FAFB', color: '#111827', fontSize: 13, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>Full screen
+              </button>
+            </div>
+            <div style={{ flex: 1, minHeight: 260, position: 'relative', background: '#000' }}>{viewer}</div>
+            {slider && <div style={{ padding: '4px 12px 0' }}>{slider}</div>}
+            {chips(true, false)}
+          </section>
+        )}
       </div>
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: isMobile ? 'column-reverse' : 'row', minHeight: 0 }}>
-        {series.length > 1 && (
-          <div className="shared-series-list" style={{ 
-            width: isMobile ? '100%' : 92, 
-            height: isMobile ? 110 : 'auto',
-            flexShrink: 0, 
-            background: 'linear-gradient(180deg,#0f172a,#1e293b)', 
-            borderRight: isMobile ? 'none' : '2px solid #334155',
-            borderTop: isMobile ? '2px solid #334155' : 'none',
-            overflowY: isMobile ? 'hidden' : 'auto',
-            overflowX: isMobile ? 'auto' : 'hidden', 
-            padding: 8,
-            display: 'flex',
-            flexDirection: isMobile ? 'row' : 'column',
-            gap: 8,
-            WebkitOverflowScrolling: 'touch'
-          }}>
-            {series.map((s, i) => (
-              <button key={i} onClick={() => setActive(i)} style={{ 
-                width: isMobile ? 80 : '100%', 
-                flexShrink: 0,
-                padding: 6, borderRadius: 8, cursor: 'pointer', textAlign: 'center', 
-                background: active === i ? 'linear-gradient(135deg,#8b5cf6,#6366f1)' : 'rgba(255,255,255,0.05)', 
-                border: active === i ? '2px solid #8b5cf6' : '2px solid transparent', color: 'white' 
-              }}>
-                {s.thumbnailUrl && <img src={s.thumbnailUrl} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1/1', objectFit: 'contain', borderRadius: 6, background: '#000', marginBottom: 4 }} />}
-                <div style={{ fontSize: 9, fontWeight: 800 }}>S{i + 1}</div>
-                <div style={{ fontSize: 8, opacity: 0.7 }}>{s.files.length} slc</div>
-              </button>
-            ))}
-          </div>
-        )}
-        <div style={{ flex: 1, position: 'relative', minWidth: 0 }}>
-          <AdvancedDicomViewer
-            key={`shared-${active}`}
-            files={current?.files}
-            seriesName={current?.name}
-            modality={current?.modality || undefined}
-            autoMpr={false}
-            enableFullscreen={false}
-            placeholderUrl={current?.thumbnailUrl}
-          />
-        </div>
-      </div>
+      <footer className="shared-foot" style={{ background: 'white', borderTop: '1px solid #E5E7EB', padding: '10px 12px calc(12px + env(safe-area-inset-bottom))', textAlign: 'center', fontSize: 12, color: '#6B7280' }}>{foot}</footer>
+      <style>{`@media print { .shared-pictures, .shared-foot, [data-testid="shared-fullbtn"], [data-testid="shared-report"] button { display: none !important; } body { background: white; } }`}</style>
     </div>
   );
 }

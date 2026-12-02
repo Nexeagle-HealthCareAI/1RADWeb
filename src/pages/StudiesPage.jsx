@@ -6,8 +6,10 @@ import { registerStudy, uploadStudyAssetToStudy } from '../utils/azureUpload';
 import useOffline from '../hooks/useOffline';
 import { QRCodeSVG } from 'qrcode.react';
 import usePackage from '../hooks/usePackage';
+import useAuth from '../auth/useAuth';
 import PacsBoard from './cloudpacs/PacsBoard';
 import PacsLink from './cloudpacs/PacsLink';
+import SharePanel from './cloudpacs/SharePanel';
 
 /**
  * Cloud PACS-only worklist + Upload Center.
@@ -109,10 +111,13 @@ export default function StudiesPage() {
   // Desktop board: one load for the chosen period; grouping, scan type and
   // sorting then happen on the page so every count on screen agrees.
   const { pacsOnly } = usePackage();
+  const { activeCenter } = useAuth();
+  const centreName = activeCenter?.name || '';
   const [period, setPeriod] = useState('all'); // 'today' | 'week' | 'all' | 'range'
   const [range, setRange] = useState({ from: '', to: '' });
   const BOARD_LOAD = 200;
   // The "Whose are they?" screen: the studies being placed, from an upload or from Link / Move.
+  const [sharePanelFor, setSharePanelFor] = useState(null); // desktop: the study on the Share screen
   const [linkFor, setLinkFor] = useState(null); // { fromUpload, items: [{ key, studyId, fileName, size }] }
 
   // Upload state
@@ -694,12 +699,19 @@ export default function StudiesPage() {
             onRefresh={() => fetchStudies()}
             onOpenViewer={(s) => window.open(`/reporting?studyId=${s.imagingStudyId}&view=dicom`, '_blank', 'noopener')}
             onOpenReport={(s) => navigate(`/reporting?studyId=${s.imagingStudyId}`)}
-            onShare={openShare}
+            onShare={setSharePanelFor}
             onAssign={(s) => setLinkFor({ fromUpload: false, items: [{ key: s.imagingStudyId, studyId: s.imagingStudyId }] })}
             onExport={exportStudy}
             onRetry={reextract}
             onDelete={setDeleteFor}
           />
+          {sharePanelFor && (
+            <SharePanel
+              key={sharePanelFor.imagingStudyId}
+              study={sharePanelFor} pacsOnly={pacsOnly} centreName={centreName}
+              onClose={() => setSharePanelFor(null)} showToast={showToast}
+            />
+          )}
           {linkFor && (
             <PacsLink
               key={linkFor.fromUpload ? 'upload' : linkFor.items[0].key}

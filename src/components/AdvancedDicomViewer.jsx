@@ -4562,7 +4562,7 @@ const AdvancedDicomViewer = ({
       )}
 
       {/* Floating Slice Indicator for Tablets During Zoom */}
-      {(isTablet || isMobile) && isReady && files && files.length > 1 && (
+      {(isTablet || isMobile) && isReady && files && files.length > 1 && !bare && (
         <div className="dicom-viewer-slice-indicator" style={{
           position: 'fixed',
           top: '20px',
