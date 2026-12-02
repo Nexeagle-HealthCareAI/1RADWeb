@@ -124,5 +124,6 @@ import * as MN from './strings.money';
 import * as OW from './strings.owner';
 import * as GL from './strings.glance';
 import * as CK from './strings.check';
+import * as CP from './strings.cloudpacs';
 
-export const STRINGS = { en: { ...en, ...FD.en, ...PT.en, ...RP.en, ...MN.en, ...OW.en, ...GL.en, ...CK.en }, hi: { ...hi, ...FD.hi, ...PT.hi, ...RP.hi, ...MN.hi, ...OW.hi, ...GL.hi, ...CK.hi }, bn: { ...bn, ...FD.bn, ...PT.bn, ...RP.bn, ...MN.bn, ...OW.bn, ...GL.bn, ...CK.bn } };
+export const STRINGS = { en: { ...en, ...FD.en, ...PT.en, ...RP.en, ...MN.en, ...OW.en, ...GL.en, ...CK.en, ...CP.en }, hi: { ...hi, ...FD.hi, ...PT.hi, ...RP.hi, ...MN.hi, ...OW.hi, ...GL.hi, ...CK.hi, ...CP.hi }, bn: { ...bn, ...FD.bn, ...PT.bn, ...RP.bn, ...MN.bn, ...OW.bn, ...GL.bn, ...CK.bn, ...CP.bn } };

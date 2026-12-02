@@ -170,6 +170,7 @@ export default function SimplePadTab({
     setConfirmed([...new Set([...confirmed, ...add])]);
   };
   const [panel, setPanel] = React.useState('parts'); // 'parts' | 'ready'
+  const [drawer, setDrawer] = React.useState(false); // tablets: the parts column slides in over the page
   const showParts = parts.length > 0 && panel === 'parts';
 
   // ── Impression written from the findings ────────────────────────────────
@@ -201,7 +202,7 @@ export default function SimplePadTab({
     if (blanks > 0) { window.dispatchEvent(new CustomEvent('narrative-editor:next-field')); return; }
     const i = parts.findIndex(p => !stateOf(p));
     if (i >= 0) {
-      setPanel('parts');
+      setPanel('parts'); setDrawer(true);
       goToPart(getEditor && getEditor(), parts, i);
       const row = partRowRefs.current[parts[i].key];
       if (row) { row.scrollIntoView({ block: 'nearest' }); row.querySelector('button')?.focus(); }
@@ -321,6 +322,12 @@ export default function SimplePadTab({
             {services.filter(l => l.id).map(l => <option key={l.id} value={l.id}>{l.modality} · {l.serviceName}</option>)}
           </select>
         )}
+        {isTablet && (
+          <button type="button" data-testid="open-parts" onClick={() => setDrawer(true)}
+            style={{ minHeight: 46, padding: '0 14px', borderRadius: 12, border: '1px solid #C7D2FE', background: C.primarySoft, color: C.primary, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+            {parts.length ? `${t('rp.partsShort')} ${doneCount}/${parts.length}` : t('rp.ready')}
+          </button>
+        )}
         {!isTablet && (
           <div style={{ flex: '1 1 300px', maxWidth: 420, position: 'relative' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, border: '2px solid #C7D2FE', background: '#F8FAFF', borderRadius: 12, padding: '0 14px', boxSizing: 'border-box' }}>
@@ -400,8 +407,13 @@ export default function SimplePadTab({
         ) : null}
 
         {/* Go through each part (or ready sentences when the layout has no parts) */}
-        {!isTablet && (
-          <aside aria-label={t('rp.partsTitle')} data-testid="pad-parts" style={{ flex: 'none', width: 'clamp(270px, 21%, 320px)', background: 'white', border: `1px solid ${C.line}`, borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+        {isTablet && drawer && <div onClick={() => setDrawer(false)} style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(17,24,39,0.35)' }} />}
+        {(!isTablet || drawer) && (
+          <aside aria-label={t('rp.partsTitle')} data-testid="pad-parts" style={{ flex: 'none', width: isTablet ? 'min(340px, 88vw)' : 'clamp(270px, 21%, 320px)', background: 'white', border: `1px solid ${C.line}`, borderRadius: isTablet ? '16px 0 0 16px' : 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0,
+            ...(isTablet ? { position: 'fixed', top: 0, right: 0, bottom: 0, zIndex: 41, boxShadow: '-12px 0 40px rgba(17,24,39,.25)' } : null) }}>
+            {isTablet && (
+              <button type="button" onClick={() => setDrawer(false)} style={{ margin: '10px 10px 0', minHeight: 44, borderRadius: 10, border: `1px solid ${C.lineStrong}`, background: 'white', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>{t('rp.close')}</button>
+            )}
             {showParts ? (
               <>
                 <div style={{ padding: '14px 16px 10px' }}>

@@ -216,7 +216,7 @@ export default function DoctorBoard() {
   // Studies in Cloud PACS that are linked to a visit, so the list and the side
   // panel can show which visits already have their pictures.
   useEffect(() => {
-    if (!hasPics || vp.phone) return undefined;
+    if (!hasPics) return undefined;
     let live = true;
     const load = () => apiClient.get('/Study/studies', { params: { page: 1, pageSize: 200, sortBy: 'created', sortDir: 'desc' } })
       .then((res) => { if (live) setLinkedStudies((res?.data?.data?.items || []).filter(x => x.appointmentId)); })
@@ -224,7 +224,7 @@ export default function DoctorBoard() {
     load();
     const t = setInterval(load, 60000);
     return () => { live = false; clearInterval(t); };
-  }, [hasPics, vp.phone]);
+  }, [hasPics]);
   const studiesOf = (c) => linkedStudies.filter(x => x.appointmentId === c.appointmentId);
 
   // --- DERIVED DATA ---
@@ -474,7 +474,7 @@ export default function DoctorBoard() {
     const arrived = isPatientArrived(c);
     const enabled = view === 'HISTORY' || (isActive && arrived);
     const label = !enabled && !arrived ? tr('stage.notArrived')
-      : s === 'delivered' ? 'View report' : (s === 'reported' || s === 'completed') ? 'Review' : s === 'reporting' ? 'Continue' : s === 'scanned' ? 'Write report' : 'Open';
+      : s === 'delivered' ? tr('rb.a.view') : (s === 'reported' || s === 'completed') ? tr('rb.a.review') : s === 'reporting' ? tr('rb.a.continue') : s === 'scanned' ? tr('rb.a.write') : tr('rb.a.open');
     const primary = s === 'scanned' || s === 'reporting';
     return { enabled, label, primary };
   };
@@ -563,6 +563,7 @@ export default function DoctorBoard() {
             <span style={{ fontSize: 12, fontWeight: 800, color: st.fg, background: st.bg, padding: '4px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>{st.text}</span>
           </div>
           {tests}
+          {hasPics && studiesOf(c).length > 0 && <div data-testid="row-pictures" style={{ fontSize: 13, fontWeight: 600, color: '#166534' }}>{tr('rb.picturesLinked')}</div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 13, color: '#4B5563' }}>
             <span>{c.isToday ? timeOf(c.dateTime) : `${dateOf(c.dateTime)}, ${timeOf(c.dateTime)}`}</span>
             {c.priority && c.priority !== 'ROUTINE' && <strong style={{ color: c.priority === 'STAT' ? '#B91C1C' : '#B45309' }}>{c.priority === 'STAT' ? 'STAT' : 'Urgent'}</strong>}
@@ -596,17 +597,17 @@ export default function DoctorBoard() {
         </div>
         <div role="cell" style={{ minWidth: 0 }}>
           {tests}
-          {pics > 0 && <div data-testid="row-pictures" style={{ fontSize: 12, fontWeight: 600, color: '#166534', marginTop: 2 }}>Pictures linked{pics > 1 ? ` · ${pics} studies` : ''}</div>}
+          {pics > 0 && <div data-testid="row-pictures" style={{ fontSize: 12, fontWeight: 600, color: '#166534', marginTop: 2 }}>{tr('rb.picturesLinked')}{pics > 1 ? ` · ${tr('rb.studies', { n: pics })}` : ''}</div>}
         </div>
-        <div role="cell" style={{ fontSize: 14, color: '#374151', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }} title={doctorName ? `Doctor: ${doctorName}` : undefined}>{c.referredBy || 'Self'}</div>
+        <div role="cell" style={{ fontSize: 14, color: '#374151', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }} title={doctorName ? `Doctor: ${doctorName}` : undefined}>{c.referredBy || tr('rb.self')}</div>
         <div role="cell" style={{ minWidth: 0 }}>
           {waiting
             ? <div style={{ fontWeight: 600, fontSize: 14, color: waitColor }}>{waitFrom ? formatElapsed(waitFrom) : '—'}</div>
             : <span style={{ fontSize: 12, fontWeight: 600, color: st.fg, background: st.bg, padding: '4px 9px', borderRadius: 999, whiteSpace: 'nowrap', display: 'inline-block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{st.text}</span>}
           {s0 === 'reporting' && <div style={{ fontSize: 12, color: '#92400E', fontWeight: 600 }}>{tr('stage.drafting')}</div>}
-          {c.priority && c.priority !== 'ROUTINE' && <div style={{ fontSize: 12, color: c.priority === 'STAT' ? '#B91C1C' : '#9A3412', fontWeight: 600 }}>{c.priority === 'STAT' ? 'STAT' : 'Urgent'}</div>}
-          {overdue && <div style={{ fontSize: 12, color: '#B91C1C', fontWeight: 600 }}>Overdue</div>}
-          {sinceOld && <div style={{ fontSize: 12, color: '#9A3412', fontWeight: 600 }}>Since {dateOf(c.dateTime)}</div>}
+          {c.priority && c.priority !== 'ROUTINE' && <div style={{ fontSize: 12, color: c.priority === 'STAT' ? '#B91C1C' : '#9A3412', fontWeight: 600 }}>{c.priority === 'STAT' ? 'STAT' : tr('rb.urgent')}</div>}
+          {overdue && <div style={{ fontSize: 12, color: '#B91C1C', fontWeight: 600 }}>{tr('rb.overdue')}</div>}
+          {sinceOld && <div style={{ fontSize: 12, color: '#9A3412', fontWeight: 600 }}>{tr('rb.since', { d: dateOf(c.dateTime) })}</div>}
           {view === 'HISTORY' && <div style={{ fontSize: 12, color: '#6B7280' }}>{dateOf(c.dateTime)}</div>}
         </div>
         <div role="cell" style={{ textAlign: 'right' }}>
@@ -636,17 +637,17 @@ export default function DoctorBoard() {
       {/* Title + Today / Earlier */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0 }}>
-          <h1 style={{ fontSize: vp.phone ? 22 : 26, fontWeight: 800, margin: 0, letterSpacing: '-0.3px' }}>{tr('page.reports')}</h1>
+          <h1 style={{ fontSize: vp.phone ? 22 : 26, fontWeight: 800, margin: 0, letterSpacing: '-0.3px' }}>{tr('rb.title')}</h1>
           <p style={{ fontSize: 14, color: '#4B5563', margin: '2px 0 0' }}>
-            {view === 'QUEUE' ? `${new Date(now).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} · ${stats.visitsToday} ${stats.visitsToday === 1 ? 'visit' : 'visits'} today` : 'Reports from earlier days'}
+            {view === 'QUEUE' ? `${new Date(now).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} · ${stats.visitsToday === 1 ? tr('rb.visitsToday1') : tr('rb.visitsToday', { n: stats.visitsToday })}` : tr('rb.olderSub')}
             {view === 'QUEUE' && oldestWaitingHours != null && stats.pendingReports > 0 && (
-              <> · <strong style={{ color: oldestWaitingHours >= 24 ? '#B91C1C' : '#9A3412' }}>oldest waiting {oldestWaitingHours < 1 ? 'under an hour' : `${oldestWaitingHours} h`}</strong></>
+              <> · <strong style={{ color: oldestWaitingHours >= 24 ? '#B91C1C' : '#9A3412' }}>{tr('rb.oldest', { t: oldestWaitingHours < 1 ? tr('rb.underHour') : tr('rb.hours', { n: oldestWaitingHours }) })}</strong></>
             )}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <div role="tablist" aria-label="Which reports" style={{ display: 'flex', background: 'white', border: '1.5px solid #E5E7EB', borderRadius: 12, padding: 3 }}>
-            {[['QUEUE', tr('filter.today')], ['HISTORY', tr('filter.past')]].map(([k, label]) => (
+            {[['QUEUE', tr('filter.today')], ['HISTORY', tr('rb.older')]].map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => { setView(k); setFilters(f => ({ ...f, clinicalStatus: k === 'QUEUE' ? 'WAITING' : 'ALL' })); }}
                 style={{ height: 38, padding: '0 18px', borderRadius: 9, border: 'none', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer',
                   background: view === k ? '#111827' : 'transparent', color: view === k ? 'white' : '#4B5563' }}>{label}</button>
@@ -715,7 +716,7 @@ export default function DoctorBoard() {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: '1 1 260px', minWidth: 0 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input type="search" aria-label="Search by patient name or ID" placeholder="Type a name, mobile or token" value={search} onChange={e => setSearch(e.target.value)}
+          <input type="search" aria-label="Search by patient name or ID" placeholder={tr('rb.search')} value={search} onChange={e => setSearch(e.target.value)}
             style={{ width: '100%', height: 44, padding: '0 14px 0 42px', borderRadius: 10, border: search.startsWith('ID:') ? '2px solid #3730A3' : '1.5px solid #D1D5DB', fontSize: 15, outline: 'none', background: search.startsWith('ID:') ? '#EEF2FF' : 'white', boxSizing: 'border-box', fontFamily: 'inherit' }} />
         </div>
         {vp.phone && (
@@ -727,7 +728,7 @@ export default function DoctorBoard() {
         {(!vp.phone || filtersOpen) && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: vp.phone ? '1 1 100%' : '0 1 auto' }}>
             <select aria-label="Doctor" value={selectedDoctor} onChange={e => setSelectedDoctor(e.target.value)} style={{ ...selectStyle, flex: vp.phone ? '1 1 45%' : '0 0 auto' }}>
-              <option value="ALL">All doctors</option>
+              <option value="ALL">{tr('rb.allDoctors')}</option>
               {doctors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
             {vp.phone ? (
@@ -751,14 +752,14 @@ export default function DoctorBoard() {
                     return (
                       <button key={m.k} type="button" aria-pressed={on} onClick={() => setFilters(f => ({ ...f, modality: m.k }))}
                         style={{ height: 42, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', background: on ? '#1E1B4B' : 'white', color: on ? 'white' : '#374151', border: `1px solid ${on ? '#1E1B4B' : '#D1D5DB'}` }}>
-                        {m.k === 'ALL' ? 'All' : m.k === 'X-RAY' || m.k === 'XRAY' ? 'X-ray' : m.k} <span style={{ opacity: 0.75 }}>{m.n}</span>
+                        {m.k === 'ALL' ? tr('rb.allTypes') : m.k === 'X-RAY' || m.k === 'XRAY' ? 'X-ray' : m.k} <span style={{ opacity: 0.75 }}>{m.n}</span>
                       </button>
                     );
                   })}
                 </div>
                 <button type="button" aria-pressed={filters.priority === 'NOT_ROUTINE'} onClick={() => setFilters(f => ({ ...f, priority: f.priority === 'NOT_ROUTINE' ? 'ALL' : 'NOT_ROUTINE' }))}
                   style={{ height: 42, padding: '0 14px', borderRadius: 10, border: `1px solid ${filters.priority === 'NOT_ROUTINE' ? '#C2410C' : '#D1D5DB'}`, background: filters.priority === 'NOT_ROUTINE' ? '#FFEDD5' : 'white', fontSize: 14, color: '#9A3412', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: 'inherit' }}>
-                  <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: '#C2410C' }} />Urgent only
+                  <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: '#C2410C' }} />{tr('rb.urgentOnly')}
                 </button>
               </>
             )}
@@ -786,18 +787,18 @@ export default function DoctorBoard() {
         <div role="table" aria-label="Reports" style={vp.phone ? { display: 'grid', gap: 10 } : { background: 'white', border: '1px solid #E5E7EB', borderRadius: 14, overflow: 'hidden', flex: '1 1 620px', minWidth: 0 }}>
           {!vp.phone && (
             <div role="row" style={{ display: 'grid', gridTemplateColumns: GRID, gap: 12, alignItems: 'center', padding: '10px 16px', background: '#F9FAFB', fontSize: 13, fontWeight: 600, color: '#4B5563' }}>
-              <span role="columnheader">{sortHead('tokenNo', 'Token')}</span>
-              <span role="columnheader">{sortHead('patientName', 'Patient')}</span>
-              <span role="columnheader">{sortHead('service', 'Scan')}</span>
-              <span role="columnheader">{sortHead('referredBy', 'Referred by')}</span>
-              <span role="columnheader">{sortHead('dateTime', view === 'QUEUE' ? 'Waiting' : 'Stage')}</span>
-              <span role="columnheader" style={{ textAlign: 'right' }}>Action</span>
+              <span role="columnheader">{sortHead('tokenNo', tr('rb.h.token'))}</span>
+              <span role="columnheader">{sortHead('patientName', tr('rb.h.patient'))}</span>
+              <span role="columnheader">{sortHead('service', tr('rb.h.scan'))}</span>
+              <span role="columnheader">{sortHead('referredBy', tr('rb.h.ref'))}</span>
+              <span role="columnheader">{sortHead('dateTime', view === 'QUEUE' ? tr('rb.h.waiting') : tr('rb.h.stage'))}</span>
+              <span role="columnheader" style={{ textAlign: 'right' }}>{tr('rb.h.action')}</span>
             </div>
           )}
           {paginatedCases.map(renderRow)}
           {filteredCases.length === 0 && !loading && !listLoading && (
             <div style={{ textAlign: 'center', padding: '48px 16px', color: '#6B7280', fontSize: 15, background: 'white', borderRadius: vp.phone ? 14 : 0 }}>
-              {search || activeFilters || filters.clinicalStatus !== 'ALL' ? 'Nothing matches these filters.' : view === 'QUEUE' ? 'No reports to write right now.' : 'No earlier reports.'}
+              {search || activeFilters || filters.clinicalStatus !== 'ALL' ? tr('rb.noneFilter') : view === 'QUEUE' ? tr('rb.none') : tr('rb.noneOlder')}
             </div>
           )}
           {view === 'HISTORY' && totalPages > 1 && (
@@ -810,7 +811,7 @@ export default function DoctorBoard() {
             </div>
           )}
           {!vp.phone && view === 'QUEUE' && filteredCases.length > 0 && (
-            <div style={{ padding: '12px 16px', fontSize: 13, color: '#6B7280', borderTop: '1px solid #F3F4F6' }}>Urgent patients are at the top. The list refreshes by itself.</div>
+            <div style={{ padding: '12px 16px', fontSize: 13, color: '#6B7280', borderTop: '1px solid #F3F4F6' }}>{tr('rb.foot')}</div>
           )}
         </div>
 
