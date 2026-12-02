@@ -10,6 +10,7 @@ import { sanitizeReportHtml, sanitizeMarkup } from '../utils/sanitizeHtml';
 import {
   normalizePaper, loadPaperAssets, ensurePaperFonts, reportFacts,
   buildReportSheets, printDocumentHtml, effectiveMode, PAPER_MODES,
+  fitSheets, loadPrinterFit, isFitActive,
 } from './reportPaper/reportPaper';
 import { renderPdfLetterhead } from './reportPaper/pdfLetterhead';
 
@@ -249,9 +250,12 @@ const ReportPreviewModal = ({
         // ignored by the API; /me works for every role.
         const id = doctorId || patientData?.doctorId || patientData?.doctorUserId;
         const res = await apiClient.get(id ? `/Prescription/${id}` : '/Prescription/me');
-        if (!cancelled && res.data?.success) setPaperBody(res.data);
+        // No saved settings, or the server said no: print on the standard design
+        // rather than leave the doctor looking at "Preparing…" for ever.
+        if (!cancelled) setPaperBody(res.data?.success ? res.data : { success: true, data: null });
       } catch (err) {
         console.warn('[ReportPreview] Paper settings failed to load:', err.message);
+        if (!cancelled) setPaperBody((cur) => cur || { success: true, data: null });
       } finally {
         if (!cancelled) setLoadingProtocol(false);
       }
@@ -345,6 +349,14 @@ const ReportPreviewModal = ({
     return () => document.removeEventListener('keydown', onKey, true);
   }, [isOpen]);
 
+  // The screen runs the same last check the printed page does: if a sheet's text
+  // is taller than its box, that sheet's text is shrunk a little so no line is lost.
+  useEffect(() => {
+    if (!isOpen || !docs.print) return;
+    const el = document.getElementById('printable-report');
+    if (el) { try { fitSheets(el); } catch { /* preview only */ } }
+  }, [isOpen, docs]);
+
   if (!isOpen) return null;
 
   const { isFinalized } = reportContent || {};
@@ -357,7 +369,8 @@ const ReportPreviewModal = ({
   const handlePrint = () => {
     if (!docs.print) return;
     try {
-      const html = printDocumentHtml({ sheets: docs.print.sheets, css: docs.print.css });
+      // The correction measured for this computer's printer (Report paper ▸ printer check).
+      const html = printDocumentHtml({ sheets: docs.print.sheets, css: docs.print.css, fit: loadPrinterFit() });
       const iframe = document.createElement('iframe');
       iframe.setAttribute('aria-hidden', 'true');
       iframe.style.cssText = `position:fixed;left:-99999px;top:0;width:794px;height:${Math.max(1, docs.print.sheets.length) * 1123 + 200}px;border:0;background:#fff;`;
@@ -486,7 +499,8 @@ const ReportPreviewModal = ({
               <button onClick={handleDownload} disabled={!ready} style={{ ...actionBtn, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.18)', color: 'white' }}>📥 Download PDF</button>
               <button onClick={handlePrint} disabled={!ready} style={{ ...actionBtn, background: 'linear-gradient(135deg,#2563eb,#1d4ed8)', border: 'none', color: 'white', boxShadow: '0 6px 18px rgba(37,99,235,0.5)' }}>🖨️ Print</button>
             </div>
-            <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)', marginTop: '10px', lineHeight: 1.45 }}>For a sharp, searchable PDF choose Print → “Save as PDF”.</div>
+            <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.8)', marginTop: '10px', lineHeight: 1.5 }}>In the print window keep <b>paper size A4</b> and <b>scale 100</b> (or Default), and leave “Fit to page” off.{isFitActive(loadPrinterFit()) ? ' The correction for this computer’s printer is on.' : ' If the paper still comes out shifted, do the printer check in Settings for reports ▸ Report paper.'}</div>
+            <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)', marginTop: '6px', lineHeight: 1.45 }}>For a sharp, searchable PDF choose Print → “Save as PDF”.</div>
           </div>
         </div>
       </div>

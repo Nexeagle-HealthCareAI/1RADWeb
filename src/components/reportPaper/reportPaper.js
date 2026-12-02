@@ -120,6 +120,7 @@ export function paperCss(paper) {
   .rp-doc { color: #111417; }
   .rp-doc * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .rp-sheet { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: #fff; }
+  .rp-fit { position: absolute; top: 0; left: 0; width: 210mm; height: 297mm; transform-origin: 0 0; }
   .rp-abs { position: absolute; left: 0; right: 0; }
   .rp-bg { position: absolute; inset: 0; width: 210mm; height: 297mm; object-fit: fill; pointer-events: none; }
   .rp-img { display: block; width: 210mm; height: 100%; object-fit: fill; }
@@ -380,7 +381,9 @@ export function sheetHtml({ paper, mode, geo, assets, facts, i, total, bodyHtml,
   }
   const run = geo.inlineRun(i) ? runningHeaderHtml(paper, facts, i, total, geo, true) : '';
   parts.push(`<div class="rp-content" style="top:${geo.top(i)}mm;bottom:${geo.bottom(i)}mm;left:${geo.left}mm;right:${geo.right}mm">${run}<div class="report-content">${bodyHtml}</div></div>`);
-  return `<div class="rp-sheet${i === total - 1 ? ' rp-sheet-last' : ''}">${parts.join('')}</div>`;
+  // .rp-fit holds everything on the sheet, so a printer correction can move and
+  // scale the whole page as one piece (see printerFitCss).
+  return `<div class="rp-sheet${i === total - 1 ? ' rp-sheet-last' : ''}"><div class="rp-fit">${parts.join('')}</div></div>`;
 }
 
 // ── Pagination ────────────────────────────────────────────────────────────
@@ -469,19 +472,114 @@ export async function loadPaperAssets(paper, { letterheadLoader } = {}) {
   return { header, footer, logo: logo?.url || null, letterhead };
 }
 
+// The font files travel inside the app (paperFonts.js), so the measurer, the
+// screen preview and the printed page all use the same letters, online or not.
+let paperFontCss = '';
+export const getPaperFontCss = () => paperFontCss;
 export async function ensurePaperFonts() {
   if (typeof document === 'undefined') return;
-  if (!document.querySelector('link[data-rp-fonts]')) {
+  if (!paperFontCss) {
+    try { paperFontCss = (await import('./paperFonts.js')).PAPER_FONT_CSS || ''; } catch { paperFontCss = ''; }
+  }
+  if (paperFontCss && !document.querySelector('style[data-rp-fonts]')) {
+    const st = document.createElement('style');
+    st.setAttribute('data-rp-fonts', '1'); st.textContent = paperFontCss;
+    document.head.appendChild(st);
+  } else if (!paperFontCss && !document.querySelector('link[data-rp-fonts]')) {
+    // Could not load our own copy: fall back to the web fonts.
     const l = document.createElement('link');
     l.rel = 'stylesheet'; l.href = PAPER_FONTS_HREF; l.setAttribute('data-rp-fonts', '1');
     document.head.appendChild(l);
   }
   try {
     await Promise.race([
-      Promise.all(['400 12px "Source Serif 4"', '600 12px "Source Serif 4"', '400 12px Inter', '800 12px Inter'].map(f => document.fonts.load(f))),
-      new Promise(r => setTimeout(r, 2500)),   // offline: fall back to system fonts
+      Promise.all(['400 12px "Source Serif 4"', '600 12px "Source Serif 4"', '700 12px "Source Serif 4"', 'italic 400 12px "Source Serif 4"', '400 12px Inter', '600 12px Inter', '700 12px Inter', '800 12px Inter'].map(f => document.fonts.load(f))),
+      new Promise(r => setTimeout(r, 2500)),
     ]);
   } catch { /* fonts API unavailable */ }
+}
+
+// ── Never lose a line ─────────────────────────────────────────────────────
+// Pages are measured before printing, but a printer's own font rendering can
+// make a page a line taller than measured. If the text on a sheet is taller
+// than its box, shrink that sheet's text just enough to fit (never below 85%).
+// Self-contained on purpose: its source is also written into the print page.
+export function fitSheets(root) {
+  var boxes = (root || document).querySelectorAll('.rp-content');
+  for (var i = 0; i < boxes.length; i++) {
+    var box = boxes[i]; var rc = box.querySelector('.report-content');
+    if (!rc) continue;
+    rc.style.transform = ''; rc.style.width = '';
+    var room = box.clientHeight - rc.offsetTop;
+    var need = rc.scrollHeight;
+    if (room <= 0 || need <= room + 1) continue;
+    // Wider text wraps into fewer lines, so set the size once, then relax it
+    // if the wider lines turned out shorter than needed.
+    for (var pass = 0; pass < 2; pass++) {
+      var k = Math.max(0.85, Math.min(1, (room - 1) / need));
+      rc.style.transformOrigin = 'top left';
+      rc.style.transform = 'scale(' + k + ')';
+      rc.style.width = (100 / k) + '%';
+      need = rc.scrollHeight;
+    }
+  }
+}
+
+// ── Printer fit ───────────────────────────────────────────────────────────
+// Many printers pull the page a few millimetres off or print it slightly
+// smaller ("fit to printable area"). The centre prints a ruler page once,
+// measures three things, and from then on this computer corrects for it.
+// Kept on this computer only: the correction belongs to the printer here.
+const FIT_KEY = 'rp:printer-fit:v1';
+export const RULER = { top: 50, left: 50, bar: 100 };   // where the ruler page draws its marks, mm
+export const NO_FIT = { scale: 1, dx: 0, dy: 0 };
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export function fitFromMeasured({ top, left, bar }) {
+  const a = clamp((+bar || RULER.bar) / RULER.bar, 0.9, 1.1);          // how much the printer shrinks or grows
+  const oy = clamp((+top || RULER.top) - a * RULER.top, -15, 15);      // how far it shifts down, mm
+  const ox = clamp((+left || RULER.left) - a * RULER.left, -15, 15);   // how far it shifts right, mm
+  const r = (v) => Math.round(v * 1000) / 1000;
+  return { scale: r(1 / a), dx: r(-ox), dy: r(-oy), measured: { top: +top, left: +left, bar: +bar } };
+}
+export const isFitActive = (fit) => !!fit && (Math.abs((fit.scale || 1) - 1) > 0.0005 || Math.abs(fit.dx || 0) > 0.05 || Math.abs(fit.dy || 0) > 0.05);
+export function loadPrinterFit() {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(FIT_KEY) || 'null');
+    if (!v || typeof v.scale !== 'number') return { ...NO_FIT };
+    return { scale: clamp(v.scale, 0.9, 1.12), dx: clamp(+v.dx || 0, -15, 15), dy: clamp(+v.dy || 0, -15, 15), measured: v.measured || null, savedAt: v.savedAt || null };
+  } catch { return { ...NO_FIT }; }
+}
+export function savePrinterFit(fit) {
+  try {
+    if (!fit) window.localStorage.removeItem(FIT_KEY);
+    else window.localStorage.setItem(FIT_KEY, JSON.stringify({ ...fit, savedAt: new Date().toISOString() }));
+  } catch { /* private window: the correction just is not remembered */ }
+}
+// Paper position = a·p + o. Printing p′ = (p − o)/a lands every point where it should.
+export const printerFitCss = (fit) => (isFitActive(fit)
+  ? `.rp-fit { transform: scale(${fit.scale}) translate(${fit.dx}mm, ${fit.dy}mm); }`
+  : '');
+
+// The ruler page: three marks to measure with an ordinary ruler.
+export function rulerSheetHtml({ corrected = false } = {}) {
+  const ui = "Inter, 'Helvetica Neue', Arial, sans-serif";
+  const t = RULER.top, l = RULER.left, b = RULER.bar;
+  const label = (style, text) => `<div style="position:absolute;${style};font:600 12px ${ui};color:#111">${text}</div>`;
+  return `<div class="rp-sheet rp-sheet-last"><div class="rp-fit">
+    <div style="position:absolute;top:18mm;left:${l + 8}mm;right:14mm;font:800 17px ${ui};color:#111">1Rad printer check${corrected ? ' · after correction' : ''}</div>
+    <div style="position:absolute;top:26mm;left:${l + 8}mm;right:14mm;font:400 12px/1.5 ${ui};color:#111">Print on plain A4. Then measure the three marks A, B and C with a ruler and type the numbers into 1Rad.</div>
+    <div style="position:absolute;top:${t}mm;left:${l + 8}mm;right:12mm;border-top:0.3mm solid #000"></div>
+    ${label(`top:${t + 1.5}mm;left:${l + 10}mm`, `A · Measure from the top edge of the paper down to this line (it should be ${t} mm)`)}
+    <div style="position:absolute;left:${l}mm;top:${t + 14}mm;bottom:40mm;border-left:0.3mm solid #000"></div>
+    ${label(`top:${t + 20}mm;left:${l + 2.5}mm`, `B · Measure from the left edge of the paper across to this line (it should be ${l} mm)`)}
+    <div style="position:absolute;top:150mm;left:${l + 10}mm;width:${b}mm;border-top:0.3mm solid #000"></div>
+    <div style="position:absolute;top:146mm;left:${l + 10}mm;height:8mm;border-left:0.3mm solid #000"></div>
+    <div style="position:absolute;top:146mm;left:${l + 10 + b}mm;height:8mm;border-left:0.3mm solid #000"></div>
+    ${label(`top:156mm;left:${l + 10}mm`, `C · Measure this bar from end mark to end mark (it should be ${b} mm)`)}
+    <div style="position:absolute;top:185mm;left:${l + 10}mm;right:14mm;font:400 12px/1.6 ${ui};color:#111">${corrected
+      ? 'If A, B and C now measure 50, 50 and 100 mm, your reports will print in the right place.'
+      : 'In the print window keep: paper size A4, scale 100 (or Default), and do not tick &quot;Fit to page&quot;.'}</div>
+  </div></div>`;
 }
 
 // ── The whole document ────────────────────────────────────────────────────
@@ -500,19 +598,23 @@ export function buildReportSheets({ paper, target = 'print', assets = {}, facts,
 }
 
 // A complete, self-printing HTML document (hidden-iframe print).
-export function printDocumentHtml({ sheets, css, autoPrint = true, title = 'Radiology report' }) {
+export function printDocumentHtml({ sheets, css, autoPrint = true, title = 'Radiology report', fit = null }) {
+  const fonts = paperFontCss ? `<style>${paperFontCss}</style>` : `<link rel="stylesheet" href="${PAPER_FONTS_HREF}">`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
-<link rel="stylesheet" href="${PAPER_FONTS_HREF}">
+${fonts}
 <style>
 @page { size: A4; margin: 0; }
 html, body { margin: 0; padding: 0; background: #fff; }
 .rp-sheet { page-break-after: always; break-after: page; height: 296.6mm !important; }
 .rp-sheet-last { page-break-after: auto; break-after: auto; }
 ${css}
+${printerFitCss(fit)}
 </style>
+<script>var fitSheets = ${fitSheets.toString()};
+${autoPrint ? '' : "window.addEventListener('load', function () { var f = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve(); f.then(function () { try { fitSheets(document); } catch (e) {} }); });"}</script>
 ${autoPrint ? `<script>
 window.addEventListener('load', function () {
-  var go = function () { setTimeout(function () { window.print(); }, 120); };
+  var go = function () { try { fitSheets(document); } catch (e) {} setTimeout(function () { window.print(); }, 120); };
   var imgs = Array.prototype.slice.call(document.images);
   var wait = imgs.filter(function (i) { return !i.complete; });
   var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
