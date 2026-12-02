@@ -824,6 +824,7 @@ const AdvancedDicomViewer = ({
   // The screen around the viewer draws its own tools, picture counter and Keep
   // button (the new viewer board): leave those overlays out here.
   bare = false,
+  allowMpr = true,       // false on the page shared with patients: no 3D button there
   // Which viewport answers outside commands (go to picture, preset) when several are on screen.
   commandTarget = true
 }) => {
@@ -1177,6 +1178,7 @@ const AdvancedDicomViewer = ({
           // Show loader (with placeholder underneath) until first slice paints
           setHasRenderedFirstImage(false);
           setCurrentImageIndex(newMiddleIdx);
+          if (onSliceChange) onSliceChange(newMiddleIdx, newImageIds.length);
           filesRef.current = files;
           prevFilesRef.current = files;
           // Pre-warm middle + ±2 in parallel
@@ -2318,6 +2320,8 @@ const AdvancedDicomViewer = ({
           return;
         }
         setCurrentImageIndex(middleIdx);
+        // Tell the page which picture is showing, so its counter and slider start in the right place.
+        if (onSliceChange) onSliceChange(middleIdx, imageIds.length);
         console.log(`[DICOM_TRACE] setupEngine: imageIndex set to ${middleIdx} (middle)`);
 
         // Outward prefetch from middle, clamped to ±OUTWARD_PREFETCH_WINDOW.
@@ -3535,7 +3539,7 @@ const AdvancedDicomViewer = ({
       )}
 
       {/* MPR / 3D TOGGLE BUTTON — only for multi-slice volumes on a capable GPU */}
-      {isReady && !mprMode && mprEligibility.ok && (
+      {isReady && allowMpr && !mprMode && mprEligibility.ok && (
         <button
           onClick={() => setMprMode(true)}
           style={{
@@ -3545,7 +3549,7 @@ const AdvancedDicomViewer = ({
               ? '120px'
               : showMetadata && metadata
                 ? '390px'
-                : '120px',
+                : bare ? '152px' : '120px',
             background: 'rgba(15, 23, 42, 0.9)',
             backdropFilter: 'blur(10px)',
             border: '1px solid rgba(59, 130, 246, 0.4)',

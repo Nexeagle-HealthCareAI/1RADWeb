@@ -1,5 +1,5 @@
 import { liveAwareInterval, onLive, LIVE_EVENTS } from '../live/liveUpdates';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import { registerStudy, uploadStudyAssetToStudy } from '../utils/azureUpload';
@@ -188,6 +188,14 @@ export default function StudiesPage() {
     }
   };
 
+  // The link screen keeps the studies it opened with, even if the list behind it
+  // is searched, filtered or refreshed meanwhile; fresh rows replace older copies.
+  const linkStudies = useMemo(() => {
+    const seen = linkFor?.seen;
+    if (!seen?.length) return studies;
+    const have = new Set(studies.map(s => s.imagingStudyId));
+    return [...studies, ...seen.filter(s => !have.has(s.imagingStudyId))];
+  }, [linkFor, studies]);
   const openViewer = (s) => (vp.phone ? navigate(`/reporting?studyId=${s.imagingStudyId}&view=dicom`) : window.open(`/reporting?studyId=${s.imagingStudyId}&view=dicom`, '_blank', 'noopener'));
   const openReport = (s) => navigate(`/reporting?studyId=${s.imagingStudyId}`);
   const btn = { minHeight: 46, padding: '0 18px', borderRadius: 12, fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' };
@@ -208,7 +216,7 @@ export default function StudiesPage() {
         onOpenViewer={openViewer}
         onOpenReport={openReport}
         onShare={setShareFor}
-        onAssign={(s) => setLinkFor({ fromUpload: false, items: [{ key: s.imagingStudyId, studyId: s.imagingStudyId }] })}
+        onAssign={(s) => setLinkFor({ fromUpload: false, seen: studies, items: [{ key: s.imagingStudyId, studyId: s.imagingStudyId }] })}
         onExport={exportStudy}
         onRetry={reextract}
         onDelete={setDeleteFor}
@@ -225,7 +233,7 @@ export default function StudiesPage() {
       {linkFor && (
         <PacsLink
           key={linkFor.fromUpload ? 'upload' : linkFor.items[0].key}
-          pacsOnly={pacsOnly} fromUpload={linkFor.fromUpload} items={linkFor.items} studies={studies} uploads={uploads}
+          pacsOnly={pacsOnly} fromUpload={linkFor.fromUpload} items={linkFor.items} studies={linkStudies} uploads={uploads}
           onAddFiles={() => fileInputRef.current?.click()}
           onClose={() => { setLinkFor(null); setUploads((u) => u.filter((x) => x.stage !== 'done')); fetchStudies(); }}
           placeStudy={placeStudy}

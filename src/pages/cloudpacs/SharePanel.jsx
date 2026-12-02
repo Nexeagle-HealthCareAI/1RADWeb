@@ -30,7 +30,9 @@ const when = (iso) => {
   const d = new Date(asUtc(iso));
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 };
-const webOrigin = () => (import.meta.env.VITE_APP_URL || '').replace(/\/$/, '') || (window.location.protocol !== 'file:' ? window.location.origin : '');
+// A link opens on the site it was made on (Dev links on Dev, live links on live).
+// Only the desktop app, which has no web address of its own, uses the configured one.
+const webOrigin = () => (/^https?:$/.test(window.location.protocol) ? window.location.origin : (import.meta.env.VITE_APP_URL || '').replace(/\/$/, ''));
 
 export default function SharePanel({ study, pacsOnly, centreName = '', onClose, showToast }) {
   const mk = modKey(study.modality);

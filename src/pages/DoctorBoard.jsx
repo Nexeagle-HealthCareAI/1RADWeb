@@ -371,6 +371,8 @@ export default function DoctorBoard() {
   const stats = {
     pendingReports: cases.filter(c => c.status?.toLowerCase() === 'scanned').length,
     visitsToday: cases.filter(c => c.isToday).length,
+    // Scanned on an earlier day and still without a signed report.
+    carried: cases.filter(c => !c.isToday && c.isWaiting).length,
     drafts: cases.filter(c => c.status?.toLowerCase() === 'reporting').length,
     finalizedToday: cases.filter(c => ['reported', 'completed'].includes(c.status?.toLowerCase()) && (c.isToday || c.doneToday)).length,
     delivered: cases.filter(c => (c.isToday || c.doneToday) && c.status?.toLowerCase() === 'delivered').length,
@@ -649,7 +651,7 @@ export default function DoctorBoard() {
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: vp.phone ? 22 : 26, fontWeight: 800, margin: 0, letterSpacing: '-0.3px' }}>{tr('rb.title')}</h1>
           <p style={{ fontSize: 14, color: '#4B5563', margin: '2px 0 0' }}>
-            {view === 'QUEUE' ? `${new Date(now).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} · ${stats.visitsToday === 1 ? tr('rb.visitsToday1') : tr('rb.visitsToday', { n: stats.visitsToday })}` : tr('rb.olderSub')}
+            {view === 'QUEUE' ? `${new Date(now).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} · ${stats.visitsToday === 1 ? tr('rb.visitsToday1') : tr('rb.visitsToday', { n: stats.visitsToday })}${stats.carried ? ` · ${tr('rb.carried', { n: stats.carried })}` : ''}` : tr('rb.olderSub')}
             {view === 'QUEUE' && oldestWaitingHours != null && stats.pendingReports > 0 && (
               <> · <strong style={{ color: oldestWaitingHours >= 24 ? '#B91C1C' : '#9A3412' }}>{tr('rb.oldest', { t: oldestWaitingHours < 1 ? tr('rb.underHour') : tr('rb.hours', { n: oldestWaitingHours }) })}</strong></>
             )}

@@ -266,6 +266,7 @@ export default function SharedStudyPage() {
       seriesName={current.name}
       modality={current.modality || undefined}
       autoMpr={false}
+      allowMpr={false}
       enableFullscreen={false}
       showMetadata={false}
       showWindowingPresets={false}
