@@ -10,8 +10,9 @@ import { sanitizeReportHtml, sanitizeMarkup } from '../utils/sanitizeHtml';
 import {
   normalizePaper, loadPaperAssets, ensurePaperFonts, reportFacts,
   buildReportSheets, printDocumentHtml, effectiveMode, PAPER_MODES,
-  fitSheets, loadPrinterFit, isFitActive,
+  fitSheets, loadPrinterFit, isFitActive, describeFit, printHtmlInFrame,
 } from './reportPaper/reportPaper';
+import PrinterCheck from './reportPaper/PrinterCheck';
 import { renderPdfLetterhead } from './reportPaper/pdfLetterhead';
 
 // Editor HTML → page chunks. The editor already paginates (.word-page-inner
@@ -205,6 +206,10 @@ export const PatientInfoBlock = ({ appointmentId, fullAppointment, savedMetadata
   );
 };
 
+const Tick = () => (<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M5 12l5 5 9-10" /></svg>);
+const titleName = (v) => String(v || '').toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+const formatAgeSex = (a) => { const age = a?.patientAge || a?.age; const sex = String(a?.patientGender || a?.gender || '').charAt(0).toUpperCase(); return [age, sex].filter(Boolean).join(' '); };
+
 const ReportPreviewModal = ({
   isOpen,
   onClose,
@@ -303,7 +308,11 @@ const ReportPreviewModal = ({
   }, [isOpen, paperBody]);
 
   // ── Build the sheets (screen + print use the SAME html) ───────────────────
-  const [docs, setDocs] = useState({ print: null, pdf: null });
+  const [docs, setDocs] = useState({ print: null, pdf: null, screen: null });
+  const [view, setView] = useState('print');           // 'print' = on the centre's paper, 'pdf' = the PDF copy
+  const [checkOpen, setCheckOpen] = useState(false);   // the printer check screen
+  const [fit, setFit] = useState(loadPrinterFit);
+  const [page, setPage] = useState(0);
   // Callers rebuild reportContent / signature objects on every render (the
   // reporting page polls); key the build on their CONTENT so pagination runs
   // only when something the paper shows has changed.
@@ -330,7 +339,10 @@ const ReportPreviewModal = ({
     const print = buildReportSheets({ ...common, target: 'print' });
     // PDF copies differ only when LETTERHEAD mode borrows the standard header.
     const pdf = effectiveMode(paper, 'pdf') === print.mode ? print : buildReportSheets({ ...common, target: 'pdf' });
-    setDocs({ print, pdf });
+    // On screen only: stripes where the centre's own printed header and footer
+    // sit, so the doctor sees why those bands are empty. Never sent to the printer.
+    const screen = print.mode === PAPER_MODES.LETTERHEAD && !assets?.letterhead ? buildReportSheets({ ...common, target: 'print', guides: true }) : print;
+    setDocs({ print, pdf, screen });
   }, [isOpen, rcKey, sigKey, paperBody, assets, savedMetadata, fullAppointment, appointmentServiceId, qrCodeDataUrl]);
 
   // Ctrl/Cmd+P while the preview is open → OUR A4 print, not the browser's
@@ -355,13 +367,13 @@ const ReportPreviewModal = ({
     if (!isOpen || !docs.print) return;
     const el = document.getElementById('printable-report');
     if (el) { try { fitSheets(el); } catch { /* preview only */ } }
-  }, [isOpen, docs]);
+  }, [isOpen, docs, view]);
 
   if (!isOpen) return null;
 
   const { isFinalized } = reportContent || {};
   const paper = normalizePaper(paperBody);
-  const shown = docs.print;
+  const shown = view === 'pdf' ? (docs.pdf || docs.print) : (docs.screen || docs.print);
   const pageCount = shown?.sheets.length || 0;
   const ready = !!shown;
 
@@ -370,15 +382,7 @@ const ReportPreviewModal = ({
     if (!docs.print) return;
     try {
       // The correction measured for this computer's printer (Report paper ▸ printer check).
-      const html = printDocumentHtml({ sheets: docs.print.sheets, css: docs.print.css, fit: loadPrinterFit() });
-      const iframe = document.createElement('iframe');
-      iframe.setAttribute('aria-hidden', 'true');
-      iframe.style.cssText = `position:fixed;left:-99999px;top:0;width:794px;height:${Math.max(1, docs.print.sheets.length) * 1123 + 200}px;border:0;background:#fff;`;
-      document.body.appendChild(iframe);
-      setTimeout(() => { try { document.body.removeChild(iframe); } catch { /* gone */ } }, 60000);
-      const d = iframe.contentWindow?.document;
-      if (!d) return;
-      d.open(); d.write(html); d.close();
+      printHtmlInFrame(printDocumentHtml({ sheets: docs.print.sheets, css: docs.print.css, fit: loadPrinterFit() }), docs.print.sheets.length);
     } catch (err) {
       console.error('[ReportPreview] Print failed:', err);
       notifyToast('Could not open printing. Please try again.', 'error');
@@ -422,88 +426,120 @@ const ReportPreviewModal = ({
     [PAPER_MODES.LETTERHEAD]: paper.letterhead ? 'Your letterhead' : 'Your printed paper',
   }[shown?.mode || paper.mode];
   const pdfNote = docs.pdf && docs.print && docs.pdf !== docs.print
-    ? 'PDF copies get the standard header — your paper has it printed already.'
+    ? 'A PDF has no printed paper, so it carries the 1Rad header with your centre’s name.'
     : '';
+  const printLabel = { [PAPER_MODES.IMAGES]: 'with your header and footer', [PAPER_MODES.STANDARD]: 'on the 1Rad standard design', [PAPER_MODES.LETTERHEAD]: 'on your own letterhead paper' }[docs.print?.mode || paper.mode];
 
   const isNarrowPreview = typeof window !== 'undefined' && window.innerWidth < 900;
-  const zoomBtn = { width: '34px', height: '32px', borderRadius: '9px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'white', fontWeight: 900, cursor: 'pointer', fontSize: '14px' };
-  const actionBtn = { flex: 1, padding: '13px 16px', borderRadius: '12px', fontWeight: 800, cursor: ready ? 'pointer' : 'wait', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', whiteSpace: 'nowrap', opacity: ready ? 1 : 0.6 };
+  const FONT = "Inter, system-ui, 'Helvetica Neue', Arial, sans-serif";
+  const hasPdfCopy = !!(docs.pdf && docs.print && docs.pdf !== docs.print);
+  const fitOn = isFitActive(fit);
+  const who = [formatAgeSex(fullAppointment), fullAppointment?.dailyTokenNumber ? `Token ${fullAppointment.dailyTokenNumber}` : '', fullAppointment?.service || fullAppointment?.modality || ''].filter(Boolean).join(' · ');
+  const goPage = (i) => { setPage(i); document.querySelector(`#printable-report [data-page-index="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const sq = { width: 44, height: 44, borderRadius: 10, border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: 20, cursor: 'pointer', fontFamily: 'inherit', color: '#111827' };
+  const cardBox = { background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 };
+  const other = { minHeight: 48, borderRadius: 12, border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: 16, fontWeight: 600, cursor: ready ? 'pointer' : 'wait', color: '#111827', fontFamily: 'inherit', opacity: ready ? 1 : 0.6 };
 
   const modalContent = (
-    <div className="modal-overlay" style={{ background: 'rgba(10, 22, 40, 0.98)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'fixed', inset: 0, backdropFilter: 'blur(10px)', padding: isNarrowPreview ? 0 : '2vh' }}>
-      <div style={{ width: isNarrowPreview ? '100vw' : '96vw', height: isNarrowPreview ? '100vh' : '96vh', maxWidth: '1500px', background: '#0a1628', display: 'flex', flexDirection: isNarrowPreview ? 'column' : 'row', overflow: 'hidden', borderRadius: isNarrowPreview ? 0 : '18px', boxShadow: '0 40px 100px -20px rgba(0,0,0,0.6)' }}>
+    <div data-testid="printed-page" role="dialog" aria-label="Printed page" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#F6F7FB', fontFamily: FONT, color: '#111827', display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' }}>
+      <header style={{ flex: 'none', background: '#FFFFFF', borderBottom: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: 16, padding: isNarrowPreview ? '8px 12px' : '10px 24px', flexWrap: 'wrap' }}>
+        <button type="button" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 600, minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>Back to the report
+        </button>
+        <div style={{ flex: 1, minWidth: 200 }}>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Printed page · {titleName(fullAppointment?.patientName) || 'Report'}</h1>
+          {who && <div style={{ fontSize: 14, color: '#4B5563' }}>{who}</div>}
+        </div>
+        <span style={{ fontSize: 14, fontWeight: 700, color: isFinalized ? '#166534' : '#92400E', background: isFinalized ? '#DCFCE7' : '#FEF3C7', borderRadius: 999, padding: '6px 14px' }}>{loadingProtocol ? 'Opening…' : isFinalized ? 'Signed' : 'Not signed yet'}</span>
+      </header>
 
-        <div className="preview-canvas" style={{ flex: 1, background: '#0a1628', backgroundImage: 'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)', backgroundSize: '30px 30px', overflow: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: isNarrowPreview ? '20px 10px' : '48px 20px' }}>
-          {!ready ? (
-            <div style={{ color: '#93c5fd', fontWeight: 700, fontSize: '14px', marginTop: '20vh' }}>Preparing the report…</div>
-          ) : (
-            <div style={{ width: `${210 * sheetScale}mm`, height: `${(297 * pageCount + 10 * (pageCount - 1)) * sheetScale}mm`, position: 'relative', flexShrink: 0 }}>
-              <div id="printable-report" className="rp-doc" style={{ width: '210mm', position: 'absolute', top: 0, left: 0, transform: `scale(${sheetScale})`, transformOrigin: 'top left' }}>
-                <style>{shown.css}</style>
-                {shown.sheets.map((s, i) => (
-                  <div key={i} className="a4-page" data-page-index={i} style={{ width: '210mm', height: '297mm', marginBottom: i === pageCount - 1 ? 0 : '10mm', boxShadow: '0 30px 80px rgba(0,0,0,0.55)' }}
-                    dangerouslySetInnerHTML={sanitizeMarkup(s)} />
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: isNarrowPreview ? 'column' : 'row', gap: 16, padding: isNarrowPreview ? 10 : '16px 24px 24px', overflow: isNarrowPreview ? 'auto' : 'hidden' }}>
+
+        {!isNarrowPreview && ready && pageCount > 1 && (
+          <nav aria-label="Pages" style={{ flex: '0 0 104px', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center', overflowY: 'auto' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#4B5563' }}>{pageCount} pages</div>
+            {shown.sheets.map((_, i) => (
+              <button key={i} type="button" aria-pressed={page === i} aria-label={`Page ${i + 1}`} onClick={() => goPage(i)}
+                style={{ flex: 'none', width: 92, height: 130, borderRadius: 6, border: page === i ? '3px solid #3730A3' : '1px solid #D1D5DB', background: '#FFFFFF', padding: 8, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5, boxSizing: 'border-box', position: 'relative' }}>
+                {[100, 100, 70, 100, 85, 60].map((w, k) => <span key={k} style={{ height: 4, background: '#D1D5DB', borderRadius: 2, width: `${w}%` }} />)}
+                <span style={{ position: 'absolute', bottom: 6, left: 0, right: 0, textAlign: 'center', fontSize: 14, fontWeight: 700, color: page === i ? '#3730A3' : '#4B5563' }}>{i + 1}</span>
+              </button>
+            ))}
+          </nav>
+        )}
+
+        <section aria-label="The page as it will print" style={{ flex: '1 1 520px', minWidth: 0, minHeight: isNarrowPreview ? 420 : 0, background: '#E5E8EF', borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 16px' }}>
+            {hasPdfCopy && (
+              <div role="group" aria-label="Show it" style={{ display: 'flex', background: '#FFFFFF', border: '1px solid #D1D5DB', borderRadius: 999, padding: 3 }}>
+                {[['print', 'On your paper'], ['pdf', 'As a PDF']].map(([k, label]) => (
+                  <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} style={{ minHeight: 40, padding: '0 16px', borderRadius: 999, border: 0, background: view === k ? '#1E1B4B' : 'transparent', color: view === k ? '#FFFFFF' : '#374151', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{label}</button>
                 ))}
               </div>
+            )}
+            <div style={{ fontSize: 14, color: '#374151', flex: 1, minWidth: 180 }}>
+              {view === 'pdf' && hasPdfCopy ? 'A PDF has no printed paper, so it carries the 1Rad header with your centre’s name.'
+                : docs.screen && docs.screen !== docs.print ? 'Real size is A4, 210 × 297 mm. The striped bands are your printed header and footer; nothing prints there.'
+                  : `Real size is A4, 210 × 297 mm · ${paperLabel}`}
             </div>
-          )}
-        </div>
-
-        {/* ── RIGHT: actions sidebar ── */}
-        <div style={{ flex: isNarrowPreview ? '0 0 auto' : '0 0 300px', width: isNarrowPreview ? '100%' : undefined, background: 'linear-gradient(160deg, #0f52ba 0%, #0a2a63 55%, #071d45 100%)', borderLeft: isNarrowPreview ? 'none' : '1px solid rgba(255,255,255,0.12)', borderTop: isNarrowPreview ? '1px solid rgba(255,255,255,0.12)' : 'none', display: 'flex', flexDirection: 'column', gap: '18px', padding: isNarrowPreview ? '14px 16px' : '22px 20px', color: 'white', boxSizing: 'border-box', overflowY: 'auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '2px', color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase' }}>NexEagle · 1Rad Flow</div>
-              <h3 style={{ fontSize: '18px', fontWeight: 800, margin: '5px 0 0' }}>Report Preview</h3>
-              <div style={{ marginTop: '8px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 800, padding: '3px 10px', borderRadius: '999px', background: isFinalized ? 'rgba(34,197,94,0.2)' : 'rgba(245,158,11,0.2)', color: isFinalized ? '#4ade80' : '#fbbf24', border: `1px solid ${isFinalized ? 'rgba(34,197,94,0.4)' : 'rgba(245,158,11,0.4)'}` }}>
-                  {loadingProtocol ? 'Loading…' : (isFinalized ? '✓ Final report' : '✎ Draft')}
-                </span>
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button type="button" aria-label="Smaller" onClick={() => setSheetScale(s => Math.max(0.3, +(s - 0.1).toFixed(2)))} style={sq}>−</button>
+              <button type="button" aria-label="Real size" onClick={() => setSheetScale(1)} style={{ ...sq, width: 'auto', minWidth: 60, padding: '0 8px', fontSize: 14, fontWeight: 600 }}>{Math.round(sheetScale * 100)}%</button>
+              <button type="button" aria-label="Bigger" onClick={() => setSheetScale(s => Math.min(2, +(s + 0.1).toFixed(2)))} style={sq}>+</button>
             </div>
-            <button onClick={onClose} title="Close" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', color: '#e2e8f0', fontSize: '15px', cursor: 'pointer', width: '34px', height: '34px', borderRadius: '10px', flexShrink: 0 }}>✕</button>
           </div>
-
-          <div style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '14px', padding: '14px 15px' }}>
-            <div style={{ fontSize: '15px', fontWeight: 800, color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fullAppointment?.patientName || '—'}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', marginTop: '11px' }}>
-              {[
-                ['Study', fullAppointment?.service || fullAppointment?.modality || '—'],
-                ['Patient ID', fullAppointment?.patientIdentifier || fullAppointment?.ptid || '—'],
-                ['Paper', paperLabel],
-                ['Pages', ready ? String(pageCount) : '…'],
-              ].map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '12px' }}>
-                  <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 700, whiteSpace: 'nowrap' }}>{k}</span>
-                  <span style={{ color: 'white', fontWeight: 700, textAlign: 'right', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v}</span>
+          <div className="preview-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: isNarrowPreview ? '8px' : '8px 16px 24px' }}>
+            {!ready ? (
+              <div style={{ color: '#374151', fontWeight: 600, fontSize: 16, marginTop: '18vh' }}>Getting the page ready…</div>
+            ) : (
+              <div style={{ width: `${210 * sheetScale}mm`, height: `${(297 * pageCount + 10 * (pageCount - 1)) * sheetScale}mm`, position: 'relative', flexShrink: 0 }}>
+                <div id="printable-report" className="rp-doc" style={{ width: '210mm', position: 'absolute', top: 0, left: 0, transform: `scale(${sheetScale})`, transformOrigin: 'top left' }}>
+                  <style>{shown.css}</style>
+                  {shown.sheets.map((s, i) => (
+                    <div key={`${view}-${i}`} className="a4-page" data-page-index={i} style={{ width: '210mm', height: '297mm', marginBottom: i === pageCount - 1 ? 0 : '10mm', boxShadow: '0 10px 30px rgba(17,24,39,.18)' }}
+                      dangerouslySetInnerHTML={sanitizeMarkup(s)} />
+                  ))}
                 </div>
-              ))}
-            </div>
-            {pdfNote && <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.7)', marginTop: '10px', lineHeight: 1.45 }}>{pdfNote}</div>}
+              </div>
+            )}
+          </div>
+          {ready && <div style={{ flex: 'none', textAlign: 'center', fontSize: 14, color: '#374151', padding: '8px 12px' }}>{pageCount === 1 ? '1 page' : `${pageCount} pages`} · every line fits; nothing is cut</div>}
+        </section>
+
+        <aside aria-label="Print and send" style={{ flex: isNarrowPreview ? 'none' : '0 1 360px', minWidth: isNarrowPreview ? 0 : 300, display: 'flex', flexDirection: 'column', gap: 12, overflowY: isNarrowPreview ? 'visible' : 'auto' }}>
+          <div style={{ ...cardBox, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button type="button" data-testid="print-btn" onClick={handlePrint} disabled={!ready} style={{ minHeight: 60, borderRadius: 14, border: 0, background: '#3730A3', color: '#FFFFFF', fontSize: 19, fontWeight: 700, cursor: ready ? 'pointer' : 'wait', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: 'inherit', opacity: ready ? 1 : 0.6 }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></svg>Print
+            </button>
+            <div style={{ fontSize: 14, color: '#4B5563', textAlign: 'center' }}>{ready ? `${pageCount === 1 ? '1 page' : `${pageCount} pages`} · ${printLabel}` : 'Getting the page ready…'}</div>
           </div>
 
-          <div>
-            <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1px', color: 'rgba(255,255,255,0.55)', marginBottom: '8px' }}>ZOOM</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button onClick={() => setSheetScale(s => Math.max(0.3, +(s - 0.1).toFixed(2)))} style={zoomBtn}>−</button>
-              <div style={{ flex: 1, textAlign: 'center', fontSize: '12px', fontWeight: 800, color: '#93c5fd' }}>{Math.round(sheetScale * 100)}%</div>
-              <button onClick={() => setSheetScale(s => Math.min(2, +(s + 0.1).toFixed(2)))} style={zoomBtn}>+</button>
-              <button onClick={() => setSheetScale(1)} style={{ ...zoomBtn, width: 'auto', padding: '0 12px', fontSize: '11px' }}>100%</button>
-            </div>
+          <div style={cardBox}>
+            <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>In the print window, keep these</h2>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}>
+              <li style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Tick /><span>Paper size: <b>A4</b></span></li>
+              <li style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Tick /><span>Scale: <b>100</b> (or Default)</span></li>
+              <li style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Tick /><span>“Fit to page”: <b>off</b></span></li>
+            </ul>
           </div>
 
-          <div style={{ marginTop: isNarrowPreview ? 0 : 'auto' }}>
-            <div style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1px', color: 'rgba(255,255,255,0.55)', marginBottom: '10px' }}>SHARE &amp; EXPORT</div>
-            <div style={{ display: 'flex', flexDirection: isNarrowPreview ? 'row' : 'column', gap: '10px', flexWrap: 'wrap' }}>
-              <button onClick={handleWhatsAppShare} style={{ ...actionBtn, cursor: 'pointer', opacity: 1, background: 'rgba(37,211,102,0.16)', border: '1px solid rgba(37,211,102,0.35)', color: '#4ade80' }}>💬 Share on WhatsApp</button>
-              <button onClick={handleDownload} disabled={!ready} style={{ ...actionBtn, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.18)', color: 'white' }}>📥 Download PDF</button>
-              <button onClick={handlePrint} disabled={!ready} style={{ ...actionBtn, background: 'linear-gradient(135deg,#2563eb,#1d4ed8)', border: 'none', color: 'white', boxShadow: '0 6px 18px rgba(37,99,235,0.5)' }}>🖨️ Print</button>
+          <div data-testid="printer-state" style={{ background: fitOn ? '#F0FDF4' : '#FFF7ED', border: `1px solid ${fitOn ? '#86EFAC' : '#FDBA74'}`, borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: fitOn ? '#166534' : '#9A3412' }}>{fitOn ? 'This computer’s printer is corrected' : 'This computer’s printer is not checked yet'}</div>
+            <div style={{ fontSize: 14, color: fitOn ? '#14532D' : '#7C2D12', lineHeight: 1.45 }}>
+              {fitOn ? `It printed ${describeFit(fit)}, and 1Rad now allows for that.` : 'If the text comes out too high, too low or shifted on the paper, a two-minute check with a ruler fixes it.'}
             </div>
-            <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.8)', marginTop: '10px', lineHeight: 1.5 }}>In the print window keep <b>paper size A4</b> and <b>scale 100</b> (or Default), and leave “Fit to page” off.{isFitActive(loadPrinterFit()) ? ' The correction for this computer’s printer is on.' : ' If the paper still comes out shifted, do the printer check in Settings for reports ▸ Report paper.'}</div>
-            <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)', marginTop: '6px', lineHeight: 1.45 }}>For a sharp, searchable PDF choose Print → “Save as PDF”.</div>
+            <button type="button" onClick={() => setCheckOpen(true)} style={{ alignSelf: 'flex-start', minHeight: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${fitOn ? '#86EFAC' : '#FDBA74'}`, background: '#FFFFFF', color: fitOn ? '#166534' : '#9A3412', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{fitOn ? 'Check the printer again' : 'Check my printer'}</button>
           </div>
-        </div>
+
+          <div style={{ ...cardBox, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h2 style={{ margin: '0 0 2px', fontSize: 16 }}>Or give it another way</h2>
+            <button type="button" onClick={handleDownload} disabled={!ready} style={other}>Download as a PDF</button>
+            <button type="button" onClick={handleWhatsAppShare} style={{ ...other, cursor: 'pointer', opacity: 1 }}>Send on WhatsApp</button>
+            {pdfNote && <div style={{ fontSize: 13, color: '#4B5563' }}>{pdfNote}</div>}
+          </div>
+        </aside>
       </div>
+      {checkOpen && <PrinterCheck css={docs.print?.css || ''} onClose={() => { setCheckOpen(false); setFit(loadPrinterFit()); }} />}
     </div>
   );
 

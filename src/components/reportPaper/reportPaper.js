@@ -560,6 +560,33 @@ export const printerFitCss = (fit) => (isFitActive(fit)
   ? `.rp-fit { transform: scale(${fit.scale}) translate(${fit.dx}mm, ${fit.dy}mm); }`
   : '');
 
+/** What the three numbers say about the printer, in plain words. */
+export function describeFit(fit) {
+  if (!isFitActive(fit)) return '';
+  const a = 1 / (fit.scale || 1);
+  const pct = Math.round(Math.abs(1 - a) * 1000) / 10;
+  const oy = -(fit.dy || 0), ox = -(fit.dx || 0);
+  const mm = (v) => `${Math.round(Math.abs(v) * 10) / 10} mm`;
+  const parts = [];
+  if (pct >= 0.1) parts.push(`${pct}% ${a < 1 ? 'small' : 'large'}`);
+  if (Math.abs(oy) >= 0.1) parts.push(`${mm(oy)} too ${oy < 0 ? 'high' : 'low'}`);
+  if (Math.abs(ox) >= 0.1) parts.push(`${mm(ox)} to the ${ox > 0 ? 'right' : 'left'}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] || '';
+}
+
+// Send a complete print document to the printer through a hidden frame.
+export function printHtmlInFrame(html, pages = 1) {
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText = `position:fixed;left:-99999px;top:0;width:794px;height:${Math.max(1, pages) * 1123 + 200}px;border:0;background:#fff;`;
+  document.body.appendChild(iframe);
+  setTimeout(() => { try { document.body.removeChild(iframe); } catch { /* gone */ } }, 60000);
+  const d = iframe.contentWindow?.document;
+  if (!d) return false;
+  d.open(); d.write(html); d.close();
+  return true;
+}
+
 // The ruler page: three marks to measure with an ordinary ruler.
 export function rulerSheetHtml({ corrected = false } = {}) {
   const ui = "Inter, 'Helvetica Neue', Arial, sans-serif";

@@ -5,8 +5,9 @@ import { C, FONT } from '../saral/tokens';
 import {
   PAPER_MODES, ACCENTS, TEXT_FONTS, normalizePaper, loadPaperAssets, ensurePaperFonts,
   buildReportSheets, printDocumentHtml, paperCss, effectiveMode, resolveAssetUrl,
-  RULER, fitFromMeasured, isFitActive, loadPrinterFit, savePrinterFit, rulerSheetHtml,
+  isFitActive, loadPrinterFit, printHtmlInFrame, describeFit,
 } from './reportPaper';
+import PrinterCheck from './PrinterCheck';
 import { renderPdfLetterhead } from './pdfLetterhead';
 
 /**
@@ -95,8 +96,7 @@ export default function ReportPaperSettings({ currentUser }) {
   const [view, setView] = useState('print');        // LETTERHEAD: 'print' | 'pdf'
   // Printer check (this computer only)
   const [fit, setFit] = useState(loadPrinterFit);
-  const [meas, setMeas] = useState(() => ({ top: fit.measured?.top ?? RULER.top, left: fit.measured?.left ?? RULER.left, bar: fit.measured?.bar ?? RULER.bar }));
-  const [fitNote, setFitNote] = useState('');
+  const [checkOpen, setCheckOpen] = useState(false);
   const [preview, setPreview] = useState(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -159,15 +159,6 @@ export default function ReportPaperSettings({ currentUser }) {
   const isPdfLetterhead = files.letterhead ? files.letterhead.type === 'application/pdf' : /\.pdf(\?|$)/i.test(draft.letterhead || '');
   const dirty = JSON.stringify(draft) !== JSON.stringify(loaded) || Object.values(files).some(Boolean);
 
-  const printHtml = (html) => {
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'position:fixed;left:-99999px;top:0;width:794px;height:1200px;border:0';
-    document.body.appendChild(iframe);
-    setTimeout(() => { try { document.body.removeChild(iframe); } catch { /* gone */ } }, 60000);
-    const d = iframe.contentWindow?.document;
-    if (d) { d.open(); d.write(html); d.close(); }
-  };
-
   const printTestPage = () => {
     // A frame where the text will go + mm marks, to hold against the paper.
     const t = draft.margins.top, b = draft.margins.bottom, l = draft.margins.left, r = draft.margins.right;
@@ -175,17 +166,9 @@ export default function ReportPaperSettings({ currentUser }) {
       <div style="position:absolute;top:${t / 2 - 2}mm;left:0;right:0;text-align:center;font:600 12px Inter,Arial">Top gap ${t} mm — the dashed frame must sit below your printed header</div>
       <div style="position:absolute;bottom:${b / 2 - 2}mm;left:0;right:0;text-align:center;font:600 12px Inter,Arial">Bottom gap ${b} mm — the frame must end above your printed footer</div>
       <div style="position:absolute;top:${t + 8}mm;left:${l + 6}mm;right:${r + 6}mm;font:400 13px Georgia,serif;line-height:1.6">The report text prints inside this frame. If the frame overlaps your printed header or footer, go back and press + on the top or bottom gap, then print this page again.</div></div>`;
-    printHtml(printDocumentHtml({ sheets: [sheet.replace('<div class="rp-sheet">', '<div class="rp-sheet"><div class="rp-fit">') + '</div>'], css: paperCss(draft), title: 'Test page', fit: loadPrinterFit() }));
+    printHtmlInFrame(printDocumentHtml({ sheets: [sheet.replace('<div class="rp-sheet">', '<div class="rp-sheet"><div class="rp-fit">') + '</div>'], css: paperCss(draft), title: 'Test page', fit: loadPrinterFit() }));
   };
 
-  // ── Printer check: does this computer's printer put things where we ask? ──
-  const printRuler = (corrected) => printHtml(printDocumentHtml({ sheets: [rulerSheetHtml({ corrected })], css: paperCss(draft), title: 'Printer check', fit: corrected ? loadPrinterFit() : null }));
-  const saveFit = () => {
-    const next = fitFromMeasured(meas);
-    if (isFitActive(next)) { savePrinterFit(next); setFit(loadPrinterFit()); setFitNote('Saved on this computer. Print the ruler page again to check: A, B and C should now measure 50, 50 and 100.'); }
-    else { savePrinterFit(null); setFit(loadPrinterFit()); setFitNote('Your printer already prints in the right place. No correction is needed.'); }
-  };
-  const forgetFit = () => { savePrinterFit(null); setFit(loadPrinterFit()); setMeas({ top: RULER.top, left: RULER.left, bar: RULER.bar }); setFitNote('Correction removed.'); };
 
   const save = async () => {
     setErr('');
@@ -297,8 +280,8 @@ export default function ReportPaperSettings({ currentUser }) {
           <div style={box}>
             <div style={h}>Keep these gaps empty for your printed paper</div>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Stepper label="Top (under your header)" value={draft.margins.top} min={8} max={120} onChange={(v) => setM({ top: v })} />
-              <Stepper label="Bottom (above your footer)" value={draft.margins.bottom} min={8} max={90} onChange={(v) => setM({ bottom: v })} />
+              <Stepper label="Top (under your header)" value={draft.margins.top} min={8} max={120} step={1} onChange={(v) => setM({ top: v })} />
+              <Stepper label="Bottom (above your footer)" value={draft.margins.bottom} min={8} max={90} step={1} onChange={(v) => setM({ bottom: v })} />
             </div>
             <button type="button" onClick={printTestPage} style={{ height: 50, borderRadius: 14, border: `2px solid ${C.primary}`, background: C.primarySoft, color: C.primary, fontSize: 17, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
               🖨 Print a test page — put your paper in the printer
@@ -337,27 +320,16 @@ export default function ReportPaperSettings({ currentUser }) {
         </div>
 
         {/* This computer's printer */}
-        <div style={box} data-testid="printer-check">
+        <div style={box} data-testid="printer-card">
           <div style={h}>Does the paper match the screen?</div>
-          <div style={{ fontSize: 15, color: C.muted, lineHeight: 1.45 }}>Many printers pull the page a few millimetres up, down or sideways, or print it a little smaller. Do this check once on each computer that prints reports, and 1Rad will correct for that printer.</div>
-          <div style={note}><b>1.</b> Put plain A4 paper in the printer and print the ruler page. In the print window keep paper size A4 and scale 100, and leave “Fit to page” off.</div>
-          <button type="button" onClick={() => printRuler(false)} style={{ height: 50, borderRadius: 14, border: `2px solid ${C.primary}`, background: C.primarySoft, color: C.primary, fontSize: 17, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>Print the ruler page</button>
-          <div style={note}><b>2.</b> Take a ruler. Measure the three marks on the paper and set the numbers here.</div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <Stepper label="A · top edge to the line" value={meas.top} min={35} max={65} step={0.5} onChange={(v) => setMeas(x => ({ ...x, top: v }))} />
-            <Stepper label="B · left edge to the line" value={meas.left} min={35} max={65} step={0.5} onChange={(v) => setMeas(x => ({ ...x, left: v }))} />
-            <Stepper label="C · length of the bar" value={meas.bar} min={90} max={110} step={0.5} onChange={(v) => setMeas(x => ({ ...x, bar: v }))} />
+          <div style={{ fontSize: 15, color: C.muted, lineHeight: 1.45 }}>Many printers pull the page a few millimetres up, down or sideways, or print it a little smaller. A two-minute check with a ruler lets 1Rad correct for the printer on this computer.</div>
+          <div role="status" style={{ ...note, background: isFitActive(fit) ? '#F0FDF4' : '#FFF7ED', color: isFitActive(fit) ? '#14532D' : '#7C2D12', fontWeight: 600 }}>
+            {isFitActive(fit) ? `This computer's printer is corrected: it printed ${describeFit(fit)}.` : 'This computer has not been checked yet.'}
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button type="button" onClick={saveFit} style={{ height: 50, padding: '0 22px', borderRadius: 14, border: 'none', background: C.ok, color: 'white', fontSize: 17, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>Save for this computer</button>
-            {isFitActive(fit) && <button type="button" onClick={() => printRuler(true)} style={{ ...btn(false), height: 50 }}>Print again to check</button>}
-            {isFitActive(fit) && <button type="button" onClick={forgetFit} style={{ ...btn(false), height: 50 }}>Remove the correction</button>}
-          </div>
-          <div role="status" style={{ fontSize: 15, color: isFitActive(fit) ? C.ok : C.muted, fontWeight: isFitActive(fit) ? 700 : 400, lineHeight: 1.45 }}>
-            {fitNote || (isFitActive(fit) ? 'A correction is saved on this computer and is used every time a report is printed from here.' : 'No correction is saved on this computer.')}
-          </div>
+          <button type="button" onClick={() => setCheckOpen(true)} style={{ height: 50, borderRadius: 14, border: `2px solid ${C.primary}`, background: C.primarySoft, color: C.primary, fontSize: 17, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>{isFitActive(fit) ? 'Check the printer again' : 'Check my printer'}</button>
         </div>
       </div>
+      {checkOpen && <PrinterCheck css={paperCss(draft)} onClose={() => { setCheckOpen(false); setFit(loadPrinterFit()); }} />}
 
       {/* RIGHT: live A4 preview */}
       <div style={{ flex: '0 0 auto', width: PREVIEW_W, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'sticky', top: 12 }}>
