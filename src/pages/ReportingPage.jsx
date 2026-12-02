@@ -3963,6 +3963,11 @@ const ReportingPage = () => {
             // A study opened from Cloud PACS goes back there; a centre without visits has no Reports page.
             onBack={() => navigate(studyId || pkg.pacsOnly ? '/studies' : '/doctor-board')}
             hasPics={pkg.hasPics}
+            backTo={studyId || pkg.pacsOnly ? 'pacs' : 'reports'}
+            paperCount={(originalAssets || []).length}
+            getEditor={() => editorRef.current?.editor || null}
+            onWriteImpression={(text) => handleAiAssist('impression', text)}
+            reportKey={`${studyId ? `study:${studyId}` : appointmentId || ''}:${activeServiceId || ''}`}
             onOpenViewer={() => handleSelectMainTab('DICOM')}
             onOpenTimeline={() => handleSelectMainTab('TIMELINE')}
             insertIntoEditor={(html) => { try { editorRef.current?.insertContent?.(html); } catch { /* editor not ready */ } }}

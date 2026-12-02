@@ -4,6 +4,7 @@ import { C, FONT } from '../saral/tokens';
 import SearchableTemplatePicker from '../SearchableTemplatePicker';
 import { sanitizeReportHtml } from '../../utils/sanitizeHtml';
 import { NORMAL_FINDINGS } from '../NarrativeEditor/data/normalFindings';
+import { partsFor, readParts, writeNormal, startFinding, goToPart } from './reportParts';
 
 // ── Ready sentences — the normal-findings library cut into single sentences ──
 const MOD_ALIAS = { 'X-RAY': 'XRAY', XRAY: 'XRAY', CR: 'XRAY', DX: 'XRAY', US: 'US', USG: 'US', ULTRASOUND: 'US', CT: 'CT', MRI: 'MRI', MR: 'MRI' };
@@ -33,6 +34,7 @@ function readySetsFor(modality, studyName) {
 // Same shapes the editor's F2 jump treats as a fill-in box.
 const BLANK_RE = /\[[^\][\n]{0,80}\]|_{3,}|\*{3,}/g;
 const countBlanks = (html) => (plain(html).match(BLANK_RE) || []).length;
+const NO_PARTS = [];
 
 /**
  * Report pad — the simple reporting tab (Saral look). One rule: the doctor sees
@@ -79,6 +81,11 @@ export default function SimplePadTab({
   onPickService,
   onBack,
   hasPics = true,
+  backTo = 'reports',
+  paperCount = 0,
+  getEditor,
+  onWriteImpression,
+  reportKey = '',
   onOpenViewer,
   onOpenTimeline,
 }) {
@@ -90,13 +97,150 @@ export default function SimplePadTab({
   }, []);
   // Images start hidden on tablets (one screen), visible on desktop.
   const [showImgs, setShowImgs] = React.useState(!isTablet);
-  const [readyOpen, setReadyOpen] = React.useState(!isTablet);
   const readySets = React.useMemo(() => readySetsFor(modality, studyName), [modality, studyName]);
   const [readyId, setReadyId] = React.useState(null);
   const readySet = readySets.find(e => e.id === readyId) || readySets[0] || null;
   const readyList = React.useMemo(() => (readySet ? sentencesOf(readySet) : []), [readySet]);
   const blanks = React.useMemo(() => countBlanks(editorText), [editorText]);
-  const leftText = isFinalized ? '' : blanks > 1 ? t('rp.leftBlanks', { n: blanks }) : blanks === 1 ? t('rp.leftBlank') : !String(impression || '').trim() ? t('rp.leftImpression') : '';
+
+  // ── Go through each part ────────────────────────────────────────────────
+  const selectedTemplateHtml = React.useMemo(() => {
+    const tpl = (templates || []).find(x => String(x.id) === String(selectedTemplateId));
+    return tpl ? (tpl.content || tpl.Content || '') : '';
+  }, [templates, selectedTemplateId]);
+  const partSet = React.useMemo(() => partsFor({ templateHtml: selectedTemplateHtml, modality, studyName }), [selectedTemplateHtml, modality, studyName]);
+  // The built-in list is only offered when it fits the page: an empty page, or a
+  // page already written with these labels. A layout written as plain prose
+  // keeps the page as it is (pressing Normal would say everything twice).
+  const libraryFits = React.useMemo(() => {
+    if (partSet.source !== 'library') return true;
+    const body = plain(String(editorText || '').replace(/<h\d[^>]*>[\s\S]*?<\/h\d>/gi, ' '));
+    if (body.length < 40) return true;
+    return Object.values(readParts(editorText, partSet.parts)).some(v => v !== 'missing');
+  }, [partSet, editorText]);
+  const parts = libraryFits ? partSet.parts : NO_PARTS;
+  const [switchArmed, setSwitchArmed] = React.useState(false);
+  const switchToParts = () => {
+    if (!switchArmed) { setSwitchArmed(true); return; }
+    setSwitchArmed(false);
+    applyEditorContent(partSet.html || '');
+    setPanel('parts');
+  };
+  // Which parts the doctor has pressed Normal on. A layout that arrives already
+  // filled in says "normal" everywhere, so the wording alone cannot tell us what
+  // has been looked at; this small list can, and it is kept with the browser.
+  const confirmKey = reportKey ? `1rad_parts_seen:${reportKey}` : '';
+  const [confirmedBox, setConfirmedBox] = React.useState({ key: '', list: [] });
+  const confirmed = React.useMemo(() => {
+    if (confirmedBox.key === confirmKey) return confirmedBox.list;
+    try { return JSON.parse(localStorage.getItem(confirmKey) || '[]'); } catch { return []; }
+  }, [confirmedBox, confirmKey]);
+  const setConfirmed = (list) => {
+    setConfirmedBox({ key: confirmKey, list });
+    try { if (confirmKey) localStorage.setItem(confirmKey, JSON.stringify(list)); } catch { /* private window */ }
+  };
+  const [openFinding, setOpenFinding] = React.useState(null);
+  const read = React.useMemo(() => readParts(editorText, parts), [editorText, parts]);
+  const stateOf = (part) => {
+    const r = read[part.key];
+    if (r === 'changed' || r === 'empty' || openFinding === part.key && r !== 'missing') return 'f';
+    if (r === 'same' && (confirmed.includes(part.key) || isFinalized)) return 'n';
+    return null;
+  };
+  const doneCount = parts.filter(p => stateOf(p)).length;
+  const partsLeft = parts.length - doneCount;
+  const pressNormal = (i) => {
+    const part = parts[i];
+    if (isFinalized) return;
+    if (stateOf(part) === 'n') { setConfirmed(confirmed.filter(k => k !== part.key)); return; }
+    writeNormal(getEditor && getEditor(), parts, i);
+    setOpenFinding(null);
+    setConfirmed([...confirmed.filter(k => k !== part.key), part.key]);
+  };
+  const pressFinding = (i) => {
+    const part = parts[i];
+    if (isFinalized) return;
+    if (startFinding(getEditor && getEditor(), parts, i)) { setOpenFinding(part.key); setConfirmed(confirmed.filter(k => k !== part.key)); }
+  };
+  const restNormal = () => {
+    if (isFinalized) return;
+    const ed = getEditor && getEditor();
+    const add = [];
+    parts.forEach((part, i) => { if (!stateOf(part)) { writeNormal(ed, parts, i); add.push(part.key); } });
+    setConfirmed([...new Set([...confirmed, ...add])]);
+  };
+  const [panel, setPanel] = React.useState('parts'); // 'parts' | 'ready'
+  const showParts = parts.length > 0 && panel === 'parts';
+
+  // ── Impression written from the findings ────────────────────────────────
+  const [impDraft, setImpDraft] = React.useState({ busy: false, text: '', error: '' });
+  const writeImpression = async () => {
+    const findings = plain(editorText);
+    if (!findings) { setImpDraft({ busy: false, text: '', error: t('rp.impNeedText') }); return; }
+    if (parts.length && partsLeft === 0 && !parts.some(p => stateOf(p) === 'f')) { setImpDraft({ busy: false, text: t('rp.impAllNormal'), error: '' }); return; }
+    if (!onWriteImpression) return;
+    setImpDraft({ busy: true, text: '', error: '' });
+    try {
+      const html = await onWriteImpression(findings);
+      const text = String(html || '').replace(/<\/(p|li|div|h\d)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/^\s*impression\s*:?\s*/i, '').replace(/\n{2,}/g, '\n').trim();
+      setImpDraft({ busy: false, text, error: text ? '' : t('rp.impFailed') });
+    } catch (e) {
+      setImpDraft({ busy: false, text: '', error: e?.message || t('rp.impFailed') });
+    }
+  };
+
+  // ── What is left, in one line ───────────────────────────────────────────
+  const leftBits = isFinalized ? [] : [
+    blanks > 1 ? t('rp.bitBlanks', { n: blanks }) : blanks === 1 ? t('rp.bitBlank') : '',
+    parts.length && partsLeft > 0 ? (partsLeft === 1 ? t('rp.leftPart') : t('rp.leftParts', { n: partsLeft })) : '',
+    !String(impression || '').trim() ? t('rp.bitImpression') : '',
+  ].filter(Boolean);
+  const impressionRef = React.useRef(null);
+  const partRowRefs = React.useRef({});
+  const takeMeNext = () => {
+    if (blanks > 0) { window.dispatchEvent(new CustomEvent('narrative-editor:next-field')); return; }
+    const i = parts.findIndex(p => !stateOf(p));
+    if (i >= 0) {
+      setPanel('parts');
+      goToPart(getEditor && getEditor(), parts, i);
+      const row = partRowRefs.current[parts[i].key];
+      if (row) { row.scrollIntoView({ block: 'nearest' }); row.querySelector('button')?.focus(); }
+      return;
+    }
+    impressionRef.current?.focus();
+  };
+
+  // ── Find any tool ───────────────────────────────────────────────────────
+  const fire = (name) => () => window.dispatchEvent(new CustomEvent(name));
+  const ed = () => (getEditor ? getEditor() : null);
+  const TOOLS = [
+    { label: t('ft.table'), keys: 'table rows columns grid', run: () => ed()?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+    { label: t('ft.font'), keys: 'bigger smaller text size font letters colour color', run: fire('narrative-editor:open-font-dialog') },
+    { label: t('ft.spacing'), keys: 'line spacing paragraph gap indent align', run: fire('narrative-editor:open-paragraph-dialog') },
+    { label: t('ft.bullets'), keys: 'bullet list points dots', run: () => ed()?.chain().focus().toggleBulletList().run() },
+    { label: t('ft.numbers'), keys: 'numbered list numbers 1 2 3', run: () => ed()?.chain().focus().toggleOrderedList().run() },
+    { label: t('ft.find'), keys: 'find replace search word change', run: fire('narrative-editor:open-find-replace') },
+    { label: t('ft.symbol'), keys: 'symbol degree plus minus special sign micro', run: fire('narrative-editor:open-symbol-picker') },
+    { label: t('ft.header'), keys: 'header footer letterhead top bottom page', run: fire('narrative-editor:open-header-footer') },
+    { label: t('ft.undo'), keys: 'undo back mistake', run: () => ed()?.chain().focus().undo().run() },
+    { label: t('ft.redo'), keys: 'redo again forward', run: () => ed()?.chain().focus().redo().run() },
+    { label: t('ft.nextBox'), keys: 'next empty box blank field fill', run: fire('narrative-editor:next-field') },
+    { label: t('rp.earlier'), keys: 'old earlier previous report history compare prior', run: () => onOpenTimeline && onOpenTimeline() },
+    { label: t('rp.printed'), keys: 'print printed page preview pdf paper', run: () => handlePreviewPrint && handlePreviewPrint() },
+    hasPics && { label: t('rp.bigPictures'), keys: 'pictures images big viewer dicom scan full', run: () => onOpenViewer && onOpenViewer() },
+    { label: t('rp.ready'), keys: 'ready sentences normal phrases lines', run: () => setPanel('ready') },
+    parts.length > 0 && { label: t('rp.partsTitle'), keys: 'parts organs normal finding go through', run: () => setPanel('parts') },
+    { label: t('ft.shortcuts'), keys: 'keyboard shortcuts keys help', run: fire('narrative-editor:open-shortcuts') },
+    !isFinalized && canSign && { label: t('rp.sign'), keys: 'sign finish final done', run: () => window.dispatchEvent(new CustomEvent('narrative-editor:open-finalize')) },
+  ].filter(Boolean);
+  const [toolQ, setToolQ] = React.useState('');
+  const [toolOpen, setToolOpen] = React.useState(false);
+  const toolHits = React.useMemo(() => {
+    const words = toolQ.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return TOOLS.slice(0, 7);
+    return TOOLS.map(x => ({ x, score: words.filter(w => `${x.label} ${x.keys}`.toLowerCase().includes(w)).length })).filter(y => y.score > 0).sort((a, b) => b.score - a.score).map(y => y.x).slice(0, 7);
+  }, [toolQ, TOOLS.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const runTool = (x) => { setToolOpen(false); setToolQ(''); try { x.run(); } catch { /* editor not ready */ } };
 
   const openSign = React.useCallback(() => {
     if (!isFinalized && canSign) window.dispatchEvent(new CustomEvent('narrative-editor:open-finalize'));
@@ -126,11 +270,6 @@ export default function SimplePadTab({
 
   const startButtons = (
     <>
-          <button type="button" onClick={allNormal} disabled={!selectedTemplate || isFinalized}
-        title={selectedTemplate ? '' : t('rp.pickTemplate')}
-        style={{ height: 44, padding: '0 12px', borderRadius: 12, border: 'none', background: C.okSoft, color: C.ok, fontSize: 15, fontWeight: 800, cursor: selectedTemplate && !isFinalized ? 'pointer' : 'not-allowed', opacity: selectedTemplate && !isFinalized ? 1 : 0.5, fontFamily: 'inherit' }}>
-        {t('rp.allNormal')}
-      </button>
       {visionEnabled && canSign && !isFinalized && (
         <button type="button" onClick={onVisionDraft} disabled={!keyImageCount || visionDraft?.busy}
           title={keyImageCount ? '' : t('rp.aiDraftNeedKeys')}
@@ -138,61 +277,75 @@ export default function SimplePadTab({
           ✨ {visionDraft?.busy ? t('rp.aiDrafting') : `${t('rp.aiDraft')}${keyImageCount ? ` (${keyImageCount})` : ''}`}
         </button>
       )}
-      <button type="button" onClick={() => setReadyOpen(o => !o)} aria-expanded={readyOpen}
-        style={{ height: 44, padding: '0 12px', borderRadius: 12, border: `1.5px solid ${C.lineStrong}`, background: readyOpen ? C.primarySoft : 'white', color: C.ink, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h5v5H7c0 2 1 3 3 3M14 7h5v5h-3c0 2 1 3 3 3" /></svg>
-        {t('rp.ready')}
+      <button type="button" onClick={onOpenTimeline}
+        style={{ height: 44, padding: '0 14px', borderRadius: 10, border: `1px solid ${C.lineStrong}`, background: 'white', color: C.ink, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+        {t('rp.earlier')}
       </button>
     </>
   );
-  const step = (n, label, state) => (
-    <li aria-current={state === 'now' ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: state === 'now' ? 800 : 600, color: state === 'done' ? C.ok : state === 'now' ? C.primary : C.muted }}>
-      <span style={{ width: 26, height: 26, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, background: state === 'done' ? C.okSoft : state === 'now' ? C.primary : '#F3F4F6', color: state === 'now' ? 'white' : 'inherit' }}>
-        {state === 'done' ? '✓' : n}
-      </span>
-      {label}
-    </li>
-  );
-  const stepBar = <li aria-hidden="true" style={{ width: 20, height: 2, background: C.lineStrong }} />;
+  const pill = { minHeight: 40, padding: '0 9px', borderRadius: 10, fontSize: 13, flex: 'none', fontWeight: 600, cursor: isFinalized ? 'not-allowed' : 'pointer', fontFamily: 'inherit' };
+  const who = [patient?.patientAge != null && patient?.patientAge !== '' ? `${patient.patientAge}` : '', patient?.patientGender ? String(patient.patientGender).charAt(0).toUpperCase() : ''].filter(Boolean).join(' ');
+  const token = patient?.tokenNo || patient?.dailyTokenNumber;
 
   return (
     <div onKeyDown={onKeyDown} data-testid="report-workspace" style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', background: '#EEF0F5', fontFamily: FONT, color: C.ink }}>
       <style>{`
         body.rp-focus .sidebar, body.rp-focus .top-nav, body.rp-focus .reporting-header { display: none !important; }
         body.rp-focus .reporting-app-container { margin: 0 !important; width: 100% !important; height: 100vh !important; }
+        /* The page column is narrower here: keep the editor's status line on one row. */
+        [data-testid="report-workspace"] .word-statusbar { white-space: nowrap; overflow: hidden; }
+        [data-testid="report-workspace"] .word-statusbar .statusbar-left { min-width: 0; overflow: hidden; flex: 1 1 auto; }
+        [data-testid="report-workspace"] .word-statusbar .statusbar-right { flex: none; }
       `}</style>
 
-      {/* One header: who, what, saved, sign */}
-      <header style={{ background: 'white', borderBottom: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 14, padding: '8px 16px', flexWrap: 'wrap' }}>
+      {/* One header: back, who, find any tool, saved, sign */}
+      <header style={{ background: 'white', borderBottom: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 14, padding: '8px 16px', flexWrap: 'wrap', position: 'relative', zIndex: 5 }}>
         <button type="button" onClick={onBack}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 12px', borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, background: 'white', color: '#374151', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.lineStrong}`, background: 'white', color: '#374151', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-          {t('rp.back')}
+          {t(backTo === 'pacs' ? 'rp.backPacs' : 'rp.backReports')}
         </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 300px', minWidth: 0 }}>
-          {(patient?.tokenNo || patient?.dailyTokenNumber) && (
-            <span title="Token" style={{ flex: 'none', minWidth: 36, height: 36, padding: '0 6px', borderRadius: 9, background: C.primarySoft, color: C.primary, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{patient.tokenNo || patient.dailyTokenNumber}</span>
-          )}
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {String(patient?.patientName || '…').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase())}
-              <span style={{ fontWeight: 500, color: C.muted }}>{[patient?.patientAge != null ? ` · ${patient.patientAge}` : '', patient?.patientGender ? ` ${String(patient.patientGender).charAt(0).toUpperCase()}` : ''].join('')}</span>
-            </div>
-            <div style={{ fontSize: 14, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {studyName || modality}{patient?.referredBy ? ` · ${t('rp.sentBy', { name: patient.referredBy })}` : ''}
-            </div>
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {String(patient?.patientName || '…').replace(/\^+/g, ' ').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase())}
+            <span style={{ fontWeight: 500, color: C.muted }}>{[who ? ` · ${who}` : '', token ? ` · Token ${token}` : ''].join('')}</span>
           </div>
-          <span style={{ flex: 'none', fontSize: 13, fontWeight: 700, borderRadius: 999, padding: '4px 10px', color: isFinalized ? C.ok : '#92400E', background: isFinalized ? C.okSoft : '#FEF3C7' }}>
-            {isFinalized ? `${t('rp.signed')} · ${reportStatus}` : t('stage.drafting')}
-          </span>
-          {services.length > 1 && (
-            <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
-              style={{ height: 40, maxWidth: 220, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
-              {services.filter(l => l.id).map(l => <option key={l.id} value={l.id}>{l.modality} · {l.serviceName}</option>)}
-            </select>
-          )}
+          <div style={{ fontSize: 14, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {studyName || modality}{patient?.referredBy ? ` · ${t('rp.sentBy', { name: patient.referredBy })}` : ''}
+            {isFinalized ? <b style={{ color: C.ok }}> · {t('rp.signed')} · {reportStatus}</b> : null}
+          </div>
         </div>
-        <span role="status" data-testid="pad-saved" style={{ fontSize: 14, fontWeight: 700, color: savedTone, whiteSpace: 'nowrap' }}>{saveStatus === 'CONFLICT' ? '⚠ ' : (isOnline && lastSavedAt && !(savingVisible && saveStatus === 'SAVING')) ? '✓ ' : ''}{savedText}</span>
+        {services.length > 1 && (
+          <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
+            style={{ height: 44, maxWidth: 220, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+            {services.filter(l => l.id).map(l => <option key={l.id} value={l.id}>{l.modality} · {l.serviceName}</option>)}
+          </select>
+        )}
+        {!isTablet && (
+          <div style={{ flex: '1 1 300px', maxWidth: 420, position: 'relative' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, border: '2px solid #C7D2FE', background: '#F8FAFF', borderRadius: 12, padding: '0 14px', boxSizing: 'border-box' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.primary} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input type="search" data-testid="find-tool" aria-label={t('ft.label')} placeholder={t('ft.hint')} value={toolQ}
+                role="combobox" aria-expanded={toolOpen} aria-controls="find-tool-list"
+                onChange={e => { setToolQ(e.target.value); setToolOpen(true); }} onFocus={() => setToolOpen(true)} onBlur={() => setTimeout(() => setToolOpen(false), 150)}
+                onKeyDown={e => { if (e.key === 'Enter' && toolHits[0]) { e.preventDefault(); e.stopPropagation(); runTool(toolHits[0]); } else if (e.key === 'Escape') { setToolOpen(false); e.currentTarget.blur(); } }}
+                style={{ border: 0, outline: 'none', background: 'transparent', fontSize: 15, flex: 1, minWidth: 0, fontFamily: 'inherit' }} />
+            </label>
+            {toolOpen && (
+              <div id="find-tool-list" role="listbox" aria-label={t('ft.label')} style={{ position: 'absolute', left: 0, right: 0, top: 52, background: 'white', border: `1px solid ${C.lineStrong}`, borderRadius: 14, boxShadow: '0 16px 40px rgba(17,24,39,.2)', padding: 6, zIndex: 50 }}>
+                {toolHits.length === 0 && <div style={{ padding: '10px 12px', fontSize: 14, color: C.muted }}>{t('ft.none')}</div>}
+                {toolHits.map((x, i) => (
+                  <button key={x.label} type="button" role="option" aria-selected={i === 0} onMouseDown={e => e.preventDefault()} onClick={() => runTool(x)}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', padding: '9px 12px', borderRadius: 10, border: 'none', background: i === 0 ? C.primarySoft : 'transparent', fontSize: 15, fontWeight: 600, color: C.ink, cursor: 'pointer', fontFamily: 'inherit' }}>
+                    <span style={{ flex: 1 }}>{x.label}</span>
+                    {i === 0 && <kbd style={{ fontFamily: 'inherit', fontSize: 12, color: C.muted }}>Enter</kbd>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        <span role="status" data-testid="pad-saved" style={{ fontSize: 14, fontWeight: 600, color: savedTone, whiteSpace: 'nowrap' }}>{saveStatus === 'CONFLICT' ? '⚠ ' : (isOnline && lastSavedAt && !(savingVisible && saveStatus === 'SAVING')) ? '✓ ' : ''}{savedText}</span>
         {saveStatus === 'CONFLICT' && (
           <button type="button" onClick={handleUndoConflict}
             style={{ height: 40, padding: '0 12px', borderRadius: 10, border: `1.5px solid ${C.danger}`, background: 'white', color: C.danger, fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
@@ -200,7 +353,7 @@ export default function SimplePadTab({
           </button>
         )}
         <button type="button" onClick={handlePreviewPrint}
-          style={{ minHeight: 46, padding: '0 16px', borderRadius: 12, border: `1.5px solid ${C.lineStrong}`, background: 'white', color: C.ink, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+          style={{ minHeight: 46, padding: '0 16px', borderRadius: 12, border: `1px solid ${C.lineStrong}`, background: 'white', color: C.ink, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
           {t('rp.printed')}
         </button>
         {isFinalized ? (
@@ -209,44 +362,23 @@ export default function SimplePadTab({
           <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: 46, padding: '0 16px', borderRadius: 12, background: C.ground, color: C.muted, border: `1.5px solid ${C.line}`, fontSize: 15, fontWeight: 700 }}>{t('rp.doctorSigns')}</span>
         ) : (
           <button type="button" onClick={openSign} title={t('rp.signHint')}
-            style={{ minHeight: 46, padding: '0 24px', borderRadius: 12, border: 'none', background: C.ok, color: 'white', fontSize: 16, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+            style={{ minHeight: 46, padding: '0 24px', borderRadius: 12, border: 'none', background: C.ok, color: 'white', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             {t('rp.sign')}
           </button>
         )}
       </header>
 
-      {/* Where you are: look → write → sign, and the template that loaded */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 16px', background: 'white', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
-        <ol data-testid="pad-steps" aria-label="Steps" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          {step(1, t('rp.step1'), 'done')}
-          {stepBar}
-          {step(2, t('rp.step2'), isFinalized ? 'done' : 'now')}
-          {stepBar}
-          {step(3, t('rp.step3'), isFinalized ? 'done' : 'todo')}
-        </ol>
-        <span style={{ flex: 1 }}></span>
-        <span style={{ fontSize: 14, color: C.muted }}>{selectedTemplate ? t('rp.tplLoaded') : t('rp.pickTemplate')}</span>
-        <div style={{ flex: '0 1 260px', minWidth: 180 }} title={t('rp.template')}>
-          <SearchableTemplatePicker
-            templates={templates}
-            value={selectedTemplateId}
-            placeholder="…"
-            onChange={(tpl) => { setSelectedTemplateId(tpl.id); applyEditorContent(tpl.content || tpl.Content || ''); }}
-          />
-        </div>
-      </div>
-
       <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 12, padding: 12 }}>
 
-        {/* Pictures — a phone-sized viewer beside the page */}
-        {!hasPics ? null : showImgs ? (
-          <aside aria-label={t('rp.pictures')} style={{ flex: 'none', width: isTablet ? '44%' : 'clamp(360px, 30%, 430px)', background: '#0B0F19', borderRadius: 22, border: '6px solid #1F2937', display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+        {/* Pictures — a phone-sized viewer beside the page. A centre without Cloud PACS sees its papers here. */}
+        {hasPics ? (showImgs ? (
+          <aside aria-label={t('rp.pictures')} style={{ flex: 'none', width: isTablet ? '40%' : 'clamp(300px, 25%, 380px)', background: '#0B0F19', borderRadius: 22, border: '6px solid #1F2937', display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0, boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', color: '#F9FAFB' }}>
-              <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>{t('rp.pictures')}</span>
+              <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{t('rp.pictures')}</span>
               <button type="button" onClick={onOpenViewer}
-                style={{ minHeight: 36, padding: '0 10px', borderRadius: 9, border: '1px solid #374151', background: '#1F2937', color: '#F9FAFB', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.bigPictures')}</button>
+                style={{ minHeight: 38, padding: '0 12px', borderRadius: 10, border: '1px solid #374151', background: '#1F2937', color: '#F9FAFB', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.bigPictures')}</button>
               <button type="button" onClick={() => setShowImgs(false)}
-                style={{ minHeight: 36, padding: '0 10px', borderRadius: 9, border: '1px solid #374151', background: 'transparent', color: '#D1D5DB', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.hideImgs')}</button>
+                style={{ minHeight: 38, padding: '0 10px', borderRadius: 10, border: '1px solid #374151', background: 'transparent', color: '#D1D5DB', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.hideImgs')}</button>
             </div>
             <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>{renderDicomPanel({ phone: true })}</div>
           </aside>
@@ -257,6 +389,110 @@ export default function SimplePadTab({
               {t('rp.showImgs')}
             </button>
           </div>
+        )) : paperCount > 0 && !isTablet ? (
+          <aside aria-label={t('rp.papers')} data-testid="pad-papers" style={{ flex: 'none', width: 'clamp(260px, 22%, 320px)', background: 'white', border: `1px solid ${C.line}`, borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+            <div style={{ padding: '14px 16px 8px' }}>
+              <h2 style={{ margin: 0, fontSize: 17 }}>{t('rp.papers')}</h2>
+              <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{t('rp.papersHint')}</div>
+            </div>
+            <div style={{ flex: 1, minHeight: 0, display: 'flex', margin: '0 12px 12px', borderRadius: 10, overflow: 'hidden', background: '#0B0F19' }}>{renderDicomPanel({ phone: true })}</div>
+          </aside>
+        ) : null}
+
+        {/* Go through each part (or ready sentences when the layout has no parts) */}
+        {!isTablet && (
+          <aside aria-label={t('rp.partsTitle')} data-testid="pad-parts" style={{ flex: 'none', width: 'clamp(270px, 21%, 320px)', background: 'white', border: `1px solid ${C.line}`, borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+            {showParts ? (
+              <>
+                <div style={{ padding: '14px 16px 10px' }}>
+                  <h2 style={{ margin: 0, fontSize: 17 }}>{t('rp.partsTitle')}</h2>
+                  <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{t('rp.partsHint')}</div>
+                  <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: C.line, marginTop: 10, overflow: 'hidden' }}><div style={{ width: `${Math.round((doneCount / parts.length) * 100)}%`, height: 8, background: C.ok }} /></div>
+                  <div data-testid="parts-progress" style={{ fontSize: 13, color: C.ok, fontWeight: 600, marginTop: 4 }}>{t('rp.partsDone', { n: doneCount, m: parts.length })}</div>
+                </div>
+                <div style={{ flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 6, padding: '0 10px 10px' }}>
+                  {parts.map((part, i) => {
+                    const v = stateOf(part);
+                    return (
+                      <div key={part.key} data-testid="part-row" data-state={v || 'todo'} ref={el => { partRowRefs.current[part.key] = el; }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 6px', borderRadius: 12, border: `1px solid ${v === 'f' ? '#FDBA74' : '#F3F4F6'}`, background: v === 'f' ? '#FFF7ED' : 'white', flex: 'none' }}>
+                        <span aria-hidden="true" style={{ flex: 'none', width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, background: v === 'n' ? '#DCFCE7' : v === 'f' ? '#C2410C' : '#F3F4F6', color: v === 'n' ? C.ok : v === 'f' ? 'white' : '#9CA3AF' }}>{v === 'n' ? '✓' : v === 'f' ? '!' : ''}</span>
+                        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => goToPart(getEditor && getEditor(), parts, i)} title={part.name}
+                          style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 'none', background: 'transparent', padding: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.2, color: C.ink, cursor: 'pointer', fontFamily: 'inherit', overflowWrap: 'anywhere' }}>{part.name}</button>
+                        <button type="button" aria-pressed={v === 'n'} disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => pressNormal(i)}
+                          style={{ ...pill, ...(v === 'n' ? { background: C.ok, color: 'white', border: `1px solid ${C.ok}` } : { background: 'white', color: C.ok, border: '1px solid #86EFAC' }) }}>{t('rp.normal')}</button>
+                        <button type="button" aria-pressed={v === 'f'} disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => pressFinding(i)}
+                          style={{ ...pill, ...(v === 'f' ? { background: '#C2410C', color: 'white', border: '1px solid #C2410C' } : { background: 'white', color: '#9A3412', border: '1px solid #FDBA74' }) }}>{t('rp.finding')}</button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div style={{ borderTop: `1px solid ${C.line}`, padding: 10, display: 'grid', gap: 8 }}>
+                  <button type="button" onClick={restNormal} disabled={isFinalized || partsLeft === 0}
+                    style={{ width: '100%', minHeight: 46, borderRadius: 12, border: '1px solid #C7D2FE', background: C.primarySoft, color: C.primary, fontSize: 15, fontWeight: 600, cursor: isFinalized || partsLeft === 0 ? 'not-allowed' : 'pointer', opacity: isFinalized || partsLeft === 0 ? 0.55 : 1, fontFamily: 'inherit' }}>
+                    {t('rp.restNormal')}
+                  </button>
+                  <button type="button" onClick={() => setPanel('ready')}
+                    style={{ width: '100%', minHeight: 40, borderRadius: 10, border: `1px solid ${C.lineStrong}`, background: 'white', color: '#374151', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                    {t('rp.ready')}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ padding: '14px 16px 8px' }}>
+                  <h2 style={{ margin: 0, fontSize: 17 }}>{t('rp.ready')}</h2>
+                  <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{parts.length ? t('rp.readyHint') : t('rp.noParts')}</div>
+                </div>
+                {readySets.length > 1 && (
+                  <div style={{ padding: '0 12px 8px' }}>
+                    <select aria-label={t('rp.ready')} value={readySet?.id || ''} onChange={e => setReadyId(e.target.value)}
+                      style={{ width: '100%', height: 40, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+                      {readySets.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
+                    </select>
+                  </div>
+                )}
+                <div data-testid="ready-sentences" style={{ flex: 1, overflow: 'auto', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {readyList.length === 0 && <div style={{ padding: 12, fontSize: 14, color: C.muted }}>{t('rp.readyNone')}</div>}
+                  {readyList.map((p, i) => (
+                    <button key={i} type="button" disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => insertIntoEditor && insertIntoEditor(p.html)}
+                      style={{ display: 'flex', alignItems: 'flex-start', gap: 8, textAlign: 'left', border: `1px solid ${C.line}`, background: 'white', padding: '8px 10px', borderRadius: 10, fontSize: 14, lineHeight: 1.4, color: C.ink, minHeight: 44, flex: 'none', cursor: isFinalized ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
+                      <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: C.primarySoft, color: C.primary, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>+</span>
+                      <span>{p.text}</span>
+                    </button>
+                  ))}
+                </div>
+                <div style={{ borderTop: `1px solid ${C.line}`, padding: 10, display: 'grid', gap: 8 }}>
+                  {parts.length > 0 ? (
+                    <button type="button" onClick={() => setPanel('parts')}
+                      style={{ width: '100%', minHeight: 44, borderRadius: 10, border: '1px solid #C7D2FE', background: C.primarySoft, color: C.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                      {t('rp.partsTitle')}
+                    </button>
+                  ) : partSet.source === 'library' && !libraryFits && !isFinalized ? (
+                    <button type="button" data-testid="switch-parts" onClick={switchToParts} onBlur={() => setSwitchArmed(false)}
+                      style={{ width: '100%', minHeight: 44, borderRadius: 10, border: `1px solid ${switchArmed ? C.due : '#C7D2FE'}`, background: switchArmed ? C.dueSoft : C.primarySoft, color: switchArmed ? C.dueInk : C.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px' }}>
+                      {switchArmed ? t('rp.switchSure') : t('rp.switchParts')}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={allNormal} disabled={!selectedTemplate || isFinalized} title={selectedTemplate ? '' : t('rp.pickTemplate')}
+                      style={{ width: '100%', minHeight: 44, borderRadius: 10, border: 'none', background: C.okSoft, color: C.ok, fontSize: 14, fontWeight: 700, cursor: selectedTemplate && !isFinalized ? 'pointer' : 'not-allowed', opacity: selectedTemplate && !isFinalized ? 1 : 0.5, fontFamily: 'inherit' }}>
+                      {t('rp.allNormal')}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+            {/* The report layout in use — change it here */}
+            <div style={{ borderTop: `1px solid ${C.line}`, padding: '8px 10px 10px' }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, marginBottom: 4 }}>{t('rp.layout')}</div>
+              <SearchableTemplatePicker
+                templates={templates}
+                value={selectedTemplateId}
+                placeholder="…"
+                onChange={(tpl) => { setSelectedTemplateId(tpl.id); applyEditorContent(tpl.content || tpl.Content || ''); }}
+              />
+            </div>
+          </aside>
         )}
 
         {/* The page */}
@@ -267,73 +503,50 @@ export default function SimplePadTab({
 
           {/* Impression & advice — part of the report, kept as their own fields */}
           <div style={{ display: 'grid', gridTemplateColumns: isTablet ? '1fr' : '2fr 1fr', gap: 10, background: '#F8FAFF', border: '1px solid #E0E7FF', borderRadius: 14, padding: '8px 12px' }}>
-            <label style={{ display: 'grid', gap: 2 }}>
-              <span style={{ fontSize: 13, fontWeight: 800, color: C.primary }}>{t('rp.impression')}</span>
-              <textarea rows={2} value={impression} disabled={isFinalized} placeholder={t('rp.impressionHint')}
+            <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <label htmlFor="pad-impression" style={{ fontSize: 13, fontWeight: 700, color: C.primary, flex: 1 }}>{t('rp.impression')}</label>
+                {!isFinalized && (
+                  <button type="button" data-testid="imp-write" onClick={writeImpression} disabled={impDraft.busy}
+                    style={{ minHeight: 34, padding: '0 12px', borderRadius: 8, border: '1px solid #C7D2FE', background: 'white', color: C.primary, fontSize: 13, fontWeight: 600, cursor: impDraft.busy ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
+                    {impDraft.busy ? t('rp.impWriting') : impDraft.text ? t('rp.impAgain') : t('rp.impWrite')}
+                  </button>
+                )}
+              </div>
+              {impDraft.text && (
+                <div data-testid="imp-draft" style={{ background: 'white', border: '1px solid #C7D2FE', borderRadius: 10, padding: '8px 10px' }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.primary }}>{t('rp.impFrom')}</div>
+                  <div style={{ fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-wrap', margin: '2px 0 6px' }}>{impDraft.text}</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" onClick={() => { setImpression(impDraft.text); setImpDraft({ busy: false, text: '', error: '' }); }}
+                      style={{ minHeight: 34, padding: '0 14px', borderRadius: 8, border: 'none', background: C.primary, color: 'white', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.impKeep')}</button>
+                    <button type="button" onClick={() => setImpDraft({ busy: false, text: '', error: '' })}
+                      style={{ minHeight: 34, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.lineStrong}`, background: 'white', color: '#374151', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('rp.impDrop')}</button>
+                  </div>
+                </div>
+              )}
+              {impDraft.error && <div role="alert" style={{ fontSize: 13, color: C.dueInk, fontWeight: 600 }}>{impDraft.error}</div>}
+              <textarea id="pad-impression" ref={impressionRef} rows={2} value={impression} disabled={isFinalized} placeholder={t('rp.impressionHint')}
                 onChange={e => setImpression(e.target.value)} style={{ ...fieldBox, padding: '6px 10px', border: `1.5px solid ${C.primary}`, fontWeight: 600 }} />
-            </label>
-            <label style={{ display: 'grid', gap: 2 }}>
-              <span style={{ fontSize: 13, fontWeight: 800, color: C.muted }}>{t('rp.advice')}</span>
+            </div>
+            <label style={{ display: 'grid', gap: 4, alignContent: 'start' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: C.muted, minHeight: 34, display: 'flex', alignItems: 'center' }}>{t('rp.advice')}</span>
               <textarea rows={2} value={advice} disabled={isFinalized}
                 onChange={e => setAdvice(e.target.value)} style={{ ...fieldBox, padding: '6px 10px' }} />
             </label>
           </div>
 
           {/* What is left before signing — one plain line, with the way there */}
-          {leftText && (
-            <div role="status" data-testid="pad-left" style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: 14, padding: '8px 12px', color: C.dueInk, fontSize: 15, fontWeight: 700 }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16v.5" /></svg>
-              <span style={{ flex: 1 }}>{leftText}</span>
-              {blanks > 0 && (
-                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('narrative-editor:next-field'))}
-                  style={{ height: 40, padding: '0 16px', borderRadius: 10, border: 'none', background: C.due, color: 'white', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
-                  {t('rp.takeMe')}
-                </button>
-              )}
+          {leftBits.length > 0 && (
+            <div role="status" data-testid="pad-left" style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: 14, padding: '8px 12px', color: C.dueInk, fontSize: 15, fontWeight: 600, flexWrap: 'wrap' }}>
+              <span style={{ flex: '1 1 200px' }}>{leftBits.length === 1 ? t('rp.leftOne', { a: leftBits[0] }) : t('rp.leftMany', { n: leftBits.length, list: `${leftBits.slice(0, -1).join(', ')} ${t('rp.and')} ${leftBits[leftBits.length - 1]}` })}</span>
+              <button type="button" onClick={takeMeNext}
+                style={{ minHeight: 42, padding: '0 16px', borderRadius: 10, border: 'none', background: C.due, color: 'white', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+                {t('rp.takeNext')}
+              </button>
             </div>
           )}
         </main>
-
-        {/* Ready sentences — press one and it goes in where the cursor is */}
-        {readyOpen && (
-          <aside data-testid="ready-sentences" aria-label={t('rp.ready')}
-            style={{ flex: 'none', width: isTablet ? 260 : 'clamp(240px, 20%, 290px)', background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
-            <div style={{ padding: '12px 14px 8px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 16, fontWeight: 800 }}>{t('rp.ready')}</div>
-                <div style={{ fontSize: 13, color: C.muted }}>{t('rp.readyHint')}</div>
-              </div>
-              <button type="button" onClick={() => setReadyOpen(false)} aria-label={t('rp.close')}
-                style={{ width: 36, height: 36, borderRadius: 8, border: `1.5px solid ${C.lineStrong}`, background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-              </button>
-            </div>
-            {readySets.length > 1 && (
-              <div style={{ padding: '0 12px 8px' }}>
-                <select aria-label={t('rp.ready')} value={readySet?.id || ''} onChange={e => setReadyId(e.target.value)}
-                  style={{ width: '100%', height: 40, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
-                  {readySets.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}
-                </select>
-              </div>
-            )}
-            <div style={{ flex: 1, overflow: 'auto', padding: '0 10px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {readyList.length === 0 && <div style={{ padding: 12, fontSize: 14, color: C.muted }}>{t('rp.readyNone')}</div>}
-              {readyList.map((p, i) => (
-                <button key={i} type="button" disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => insertIntoEditor && insertIntoEditor(p.html)}
-                  style={{ display: 'flex', alignItems: 'flex-start', gap: 8, textAlign: 'left', border: `1px solid ${C.line}`, background: 'white', padding: '8px 10px', borderRadius: 10, fontSize: 14, lineHeight: 1.4, color: C.ink, minHeight: 44, flex: 'none', cursor: isFinalized ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-                  <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: C.primarySoft, color: C.primary, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>+</span>
-                  <span>{p.text}</span>
-                </button>
-              ))}
-            </div>
-            <div style={{ borderTop: `1px solid ${C.line}`, padding: 10 }}>
-              <button type="button" onClick={onOpenTimeline}
-                style={{ width: '100%', minHeight: 44, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, background: C.ground, fontSize: 14, fontWeight: 700, color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
-                {t('rp.earlier')}
-              </button>
-            </div>
-          </aside>
-        )}
       </div>
       {visionDraft?.open && (
         <VisionDraftSheet draft={visionDraft} onApply={onApplyVisionDraft} onDiscard={onDiscardVisionDraft} />
