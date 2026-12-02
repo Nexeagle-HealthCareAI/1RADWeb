@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import AdvancedDicomViewer from '../components/AdvancedDicomViewer';
@@ -65,6 +65,113 @@ async function fetchShared(token, code) {
   }
 }
 
+// Findings travel as simple HTML paragraphs; here they are typed as plain text.
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const textToHtml = (t) => String(t || '').split(/\n{2,}/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+const htmlToText = (h) => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h\d|li|tr)>/gi, '\n\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
+
+/**
+ * The outside doctor writes and signs here. The draft saves by itself; signing
+ * is a separate, deliberate step with their name and registration number.
+ * Decision (Dec 2026): the signed report is issued directly.
+ */
+function OutsideWriter({ token, code, defaultName, centreName, onSigned }) {
+  const [loaded, setLoaded] = useState(false);
+  const [findings, setFindings] = useState('');
+  const [impression, setImpression] = useState('');
+  const [advice, setAdvice] = useState('');
+  const [saved, setSaved] = useState(''); // '', 'saving', time text, or 'failed'
+  const [signing, setSigning] = useState(false);
+  const [name, setName] = useState(defaultName);
+  const [creds, setCreds] = useState('');
+  const [agree, setAgree] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const dirty = useRef(false);
+  const opts = { suppressErrorToast: true, ...(code ? { headers: { 'X-Share-Pin': code } } : {}) };
+
+  useEffect(() => {
+    let live = true;
+    apiClient.get(`/Study/shared/${token}/report`, { suppressErrorToast: true, ...(code ? { headers: { 'X-Share-Pin': code } } : {}) })
+      .then((res) => { if (!live) return; const d = res?.data?.data || {}; setFindings(htmlToText(d.findings)); setImpression(d.impression || ''); setAdvice(d.advice || ''); setLoaded(true); })
+      .catch(() => { if (live) setLoaded(true); });
+    return () => { live = false; };
+  }, [token, code]);
+
+  const save = async () => {
+    setSaved('saving');
+    try {
+      await apiClient.put(`/Study/shared/${token}/report`, { findings: textToHtml(findings), impression, advice }, opts);
+      dirty.current = false;
+      setSaved(new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }));
+      return true;
+    } catch (e) {
+      setSaved('failed'); setNote(e?.response?.data?.error || 'Could not save. Check your connection; your words are still here.');
+      return false;
+    }
+  };
+  // Save a moment after the typing stops.
+  useEffect(() => {
+    if (!loaded || !dirty.current) return undefined;
+    const id = setTimeout(() => { save(); }, 1500);
+    return () => clearTimeout(id);
+  }, [findings, impression, advice, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  const edit = (set) => (e) => { dirty.current = true; setNote(''); set(e.target.value); };
+
+  const hasText = findings.trim() || impression.trim();
+  const sign = async () => {
+    if (busy) return;
+    setBusy(true); setNote('');
+    try {
+      if (!(await save())) return;
+      await apiClient.post(`/Study/shared/${token}/report/sign`, { signerName: name.trim(), credentials: creds.trim() }, opts);
+      onSigned();
+    } catch (e) {
+      setNote(e?.response?.data?.error || 'Could not sign just now. Please try again.');
+    } finally { setBusy(false); }
+  };
+
+  const area = { width: '100%', boxSizing: 'border-box', border: '1px solid #D1D5DB', borderRadius: 12, padding: '10px 12px', fontFamily: 'inherit', fontSize: 16, lineHeight: 1.5, resize: 'vertical', background: 'white' };
+  const label = { fontSize: 13, fontWeight: 700, color: '#374151', display: 'block', margin: '10px 0 4px' };
+  return (
+    <section data-testid="outside-writer" style={{ background: 'white', border: '2px solid #FDBA74', borderRadius: 14, padding: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0, fontSize: 18, flex: 1 }}>Write the report</h2>
+        <span role="status" data-testid="outside-saved" style={{ fontSize: 13, color: saved === 'failed' ? '#B91C1C' : '#166534', fontWeight: 600 }}>
+          {saved === 'saving' ? 'Saving…' : saved === 'failed' ? 'Not saved' : saved ? `Saved ${saved}` : ''}
+        </span>
+      </div>
+      <label style={label} htmlFor="ow-findings">Findings</label>
+      <textarea id="ow-findings" rows={9} value={findings} onChange={edit(setFindings)} disabled={!loaded} placeholder="What you see, part by part. Leave an empty line between paragraphs." style={area} />
+      <label style={label} htmlFor="ow-impression">Impression</label>
+      <textarea id="ow-impression" rows={3} value={impression} onChange={edit(setImpression)} disabled={!loaded} placeholder="The answer for the referring doctor" style={{ ...area, border: '1.5px solid #3730A3', fontWeight: 600 }} />
+      <label style={label} htmlFor="ow-advice">Advice (optional)</label>
+      <textarea id="ow-advice" rows={2} value={advice} onChange={edit(setAdvice)} disabled={!loaded} style={area} />
+
+      {!signing ? (
+        <button type="button" data-testid="outside-sign-open" disabled={!hasText} onClick={() => setSigning(true)}
+          style={{ marginTop: 12, width: '100%', minHeight: 52, borderRadius: 12, border: 'none', background: '#166534', color: 'white', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', opacity: hasText ? 1 : 0.5 }}>Sign and send to {centreName}</button>
+      ) : (
+        <div style={{ marginTop: 12, background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: 12, padding: 12 }}>
+          <div style={{ fontSize: 15, fontWeight: 700 }}>Sign this report</div>
+          <div style={{ fontSize: 13, color: '#4B5563', margin: '2px 0 8px' }}>Once signed it is issued under your name and cannot be changed from this link.</div>
+          <input aria-label="Your name" placeholder="Your name, as it should print" value={name} onChange={e => setName(e.target.value)} style={{ ...area, height: 48, padding: '0 12px', marginBottom: 8 }} />
+          <input aria-label="Qualification and registration number" placeholder="Qualification and registration number" value={creds} onChange={e => setCreds(e.target.value)} style={{ ...area, height: 48, padding: '0 12px' }} />
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 15, margin: '10px 0', cursor: 'pointer' }}>
+            <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1 }} />I have looked at the pictures, and this is my report.
+          </label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" onClick={() => setSigning(false)} disabled={busy} style={{ flex: 1, minHeight: 50, borderRadius: 12, border: '1px solid #D1D5DB', background: 'white', fontSize: 16, fontWeight: 600, fontFamily: 'inherit' }}>Not yet</button>
+            <button type="button" data-testid="outside-sign" onClick={sign} disabled={busy || !agree || name.trim().length < 3 || creds.trim().length < 2}
+              style={{ flex: 2, minHeight: 50, borderRadius: 12, border: 'none', background: '#166534', color: 'white', fontSize: 16, fontWeight: 700, fontFamily: 'inherit', opacity: busy || !agree || name.trim().length < 3 || creds.trim().length < 2 ? 0.5 : 1 }}>{busy ? 'Signing…' : 'Sign and send'}</button>
+          </div>
+        </div>
+      )}
+      {note && <div role="alert" style={{ marginTop: 8, color: '#B91C1C', fontSize: 14, fontWeight: 600 }}>{note}</div>}
+    </section>
+  );
+}
+
 function Message({ title, text, children }) {
   return (
     <div style={{ minHeight: '100dvh', background: '#F6F7FB', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: FONT, color: '#111827', boxSizing: 'border-box' }}>
@@ -100,7 +207,9 @@ export default function SharedStudyPage() {
     if (r.state === 'pin') { setPin(''); setPinNote(r.note || ''); }
     setState(r.state);
   }, []);
-  const submitPin = () => { if (pin.length !== 4 || busy) return; setBusy(true); fetchShared(token, pin).then(apply); };
+  const [code, setCode] = useState(''); // the code that opened the link; sent again with every save
+  const submitPin = () => { if (pin.length !== 4 || busy) return; const tried = pin; setBusy(true); fetchShared(token, tried).then((r) => { if (r.state === 'ready') setCode(tried); apply(r); }); };
+  const reload = () => fetchShared(token, code).then(apply);
   useEffect(() => {
     let live = true;
     fetchShared(token, '').then((r) => { if (live) apply(r); });
@@ -243,10 +352,10 @@ export default function SharedStudyPage() {
       <div style={{ flex: 1, width: '100%', maxWidth: 860, margin: '0 auto', padding: 12, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {share?.purpose === 'OUTSIDE' && (
           <section data-testid="shared-history" style={{ background: 'white', border: '1px solid #FED7AA', borderRadius: 14, padding: 14 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#9A3412' }}>YOUR OPINION IS ASKED{data.referredBy ? ` · REFERRED BY ${String(data.referredBy).toUpperCase()}` : ''}</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#9A3412' }}>YOU ARE ASKED TO REPORT THIS STUDY{data.referredBy ? ` · REFERRED BY ${String(data.referredBy).toUpperCase()}` : ''}</div>
             <h2 style={{ margin: '6px 0 4px', fontSize: 15 }}>History</h2>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{(data.history || '').trim() || 'Nothing was written for this visit.'}</p>
-            <p style={{ margin: '10px 0 0', fontSize: 13, color: '#6B7280' }}>Please send what you find to the doctor who asked you.</p>
+            <p style={{ margin: '10px 0 0', fontSize: 13, color: '#6B7280' }}>{share.canWrite ? 'Look at the pictures, then write and sign the report at the bottom of this page.' : 'Thank you. Your signed report is with the centre.'}</p>
           </section>
         )}
 
@@ -287,6 +396,12 @@ export default function SharedStudyPage() {
           </section>
         )}
       </div>
+
+      {share?.purpose === 'OUTSIDE' && share.canWrite && (
+        <div style={{ width: '100%', maxWidth: 860, margin: '0 auto', padding: '0 12px 12px', boxSizing: 'border-box' }}>
+          <OutsideWriter token={token} code={code} defaultName={share.recipientName || ''} centreName={data.centreName || 'the centre'} onSigned={reload} />
+        </div>
+      )}
 
       <footer className="shared-foot" style={{ background: 'white', borderTop: '1px solid #E5E7EB', padding: '10px 12px calc(12px + env(safe-area-inset-bottom))', textAlign: 'center', fontSize: 12, color: '#6B7280' }}>{foot}</footer>
       <style>{`@media print { .shared-pictures, .shared-foot, [data-testid="shared-fullbtn"], [data-testid="shared-report"] button { display: none !important; } body { background: white; } }`}</style>

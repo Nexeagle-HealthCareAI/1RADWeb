@@ -18,10 +18,10 @@ import { MOD, modKey, titleCase, asUtc } from './studyText';
 const PURPOSES = [
   { id: 'REFERRER', title: 'Send to the doctor who sent the patient', sub: 'The signed report with the pictures, in one message', ink: '#166534', bg: '#DCFCE7', d: 'M4 5h16v12H9l-5 4zM8 10h8M8 13h5' },
   { id: 'ANYONE', title: 'Show it to anyone', sub: 'Patient, family or any doctor. View only, on any phone, no account.', ink: '#3730A3', bg: '#EEF2FF', d: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' },
-  { id: 'OUTSIDE', title: 'Ask another doctor for an opinion', sub: 'They see the pictures and the history on their phone, and tell you what they find.', ink: '#9A3412', bg: '#FFEDD5', d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' },
+  { id: 'OUTSIDE', title: 'Ask another doctor to write the report', sub: 'They see the pictures, write and sign. The report comes back here, signed.', ink: '#9A3412', bg: '#FFEDD5', d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' },
 ];
-const LIVES = { REFERRER: [[24, '24 hours'], [168, '7 days'], [720, '30 days'], [0, 'Until I stop it']], ANYONE: [[24, '24 hours'], [168, '7 days'], [720, '30 days'], [0, 'Until I stop it']], OUTSIDE: [[24, '24 hours'], [72, '3 days'], [168, '7 days']] };
-const PURPOSE_WORD = { REFERRER: 'Referring doctor', ANYONE: 'View only', OUTSIDE: 'Opinion asked' };
+const LIVES = { REFERRER: [[24, '24 hours'], [168, '7 days'], [720, '30 days'], [0, 'Until I stop it']], ANYONE: [[24, '24 hours'], [168, '7 days'], [720, '30 days'], [0, 'Until I stop it']], OUTSIDE: [[0, 'Until signed'], [24, '24 hours'], [72, '3 days']] };
+const PURPOSE_WORD = { REFERRER: 'Referring doctor', ANYONE: 'View only', OUTSIDE: 'Outside doctor' };
 
 const digits = (v) => String(v || '').replace(/\D/g, '');
 const waNumber = (m) => { const d = digits(m); return d.length === 10 ? `91${d}` : d; }; // Indian numbers by default
@@ -75,13 +75,15 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
   const reportOn = purpose !== 'OUTSIDE' && withReport && signed;
   const picturesOn = purpose === 'OUTSIDE' || withPictures;
   const lives = LIVES[purpose];
-  const life = lives.some(l => l[0] === hours) ? hours : lives[1][0];
-  const canMake = (reportOn || picturesOn) && !busy;
+  const life = lives.some(l => l[0] === hours) ? hours : lives[purpose === 'OUTSIDE' ? 0 : 1][0];
+  const outside = purpose === 'OUTSIDE';
+  const pinOn = pin || outside; // a link that can sign a report always has a code
+  const canMake = (reportOn || picturesOn) && !busy && (!outside || (name.length >= 3 && !signed));
 
   const pickPurpose = (id) => { setPurpose(id); setMade(null); setProblem(''); setQr(false); };
 
   const message = (m) => {
-    const what = purpose === 'OUTSIDE' ? `Please look at this study and tell me what you find: ${patient}, ${scanLine}.`
+    const what = purpose === 'OUTSIDE' ? `Please report this study: ${patient}, ${scanLine}${centreName ? `, from ${centreName}` : ''}. You can see the pictures, write and sign from this link.`
       : `${reportOn ? 'Report' : 'Pictures'}${reportOn && picturesOn ? ' and pictures' : ''} for ${patient}, ${scanLine}${centreName ? `, from ${centreName}` : ''}.`;
     return `${what}\n${m.link}${m.pin ? '\nThe 4-digit code comes in a separate message.' : ''}`;
   };
@@ -94,7 +96,7 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
       const res = await apiClient.post(`/Study/studies/${study.imagingStudyId}/shares`, {
         purpose, recipientName: name || null, recipientMobile: mobile || null,
         includeReport: reportOn, includePictures: picturesOn, includeHistory: purpose === 'OUTSIDE',
-        expiresInHours: life, requirePin: pin,
+        expiresInHours: life, requirePin: pinOn,
       });
       const d = res?.data?.data;
       if (!d?.token) throw new Error('The link could not be made.');
@@ -184,8 +186,8 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sh.recipientName || PURPOSE_WORD[sh.purpose] || 'Link'}</div>
                     <div style={{ fontSize: 13, color: C.muted }}>
-                      {[[sh.includeReport ? 'Report' : '', sh.includePictures ? 'pictures' : ''].filter(Boolean).join(' and ').replace(/^p/, 'P'),
-                        sh.openCount > 0 ? `opened ${when(sh.lastOpenedAt)}` : 'not opened yet',
+                      {[sh.purpose === 'OUTSIDE' ? 'Writes the report' : [sh.includeReport ? 'Report' : '', sh.includePictures ? 'pictures' : ''].filter(Boolean).join(' and ').replace(/^p/, 'P'),
+                        sh.completedAt ? `report signed ${when(sh.completedAt)}` : sh.openCount > 0 ? `opened ${when(sh.lastOpenedAt)}` : 'not opened yet',
                         sh.expiresAt ? `ends ${when(sh.expiresAt)}` : 'until stopped'].filter(Boolean).join(' · ')}
                     </div>
                   </div>
@@ -217,7 +219,7 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
                   <button type="button" onClick={() => { setOther(false); setMade(null); }} style={{ minHeight: 46, padding: '0 12px', borderRadius: 12, border: `1px solid ${C.lineStrong}`, background: 'white', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Back to {refName}</button>
                 )}
                 {purpose === 'REFERRER' && (!refName || refName.toLowerCase() === 'self') && <div style={{ flexBasis: '100%', fontSize: 13, color: C.muted }}>No referring doctor is written on this {study.appointmentId ? 'visit' : 'study'}, so type who it goes to.</div>}
-                {purpose === 'OUTSIDE' && <div style={{ flexBasis: '100%', fontSize: 13, color: C.muted }}>They do not need a 1Rad account. The patient's mobile and address are never shown to them.</div>}
+                {purpose === 'OUTSIDE' && <div style={{ flexBasis: '100%', fontSize: 13, color: signed ? C.danger : C.muted }}>{signed ? 'This study already has a signed report, so there is nothing to ask for.' : 'They do not need a 1Rad account. Their name goes under the report, so write it as it should print. The patient\'s mobile and address are never shown to them.'}</div>}
               </div>
             )}
           </div>
@@ -227,7 +229,7 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 8 }}>
               {purpose === 'OUTSIDE' ? (
                 <>
-                  <label style={box(true, true)}><input type="checkbox" checked readOnly disabled style={{ width: 18, height: 18, marginTop: 2 }} /><span><span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>All the pictures</span><span style={{ display: 'block', fontSize: 13, color: C.muted }}>Needed to give an opinion</span></span></label>
+                  <label style={box(true, true)}><input type="checkbox" checked readOnly disabled style={{ width: 18, height: 18, marginTop: 2 }} /><span><span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>All the pictures</span><span style={{ display: 'block', fontSize: 13, color: C.muted }}>Needed to report</span></span></label>
                   <label style={box(true, true)}><input type="checkbox" checked readOnly disabled style={{ width: 18, height: 18, marginTop: 2 }} /><span><span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>History from the front desk</span><span style={{ display: 'block', fontSize: 13, color: C.muted }}>{(visit?.notes || '').trim() ? String(visit.notes).trim().slice(0, 70) : 'Whatever was written for the visit'}</span></span></label>
                 </>
               ) : (
@@ -248,7 +250,7 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
 
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <div style={{ ...card, flex: '1 1 280px' }}>
-              <h2 style={h2}>How long does the link work?</h2>
+              <h2 style={h2}>{outside ? 'How long can they work on it?' : 'How long does the link work?'}</h2>
               <div role="group" aria-label="How long" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {lives.map(([h, label]) => (
                   <button key={h} type="button" aria-pressed={life === h} onClick={() => { setHours(h); setMade(null); }}
@@ -259,9 +261,9 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
             <div style={{ ...card, flex: '1 1 280px' }}>
               <h2 style={h2}>Keep it safe</h2>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, cursor: 'pointer' }}>
-                <input type="checkbox" checked={pin} onChange={e => { setPin(e.target.checked); setMade(null); }} style={{ width: 18, height: 18 }} />Ask for a 4-digit code, sent separately
+                <input type="checkbox" checked={pinOn} disabled={outside} onChange={e => { setPin(e.target.checked); setMade(null); }} style={{ width: 18, height: 18 }} />Ask for a 4-digit code, sent separately
               </label>
-              <div style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>You can stop the link at any time, and you can see when it was opened.</div>
+              <div style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{outside ? 'Always on for this: the doctor signs with the link and the code together. Their report is issued as signed, with no second sign-off here.' : 'You can stop the link at any time, and you can see when it was opened.'}</div>
             </div>
           </div>
 
@@ -312,6 +314,7 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
                 <div style={{ background: 'white', border: `1px solid ${C.line}`, borderRadius: 12, padding: 10 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#9A3412' }}>HISTORY</div>
                   <div style={{ fontSize: 13, color: '#374151', marginTop: 2 }}>What the front desk wrote for this visit.</div>
+                  <div style={{ marginTop: 8, textAlign: 'center', borderRadius: 10, padding: 9, fontSize: 14, fontWeight: 700, background: '#C2410C', color: 'white' }}>Write the report</div>
                 </div>
               )}
               {picturesOn && (
@@ -321,7 +324,7 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
                 </div>
               )}
               <div style={{ fontSize: 11, color: C.muted, textAlign: 'center' }}>
-                {[name ? `Private link for ${name}` : 'Private link', life ? `works for ${lives.find(l => l[0] === life)?.[1]}` : 'works until you stop it', pin ? 'asks for the code' : '', 'no app or account needed'].filter(Boolean).join(' · ')}
+                {[name ? `Private link for ${name}` : 'Private link', life ? `works for ${lives.find(l => l[0] === life)?.[1]}` : 'works until you stop it', pinOn ? 'asks for the code' : '', 'no app or account needed'].filter(Boolean).join(' · ')}
               </div>
             </div>
           </div>
