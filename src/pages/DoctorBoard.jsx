@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback, useContext, useRef, lazy, Suspense } from 'react';
-import { t as tr } from '../i18n';
+import { t as tr, getLang } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import { AuthContext } from '../auth/AuthContext';
@@ -651,7 +651,7 @@ export default function DoctorBoard() {
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: vp.phone ? 22 : 26, fontWeight: 800, margin: 0, letterSpacing: '-0.3px' }}>{tr('rb.title')}</h1>
           <p style={{ fontSize: 14, color: '#4B5563', margin: '2px 0 0' }}>
-            {view === 'QUEUE' ? `${new Date(now).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} · ${stats.visitsToday === 1 ? tr('rb.visitsToday1') : tr('rb.visitsToday', { n: stats.visitsToday })}${stats.carried ? ` · ${tr('rb.carried', { n: stats.carried })}` : ''}` : tr('rb.olderSub')}
+            {view === 'QUEUE' ? `${new Date(now).toLocaleDateString({ hi: 'hi-IN', bn: 'bn-IN' }[getLang()] || 'en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} · ${stats.visitsToday === 1 ? tr('rb.visitsToday1') : tr('rb.visitsToday', { n: stats.visitsToday })}${stats.carried ? ` · ${tr('rb.carried', { n: stats.carried })}` : ''}` : tr('rb.olderSub')}
             {view === 'QUEUE' && oldestWaitingHours != null && stats.pendingReports > 0 && (
               <> · <strong style={{ color: oldestWaitingHours >= 24 ? '#B91C1C' : '#9A3412' }}>{tr('rb.oldest', { t: oldestWaitingHours < 1 ? tr('rb.underHour') : tr('rb.hours', { n: oldestWaitingHours }) })}</strong></>
             )}

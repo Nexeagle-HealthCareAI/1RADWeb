@@ -40,7 +40,7 @@ export const en = {
   'cp.deleteTitle': 'Delete this study?', 'cp.deleteWarn': 'This removes the study and all its pictures for good. It cannot be undone.',
   'cp.keepIt': 'Keep it', 'cp.deleteYes': 'Delete for good', 'cp.deleting': 'Deleting…',
 
-  'rb.title': 'Reports', 'rb.older': 'Older reports', 'rb.visitsToday1': '1 visit today', 'rb.visitsToday': '{n} visits today', 'rb.carried': '{n} from earlier days still to report', 'rb.olderSub': 'Reports from earlier days',
+  'rb.title': 'Reports', 'rb.older': 'Older reports', 'rb.visitsToday1': '1 visit today', 'rb.visitsToday': '{n} visits today', 'cp.mod.OT': 'Other', 'cp.mod.XR': 'X-ray', 'cp.mod.US': 'Ultrasound', 'cp.mod.MG': 'Mammo', 'rb.carried': '{n} from earlier days still to report', 'rb.olderSub': 'Reports from earlier days',
   'rb.oldest': 'oldest waiting {t}', 'rb.underHour': 'under an hour', 'rb.hours': '{n} h',
   'rb.search': 'Type a name, mobile or token', 'rb.allTypes': 'All', 'rb.urgentOnly': 'Urgent only', 'rb.allDoctors': 'All doctors',
   'rb.h.token': 'Token', 'rb.h.patient': 'Patient', 'rb.h.scan': 'Scan', 'rb.h.ref': 'Referred by', 'rb.h.waiting': 'Waiting', 'rb.h.stage': 'Stage', 'rb.h.action': 'Action',
@@ -88,7 +88,7 @@ export const hi = {
   'cp.deleteTitle': 'यह स्टडी हटाएँ?', 'cp.deleteWarn': 'इससे स्टडी और उसकी सभी तस्वीरें हमेशा के लिए हट जाएँगी। इसे वापस नहीं लाया जा सकता।',
   'cp.keepIt': 'रहने दें', 'cp.deleteYes': 'हमेशा के लिए हटाएँ', 'cp.deleting': 'हटाई जा रही है…',
 
-  'rb.title': 'रिपोर्ट', 'rb.older': 'पुरानी रिपोर्ट', 'rb.visitsToday1': 'आज 1 विज़िट', 'rb.visitsToday': 'आज {n} विज़िट', 'rb.carried': 'पिछले दिनों की {n} रिपोर्ट बाकी', 'rb.olderSub': 'पिछले दिनों की रिपोर्ट',
+  'rb.title': 'रिपोर्ट', 'rb.older': 'पुरानी रिपोर्ट', 'rb.visitsToday1': 'आज 1 विज़िट', 'rb.visitsToday': 'आज {n} विज़िट', 'cp.mod.OT': 'अन्य', 'cp.mod.XR': 'एक्स-रे', 'cp.mod.US': 'अल्ट्रासाउंड', 'cp.mod.MG': 'मैमो', 'rb.carried': 'पिछले दिनों की {n} रिपोर्ट बाकी', 'rb.olderSub': 'पिछले दिनों की रिपोर्ट',
   'rb.oldest': 'सबसे पुराना इंतज़ार: {t}', 'rb.underHour': 'एक घंटे से कम', 'rb.hours': '{n} घंटे',
   'rb.search': 'नाम, मोबाइल या टोकन लिखें', 'rb.allTypes': 'सभी', 'rb.urgentOnly': 'सिर्फ़ अर्जेंट', 'rb.allDoctors': 'सभी डॉक्टर',
   'rb.h.token': 'टोकन', 'rb.h.patient': 'मरीज़', 'rb.h.scan': 'जाँच', 'rb.h.ref': 'किसने भेजा', 'rb.h.waiting': 'इंतज़ार', 'rb.h.stage': 'स्थिति', 'rb.h.action': 'काम',
@@ -136,7 +136,7 @@ export const bn = {
   'cp.deleteTitle': 'এই স্টাডি মুছবেন?', 'cp.deleteWarn': 'এতে স্টাডি ও তার সব ছবি চিরতরে মুছে যাবে। এটি ফেরানো যাবে না।',
   'cp.keepIt': 'থাক', 'cp.deleteYes': 'চিরতরে মুছুন', 'cp.deleting': 'মোছা হচ্ছে…',
 
-  'rb.title': 'রিপোর্ট', 'rb.older': 'পুরোনো রিপোর্ট', 'rb.visitsToday1': 'আজ ১টি ভিজিট', 'rb.visitsToday': 'আজ {n}টি ভিজিট', 'rb.carried': 'আগের দিনের {n}টি রিপোর্ট বাকি', 'rb.olderSub': 'আগের দিনের রিপোর্ট',
+  'rb.title': 'রিপোর্ট', 'rb.older': 'পুরোনো রিপোর্ট', 'rb.visitsToday1': 'আজ ১টি ভিজিট', 'rb.visitsToday': 'আজ {n}টি ভিজিট', 'cp.mod.OT': 'অন্যান্য', 'cp.mod.XR': 'এক্স-রে', 'cp.mod.US': 'আল্ট্রাসাউন্ড', 'cp.mod.MG': 'ম্যামো', 'rb.carried': 'আগের দিনের {n}টি রিপোর্ট বাকি', 'rb.olderSub': 'আগের দিনের রিপোর্ট',
   'rb.oldest': 'সবচেয়ে পুরোনো অপেক্ষা: {t}', 'rb.underHour': 'এক ঘণ্টার কম', 'rb.hours': '{n} ঘণ্টা',
   'rb.search': 'নাম, মোবাইল বা টোকেন লিখুন', 'rb.allTypes': 'সব', 'rb.urgentOnly': 'শুধু জরুরি', 'rb.allDoctors': 'সব ডাক্তার',
   'rb.h.token': 'টোকেন', 'rb.h.patient': 'রোগী', 'rb.h.scan': 'পরীক্ষা', 'rb.h.ref': 'কে পাঠিয়েছেন', 'rb.h.waiting': 'অপেক্ষা', 'rb.h.stage': 'অবস্থা', 'rb.h.action': 'কাজ',

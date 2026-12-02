@@ -74,6 +74,9 @@ export default function OnboardingHints({ editor }) {
       // Don't fire any hint in the first 12 seconds - lets the radiologist
       // settle into the page before we ever ask for their attention.
       if (Date.now() - bootedAtMs < 12_000) return;
+      // The simple report page has its own guide line at the bottom, which a
+      // tip here would cover; keyboard tips are for the full editor only.
+      if (document.querySelector('[data-testid="report-workspace"]')) return;
 
       let charCount = 0;
       let hasHeading = false;

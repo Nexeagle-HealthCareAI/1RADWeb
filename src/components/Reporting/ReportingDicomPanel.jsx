@@ -101,7 +101,7 @@ export default function ReportingDicomPanel({
               height: '34px',
             }}>
               <div style={{ color: '#94a3b8', fontSize: '10px', fontWeight: 900, letterSpacing: '1.5px' }}>
-                {visibleUploadedFiles.length} SERIES
+                {visibleUploadedFiles.length === 0 ? 'No pictures yet' : `${visibleUploadedFiles.length} picture ${visibleUploadedFiles.length === 1 ? 'set' : 'sets'}`}
               </div>
               <div style={{ flex: 1 }} />
               {/* Mobile = info-only. The radiologist on a phone is
@@ -232,17 +232,20 @@ export default function ReportingDicomPanel({
               {uploadedFiles.length === 0 ? (
                 /* No assets at all for this study */
                 <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '11px', fontWeight: 800, letterSpacing: '1.5px', flexDirection: 'column', gap: '16px', padding: '20px', textAlign: 'center' }}>
-                  <div style={{ fontSize: '36px', opacity: 0.3 }}>📡</div>
-                  <div>NO DICOM ASSETS FOR THIS STUDY</div>
-                  <input type="file" multiple accept=".dcm,.dicom,.zip" onChange={handleFileChange} style={{ fontSize: '11px', color: '#3b82f6' }} />
+                  <div style={{ fontSize: '15px', fontWeight: 700, letterSpacing: 0, color: '#E5E7EB' }}>No pictures for this visit yet</div>
+                  <div style={{ fontSize: '13px', fontWeight: 400, letterSpacing: 0, lineHeight: 1.45, maxWidth: 260 }}>Add them here, or upload them in Cloud PACS and choose this visit.</div>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 46, padding: '0 18px', borderRadius: 12, background: '#F9FAFB', color: '#111827', fontSize: '14px', fontWeight: 700, letterSpacing: 0, cursor: 'pointer' }}>
+                    Add pictures
+                    <input type="file" multiple accept=".dcm,.dicom,.zip" onChange={handleFileChange} style={{ display: 'none' }} />
+                  </label>
                 </div>
               ) : needsLoad && !loading ? (
                 /* Asset metadata exists but rawFiles not yet downloaded */
                 <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#cbd5e1', fontSize: '12px', fontWeight: 800, flexDirection: 'column', gap: '14px', padding: '20px', textAlign: 'center' }}>
                   <div style={{ fontSize: '36px', opacity: 0.4 }}>☁️</div>
-                  <div style={{ letterSpacing: '1px' }}>STUDY READY TO LOAD</div>
+                  <div style={{ fontSize: '15px', letterSpacing: 0 }}>The pictures are ready</div>
                   <div style={{ fontSize: '10px', color: '#94a3b8', maxWidth: '260px', lineHeight: '1.4' }}>
-                    Tap to download imaging data from cloud storage and start viewing.
+                    Press the button to bring them to this screen.
                   </div>
                   <button
                     onClick={() => hydrateZipAsset(activeAssetIndex)}
@@ -259,7 +262,7 @@ export default function ReportingDicomPanel({
                       cursor: 'pointer',
                     }}
                   >
-                    ▼ LOAD STUDY
+                    Show the pictures
                   </button>
                 </div>
               ) : !hasRawFiles ? (

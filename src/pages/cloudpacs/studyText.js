@@ -1,4 +1,5 @@
 /** Words, names and dates for Cloud PACS studies, shared by the board and the link screen. */
+import { t } from '../../i18n';
 
 export const MOD = {
   CT: { name: 'CT', ink: '#1E3A8A', bg: '#DBEAFE' },
@@ -9,6 +10,8 @@ export const MOD = {
   PT: { name: 'PET', ink: '#92400E', bg: '#FEF3C7' },
   OT: { name: 'Other', ink: '#374151', bg: '#F3F4F6' },
 };
+/** The scan type's name in the reader's language (CT, MRI and PET stay as they are). */
+export const modLabel = (k) => { const key = `cp.mod.${k}`; const w = t(key); return w && w !== key ? w : (MOD[k]?.name || k); };
 export const MOD_ALIAS = { CR: 'XR', DX: 'XR', 'X-RAY': 'XR', XRAY: 'XR', DR: 'XR', RF: 'XR', USG: 'US', ULTRASOUND: 'US', MRI: 'MR', NM: 'PT', PET: 'PT', MAMMOGRAPHY: 'MG' };
 /** A study can carry several types ("CT\\SR"); the first real one names it. */
 export function modKey(raw) {

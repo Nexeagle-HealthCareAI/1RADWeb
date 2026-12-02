@@ -3181,6 +3181,7 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
         signerName={signerName}
         defaultName={trackAuthorRef.current}
         defaultCredentials={signerCredentials}
+        emptyBoxes={finalizeOpen ? ((editor?.getText() || '').match(/_{3,}/g) || []).length : 0}
         onFinalize={handleFinalize}
         onClose={() => setFinalizeOpen(false)}
       />

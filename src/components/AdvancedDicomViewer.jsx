@@ -179,9 +179,10 @@ async function readDicomBytes(file) {
     return file.arrayBuffer();
   }
   if (file && typeof file.dicomUrl === 'string') {
-    const res = await fetch(file.dicomUrl);
-    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${file.dicomUrl}`);
-    return res.arrayBuffer();
+    // Same patient retries as every other picture: this is the first read of a
+    // study, and one refused connection here used to fail the whole viewer.
+    const blob = await fetchSliceWithRetry(file.dicomUrl, 'high');
+    return blob.arrayBuffer();
   }
   throw new Error('Unsupported file shape — no arrayBuffer() and no dicomUrl.');
 }
@@ -244,13 +245,17 @@ async function assertDicomBlob(blob, httpsUrl) {
   throw new Error(`NOT_DICOM: the fetched bytes are not a DICOM P10 file (no DICM marker). URL: ${httpsUrl.slice(0, 100)}`);
 }
 
-// Fetch slice bytes with a hard timeout + one retry. A stalled connection
+// Fetch slice bytes with a hard timeout and three retries (0.5 s, 1.5 s, 3 s
+// apart): busy storage refuses some connections when a whole study is asked
+// for at once, and a refused picture nearly always arrives on the next try.
+// Earlier note: fetch slice bytes with a hard timeout + one retry. A stalled connection
 // previously waited forever (no AbortController) and a single transient
 // CDN/origin hiccup surfaced as a decode error.
 const SLICE_FETCH_TIMEOUT_MS = 30000;
+const SLICE_FETCH_WAITS_MS = [500, 1500, 3000];
 async function fetchSliceWithRetry(httpsUrl, priorityHint = 'auto') {
   let lastErr;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < SLICE_FETCH_WAITS_MS.length + 1; attempt++) {
     try {
       const fetchOpts = { signal: AbortSignal.timeout(SLICE_FETCH_TIMEOUT_MS) };
       if (priorityHint && priorityHint !== 'auto') {
@@ -268,7 +273,7 @@ async function fetchSliceWithRetry(httpsUrl, priorityHint = 'auto') {
       lastErr = e;
       // Don't retry a delivery misconfig — it won't fix itself in 500ms.
       if (String(e?.message).startsWith('DELIVERY_MISCONFIG') || String(e?.message).startsWith('NOT_DICOM')) throw e;
-      if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
+      if (attempt < SLICE_FETCH_WAITS_MS.length) await new Promise((r) => setTimeout(r, SLICE_FETCH_WAITS_MS[attempt]));
     }
   }
   throw new Error(`Slice fetch failed (${lastErr?.message || 'unknown'}) for ${httpsUrl.slice(0, 80)}`);
@@ -2188,16 +2193,20 @@ const AdvancedDicomViewer = ({
             const rawProbeUrl = String(firstLoadId).replace('wadouri:', '');
             if (/^https?:\/\//i.test(rawProbeUrl)) {
               let bytesReachable = false;
-              try {
-                const probe = await fetch(rawProbeUrl, { signal: AbortSignal.timeout(20000) });
-                if (probe.ok) {
-                  const blob = await probe.blob();
-                  // Persist so the retry decode is a pure cache hit — no
-                  // second download.
-                  try { await DicomCache.putSlices([{ key: rawProbeUrl, blob, size: blob.size }]); } catch { /* cache best-effort */ }
-                  bytesReachable = true;
-                }
-              } catch { /* network genuinely slow or down */ }
+              // Three tries: a connection the storage refused once usually opens on the next.
+              for (let probeTry = 0; probeTry < 3 && !bytesReachable; probeTry++) {
+                if (probeTry) await new Promise((r) => setTimeout(r, 1500 * probeTry));
+                try {
+                  const probe = await fetch(rawProbeUrl, { signal: AbortSignal.timeout(20000) });
+                  if (probe.ok) {
+                    const blob = await probe.blob();
+                    // Persist so the retry decode is a pure cache hit — no
+                    // second download.
+                    try { await DicomCache.putSlices([{ key: rawProbeUrl, blob, size: blob.size }]); } catch { /* cache best-effort */ }
+                    bytesReachable = true;
+                  }
+                } catch { /* network genuinely slow or down */ }
+              }
               if (!bytesReachable) {
                 throw new Error('NETWORK_TIMEOUT: The image bytes could not be downloaded — the connection is too slow or the storage link is unreachable. The decoder is fine; retry when connectivity improves.');
               }
@@ -3454,9 +3463,11 @@ const AdvancedDicomViewer = ({
   if (error) {
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0a0a0f', color: '#ef4444', padding: '20px', textAlign: 'center' }}>
-         <div style={{ fontSize: '40px', marginBottom: '15px' }}>⚠️</div>
-         <div style={{ fontSize: '12px', fontWeight: 950, textTransform: 'uppercase', letterSpacing: '2px' }}>Engine Error</div>
-         <div style={{ fontSize: '10px', opacity: 0.7, marginTop: '10px', maxWidth: '300px' }}>{error}</div>
+         {/* In plain words first; the technical line stays below for support. */}
+         <div style={{ fontSize: '17px', fontWeight: 700, color: '#F9FAFB' }}>{/NETWORK|fetch|download/i.test(String(error)) ? 'The pictures did not arrive' : 'The pictures could not be shown'}</div>
+         <div style={{ fontSize: '14px', color: '#D1D5DB', marginTop: '8px', maxWidth: '340px', lineHeight: 1.45 }}>{/NETWORK|fetch|download/i.test(String(error)) ? 'The connection dropped while they were coming in. Nothing is lost.' : 'Something went wrong while opening them. Nothing is lost.'}</div>
+         <button type="button" onClick={() => window.location.reload()} style={{ marginTop: '16px', minHeight: 46, padding: '0 20px', borderRadius: 12, border: 0, background: '#F9FAFB', color: '#111827', fontSize: '15px', fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>Try again</button>
+         <div style={{ fontSize: '11px', color: '#9CA3AF', marginTop: '14px', maxWidth: '340px', overflowWrap: 'anywhere' }}>{String(error).replace(/\s*(for\s+)?https?:\/\/\S+/g, '').slice(0, 120)}</div>
       </div>
     );
   }

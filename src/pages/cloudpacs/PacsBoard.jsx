@@ -15,7 +15,7 @@ import { t, useLang } from '../../i18n';
  * Presentational: StudiesPage owns loading, uploads and the dialogs.
  */
 
-import { MOD, modKey, isReady, isFailed, noPatient, stageOf, whenOf, titleCase, asUtc, fmtArrived, fmtWhen, fmtBytes } from './studyText';
+import { MOD, modKey, isReady, isFailed, noPatient, stageOf, whenOf, titleCase, asUtc, fmtArrived, fmtWhen, fmtBytes, modLabel } from './studyText';
 
 const chip = (ink, bg) => ({ display: 'inline-block', fontSize: 12, fontWeight: 700, borderRadius: 999, padding: '3px 9px', color: ink, background: bg, whiteSpace: 'nowrap' });
 const GREEN = ['#166534', '#DCFCE7'], BLUE = ['#3730A3', '#EEF2FF'], ORANGE = ['#9A3412', '#FFEDD5'], AMBER = ['#92400E', '#FEF3C7'], RED = ['#B91C1C', '#FEE2E2'];
@@ -213,7 +213,7 @@ export default function PacsBoard({
           <div style={{ flex: '1 1 240px', minWidth: 0 }}>
             <div style={{ fontSize: 13, color: '#C7D2FE' }}>{t('cp.next')}</div>
             <div style={{ fontSize: 18, fontWeight: 800 }}>
-              {titleCase(next.patientName) || t('cp.unknownPatient')} · {MOD[modKey(next.modality)].name}{next.studyDescription ? ` ${titleCase(next.studyDescription)}` : ''}
+              {titleCase(next.patientName) || t('cp.unknownPatient')} · {modLabel(modKey(next.modality))}{next.studyDescription ? ` ${titleCase(next.studyDescription)}` : ''}
               <span style={{ fontSize: 14, fontWeight: 600, color: '#FDBA74' }}> · {t('cp.arrived')} {fmtArrived(next.createdAt)}</span>
             </div>
           </div>
@@ -276,7 +276,7 @@ export default function PacsBoard({
             <button key={m.k} type="button" aria-pressed={on} onClick={() => { setMod(m.k); setPage(1); }}
               style={{ minHeight: 40, padding: '0 14px', borderRadius: 999, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', fontFamily: 'inherit', background: on ? '#1E1B4B' : 'white', color: on ? 'white' : '#374151', border: `1px solid ${on ? '#1E1B4B' : C.lineStrong}` }}>
               <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, marginRight: 6, background: m.k === 'ALL' ? (on ? 'white' : C.ink) : MOD[m.k].ink }} />
-              {m.k === 'ALL' ? t('cp.allTypes') : MOD[m.k].name}&nbsp;<span style={{ opacity: 0.7, fontWeight: 500 }}>{m.n}</span>
+              {m.k === 'ALL' ? t('cp.allTypes') : modLabel(m.k)}&nbsp;<span style={{ opacity: 0.7, fontWeight: 500 }}>{m.n}</span>
             </button>
           );
         })}
@@ -311,7 +311,7 @@ export default function PacsBoard({
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontSize: 13, fontWeight: 800, borderRadius: 8, padding: '4px 10px', color: MOD[mk].ink, background: MOD[mk].bg }}>{MOD[mk].name}</span>
+                    <span style={{ fontSize: 13, fontWeight: 800, borderRadius: 8, padding: '4px 10px', color: MOD[mk].ink, background: MOD[mk].bg }}>{modLabel(mk)}</span>
                     <span style={chip(st.tone[0], st.tone[1])}>{st.text}</span>
                     {busy && <span style={{ fontSize: 13, color: C.muted }}>{t('cp.gettingReady')}{prog != null ? ` · ${prog}%` : '…'}</span>}
                   </div>
@@ -380,7 +380,7 @@ export default function PacsBoard({
                       <div style={{ fontWeight: 700, fontSize: 15 }}>{titleCase(s.patientName) || t('cp.unknownPatient')}</div>
                       <div style={{ fontSize: 13, color: C.muted }}>{noPatient(s) ? t('cp.nameFromPictures') : s.dicomPatientId ? t('cp.id', { id: s.dicomPatientId }) : t('cp.noId')}</div>
                     </td>
-                    <td style={{ padding: 8 }}><span style={{ display: 'inline-block', fontSize: 13, fontWeight: 800, borderRadius: 8, padding: '4px 10px', color: MOD[mk].ink, background: MOD[mk].bg, whiteSpace: 'nowrap' }}>{MOD[mk].name}</span></td>
+                    <td style={{ padding: 8 }}><span style={{ display: 'inline-block', fontSize: 13, fontWeight: 800, borderRadius: 8, padding: '4px 10px', color: MOD[mk].ink, background: MOD[mk].bg, whiteSpace: 'nowrap' }}>{modLabel(mk)}</span></td>
                     <td style={{ padding: 8 }}>{titleCase(s.studyDescription) || <span style={{ color: C.faint }}>—</span>}</td>
                     <td style={{ padding: 8, color: '#374151', whiteSpace: 'nowrap' }}>{fmtWhen(s)}</td>
                     <td style={{ padding: 8, textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmtBytes(s.sizeBytes)}</td>

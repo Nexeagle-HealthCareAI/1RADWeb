@@ -65,7 +65,7 @@ export default function SimplePadTab({
   isOnline,
   isFinalized, reportStatus,
   handlePreviewPrint,
-  isTablet,
+  isTablet: touchTablet,
   canSign = true,
   keyImageCount = 0,
   visionEnabled = false,
@@ -95,6 +95,15 @@ export default function SimplePadTab({
     document.body.classList.add('rp-focus');
     return () => document.body.classList.remove('rp-focus');
   }, []);
+  // A narrow window on a laptop gets the same one-column-at-a-time layout as a
+  // tablet: three columns do not fit under about 1180 px.
+  const [narrow, setNarrow] = React.useState(() => window.innerWidth < 1180);
+  React.useEffect(() => {
+    const onSize = () => setNarrow(window.innerWidth < 1180);
+    window.addEventListener('resize', onSize);
+    return () => window.removeEventListener('resize', onSize);
+  }, []);
+  const isTablet = touchTablet || narrow;
   // Images start hidden on tablets (one screen), visible on desktop.
   const [showImgs, setShowImgs] = React.useState(!isTablet);
   const readySets = React.useMemo(() => readySetsFor(modality, studyName), [modality, studyName]);
@@ -430,7 +439,7 @@ export default function SimplePadTab({
                         style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 6px', borderRadius: 12, border: `1px solid ${v === 'f' ? '#FDBA74' : '#F3F4F6'}`, background: v === 'f' ? '#FFF7ED' : 'white', flex: 'none' }}>
                         <span aria-hidden="true" style={{ flex: 'none', width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, background: v === 'n' ? '#DCFCE7' : v === 'f' ? '#C2410C' : '#F3F4F6', color: v === 'n' ? C.ok : v === 'f' ? 'white' : '#9CA3AF' }}>{v === 'n' ? '✓' : v === 'f' ? '!' : ''}</span>
                         <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => goToPart(getEditor && getEditor(), parts, i)} title={part.name}
-                          style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 'none', background: 'transparent', padding: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.2, color: C.ink, cursor: 'pointer', fontFamily: 'inherit', overflowWrap: 'anywhere' }}>{part.name}</button>
+                          style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 'none', background: 'transparent', padding: 0, fontSize: 14, fontWeight: 600, lineHeight: 1.2, color: C.ink, cursor: 'pointer', fontFamily: 'inherit', overflowWrap: 'break-word' }}>{part.name}</button>
                         <button type="button" aria-pressed={v === 'n'} disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => pressNormal(i)}
                           style={{ ...pill, ...(v === 'n' ? { background: C.ok, color: 'white', border: `1px solid ${C.ok}` } : { background: 'white', color: C.ok, border: '1px solid #86EFAC' }) }}>{t('rp.normal')}</button>
                         <button type="button" aria-pressed={v === 'f'} disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => pressFinding(i)}
