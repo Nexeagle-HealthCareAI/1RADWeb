@@ -254,7 +254,9 @@ export default function DoctorBoard() {
       // The count tiles double as filters (Nov 2026): WAITING = scanned or being
       // written; REPORTED = signed (incl. completed); EXPECTED = not scanned yet.
       const fs = filters.clinicalStatus;
-      const matchesStatus = fs === 'ALL'
+      // Looking for someone by name, mobile or token looks in every stage: the
+      // person searching does not know which tab the case is under.
+      const matchesStatus = fs === 'ALL' || !!needle
         || (fs === 'WAITING' ? status === 'scanned'
           : fs === 'REPORTED' ? ['reported', 'completed'].includes(status) && (view === 'HISTORY' || c.isToday || c.doneToday)
           : fs === 'DELIVERED' ? status === 'delivered' && (view === 'HISTORY' || c.isToday || c.doneToday)
@@ -823,7 +825,7 @@ export default function DoctorBoard() {
             </div>
           )}
           {!vp.phone && view === 'QUEUE' && filteredCases.length > 0 && (
-            <div style={{ padding: '12px 16px', fontSize: 13, color: '#6B7280', borderTop: '1px solid #F3F4F6' }}>{tr('rb.foot')}</div>
+            <div style={{ padding: '12px 16px', fontSize: 13, color: '#6B7280', borderTop: '1px solid #F3F4F6' }}>{(search.trim() ? tr('rb.searchAll') : tr('rb.foot'))}</div>
           )}
         </div>
 
