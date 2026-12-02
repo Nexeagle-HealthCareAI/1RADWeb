@@ -9,7 +9,7 @@ const ReportPreviewModal = lazy(() => import('../components/ReportPreviewModal')
 import useOffline from '../hooks/useOffline';
 import useTickClock from '../utils/useTickClock';
 import { isPatientArrived } from '../utils/arrival';
-import { formatElapsed, premisesSeverity, premisesPillStyle } from '../utils/timeTracking';
+import { formatElapsed, elapsedMinutes, premisesSeverity, premisesPillStyle } from '../utils/timeTracking';
 import { useOverdue } from '../components/OverdueAppointments/OverdueContext';
 import { formatPatientAge } from '../utils/patientAge';
 import { getServiceLines, getUniqueModalities, matchesAnyModality, getReportProgressLabel } from '../utils/appointmentServices';
@@ -19,6 +19,8 @@ import { notifyToast } from '../utils/toast';
 import '../styles/global.css';
 import '../styles/DoctorBoard.css';
 import { useViewport } from '../components/saral/hooks';
+import usePackage from '../hooks/usePackage';
+import CasePanel from './reports/CasePanel';
 
 // Today as YYYY-MM-DD for a given clock reading.
 const dayOf = (ms) => new Date(ms).toLocaleDateString('en-CA');
@@ -55,6 +57,10 @@ export default function DoctorBoard() {
   useTickClock();
   const { isOverdue } = useOverdue();
   const vp = useViewport();
+  const { hasPics } = usePackage();
+  // Desktop: the visit shown in the side panel, and the Cloud PACS studies linked to visits.
+  const [selectedId, setSelectedId] = useState(null);
+  const [linkedStudies, setLinkedStudies] = useState([]);
   // Preview-modal spinner only — the worklist's own loading state comes from
   // the live hook below.
   const [loading, setLoading] = useState(false);
@@ -67,7 +73,7 @@ export default function DoctorBoard() {
   const [previewReport, setPreviewReport] = useState({ mode: 'Narrative Editor', text: '', impression: '', isFinalized: false });
 
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({ modality: 'ALL', priority: 'ALL', clinicalStatus: 'ALL' });
+  const [filters, setFilters] = useState({ modality: 'ALL', priority: 'ALL', clinicalStatus: 'WAITING' });
   // Always start with 'ALL' — auto-select the logged-in doctor ONLY after the doctors
   // list has loaded, to avoid UUID race condition (empty list = zero matches).
   const [selectedDoctor, setSelectedDoctor] = useState('ALL');
@@ -207,22 +213,39 @@ export default function DoctorBoard() {
     }
   };
 
+  // Studies in Cloud PACS that are linked to a visit, so the list and the side
+  // panel can show which visits already have their pictures.
+  useEffect(() => {
+    if (!hasPics || vp.phone) return undefined;
+    let live = true;
+    const load = () => apiClient.get('/Study/studies', { params: { page: 1, pageSize: 200, sortBy: 'created', sortDir: 'desc' } })
+      .then((res) => { if (live) setLinkedStudies((res?.data?.data?.items || []).filter(x => x.appointmentId)); })
+      .catch(() => { /* the list still works without the pictures marker */ });
+    load();
+    const t = setInterval(load, 60000);
+    return () => { live = false; clearInterval(t); };
+  }, [hasPics, vp.phone]);
+  const studiesOf = (c) => linkedStudies.filter(x => x.appointmentId === c.appointmentId);
+
   // --- DERIVED DATA ---
-  const filteredCases = useMemo(() => {
+  // Everything but the scan-type filter, so the scan-type buttons can show their counts.
+  const stageCases = useMemo(() => {
     return cases.filter(c => {
-      const matchesSearch = (c.patientName?.toLowerCase() || '').includes(search.toLowerCase()) || (c.id?.toLowerCase() || '').includes(search.toLowerCase());
+      const needle = search.trim().toLowerCase();
+      const matchesSearch = !needle || (c.patientName?.toLowerCase() || '').includes(needle) || (c.id?.toLowerCase() || '').includes(needle)
+        || String(c.mobile || '').includes(needle) || String(c.tokenNo ?? '') === needle;
       // Multi-service rollout: a visit matches the picked modality when
       // ANY of its service lines does. v1 rows (no services array)
       // fall back to comparing the scalar modality field.
-      const matchesModality = matchesAnyModality(c, filters.modality);
-      const matchesPriority = filters.priority === 'ALL' || c.priority === filters.priority;
+      const matchesModality = true;
+      const matchesPriority = filters.priority === 'ALL' || (filters.priority === 'NOT_ROUTINE' ? (c.priority && c.priority !== 'ROUTINE') : c.priority === filters.priority);
       
       const status = c.status?.toLowerCase();
       // The count tiles double as filters (Nov 2026): WAITING = scanned or being
       // written; REPORTED = signed (incl. completed); EXPECTED = not scanned yet.
       const fs = filters.clinicalStatus;
       const matchesStatus = fs === 'ALL'
-        || (fs === 'WAITING' ? c.isWaiting
+        || (fs === 'WAITING' ? status === 'scanned'
           : fs === 'REPORTED' ? ['reported', 'completed'].includes(status) && (view === 'HISTORY' || c.isToday)
           : fs === 'DELIVERED' ? status === 'delivered' && (view === 'HISTORY' || c.isToday)
           : fs === 'EXPECTED' ? c.isToday && ['scheduled', 'confirmed', 'in_progress', 'booked'].includes(status)
@@ -249,6 +272,13 @@ export default function DoctorBoard() {
       }
     });
   }, [cases, search, filters, view, archiveFilterMode, archiveDateRange, selectedDoctor, doctors]);
+  const filteredCases = useMemo(() => stageCases.filter(c => matchesAnyModality(c, filters.modality)), [stageCases, filters.modality]);
+  const modChips = useMemo(() => {
+    const n = {};
+    for (const c of stageCases) for (const m of getUniqueModalities(c)) if (m) { const k = String(m).toUpperCase(); n[k] = (n[k] || 0) + 1; }
+    if (filters.modality !== 'ALL' && !n[String(filters.modality).toUpperCase()]) n[String(filters.modality).toUpperCase()] = 0;
+    return Object.keys(n).sort().map(k => ({ k, n: n[k] }));
+  }, [stageCases, filters.modality]);
 
   const sortedCases = useMemo(() => {
     const sortableItems = [...filteredCases];
@@ -319,15 +349,18 @@ export default function DoctorBoard() {
 
   // Oldest scan still waiting for its report (hours), any day.
   const oldestWaitingHours = (() => {
-    const times = cases.filter(c => c.isWaiting)
-      .map(c => new Date(c.scannedAt || c.scanStartedAt || c.arrivedAt || c.dateTime || 0).getTime())
-      .filter(t => t > 0);
-    if (!times.length) return null;
-    return Math.max(0, Math.floor((now - Math.min(...times)) / 3600000));
+    // Server times are UTC; elapsedMinutes reads them that way (a plain Date read them 5½ hours out).
+    const mins = cases.filter(c => c.isWaiting)
+      .map(c => elapsedMinutes(c.scannedAt || c.scanStartedAt || c.arrivedAt))
+      .filter(m => m != null && m >= 0);
+    void now;
+    if (!mins.length) return null;
+    return Math.floor(Math.max(...mins) / 60);
   })();
 
   const stats = {
-    pendingReports: cases.filter(c => c.isWaiting).length,
+    pendingReports: cases.filter(c => c.status?.toLowerCase() === 'scanned').length,
+    visitsToday: cases.filter(c => c.isToday).length,
     drafts: cases.filter(c => c.status?.toLowerCase() === 'reporting').length,
     finalizedToday: cases.filter(c => ['reported', 'completed'].includes(c.status?.toLowerCase()) && c.isToday).length,
     delivered: cases.filter(c => c.isToday && c.status?.toLowerCase() === 'delivered').length,
@@ -460,11 +493,14 @@ export default function DoctorBoard() {
 
   const selectStyle = { height: 44, padding: '0 12px', borderRadius: 10, border: '1.5px solid #D1D5DB', fontSize: 14, fontWeight: 600, background: 'white', color: '#111827', minWidth: 0, fontFamily: 'inherit' };
   const activeFilters = [selectedDoctor, filters.modality, filters.priority].filter(v => v !== 'ALL').length;
-  const GRID = 'minmax(0,52px) minmax(0,1.5fr) minmax(0,2fr) minmax(0,92px) minmax(0,1fr) minmax(0,128px) minmax(0,200px)';
+  const GRID = 'minmax(0,48px) minmax(0,1.3fr) minmax(0,1.9fr) minmax(0,1fr) minmax(0,104px) minmax(0,132px)';
+  // The visit shown beside the table: the one clicked, else the first in the list.
+  const selectedCase = vp.phone ? null : (paginatedCases.find(c => c.appointmentId === selectedId) || paginatedCases[0] || null);
 
   const renderRow = (c) => {
     const st = STATUS_WORD(c);
     const act = actionFor(c);
+    const s0 = String(c.status || '').toLowerCase();
     const lines = getServiceLines(c);
     const progress = getReportProgressLabel(c);
     const overdue = isOverdue(c.appointmentId);
@@ -481,7 +517,7 @@ export default function DoctorBoard() {
           const word = LINE_WORD(line.status);
           return (
             <div key={line.id || `${line.modality}-${idx}`} style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, opacity: cancelled ? 0.5 : 1 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: MOD_TINT(line.modality), letterSpacing: 0.3, flexShrink: 0 }}>{line.modality || 'OT'}</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: MOD_TINT(line.modality), border: `1px solid ${MOD_TINT(line.modality)}40`, borderRadius: 6, padding: '1px 6px', flexShrink: 0 }}>{line.modality || 'OT'}</span>
               <span title={line.serviceName} style={{ fontSize: 14, fontWeight: 600, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: cancelled ? 'line-through' : 'none' }}>{line.serviceName || '—'}</span>
               {lines.length > 1 && word && <span style={{ fontSize: 12, color: '#6B7280', flexShrink: 0 }}>· {word}</span>}
             </div>
@@ -540,31 +576,50 @@ export default function DoctorBoard() {
       );
     }
 
+    // Desktop row, to the Reports design: token, patient, scan, referred by, waiting, one action.
+    const waiting = s0 === 'scanned' || s0 === 'reporting';
+    const waitFrom = c.scannedAt || c.scanStartedAt || c.arrivedAt;
+    const waitMin = waiting && waitFrom ? elapsedMinutes(waitFrom) : null;
+    const waitColor = waitMin == null ? '#374151' : waitMin >= 90 ? '#B91C1C' : waitMin >= 45 ? '#9A3412' : '#374151';
+    const pics = hasPics ? studiesOf(c).length : 0;
+    const selected = selectedCase && (selectedCase.appointmentId === c.appointmentId);
     return (
-      <div key={c.appointmentId} role="row" style={{ display: 'grid', gridTemplateColumns: GRID, gap: 14, alignItems: 'center', padding: '10px 16px 10px 12px', borderTop: '1px solid #F1F5F9', borderLeft: `4px solid ${stripe}`, background: 'white' }}>
-        <div role="cell" style={{ width: 40, height: 40, borderRadius: 10, background: '#EEF2FF', color: '#3730A3', fontWeight: 800, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Token">{c.tokenNo || '–'}</div>
+      <div key={c.appointmentId} role="row" data-testid="report-row" aria-selected={selected} onClick={() => setSelectedId(c.appointmentId)}
+        style={{ display: 'grid', gridTemplateColumns: GRID, gap: 12, alignItems: 'center', padding: '10px 16px', borderTop: '1px solid #F3F4F6', cursor: 'pointer',
+          background: selected ? '#EEF2FF' : 'white', boxShadow: selected ? 'inset 3px 0 0 #3730A3' : stripe !== 'transparent' ? `inset 3px 0 0 ${stripe}` : 'none' }}>
+        <div role="cell"><span style={{ display: 'inline-flex', width: 36, height: 36, borderRadius: 9, background: selected ? 'white' : '#EEF2FF', color: '#3730A3', fontWeight: 700, alignItems: 'center', justifyContent: 'center' }} title="Token">{c.tokenNo || '–'}</span></div>
         <div role="cell" style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titleCase(c.patientName)}</div>
-          <div style={{ fontSize: 13, color: '#6B7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {[c.id, c.patientGender, formatPatientAge(c.patientAge, '')].filter(Boolean).join(' · ')}
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titleCase(c.patientName)}</div>
+          <div style={{ fontSize: 13, color: '#4B5563', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {[formatPatientAge(c.patientAge, ''), c.patientGender ? String(c.patientGender).charAt(0).toUpperCase() : ''].filter(Boolean).join(' ') || c.id}
           </div>
-          {(sinceOld || (c.priority && c.priority !== 'ROUTINE') || overdue) && (
-            <div style={{ display: 'flex', gap: 8, fontSize: 12, fontWeight: 800, marginTop: 2 }}>
-              {c.priority && c.priority !== 'ROUTINE' && <span style={{ color: c.priority === 'STAT' ? '#B91C1C' : '#B45309' }}>{c.priority === 'STAT' ? 'STAT' : 'Urgent'}</span>}
-              {overdue && <span style={{ color: '#B91C1C' }}>Overdue</span>}
-              {sinceOld && <span style={{ color: '#B45309' }}>Waiting since {dateOf(c.dateTime)}</span>}
-            </div>
-          )}
         </div>
-        <div role="cell" style={{ minWidth: 0 }}>{tests}</div>
         <div role="cell" style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', whiteSpace: 'nowrap' }}>{timeOf(c.dateTime)}</div>
-          {!c.isToday && <div style={{ fontSize: 12, color: '#6B7280' }}>{dateOf(c.dateTime)}</div>}
-          {here && <div title={c.deliveredAt ? 'Total time at the centre' : 'Time at the centre so far'} style={{ fontSize: 12, fontWeight: 700, color: sev.color }}>⏱ {here}</div>}
+          {tests}
+          {pics > 0 && <div data-testid="row-pictures" style={{ fontSize: 12, fontWeight: 600, color: '#166534', marginTop: 2 }}>Pictures linked{pics > 1 ? ` · ${pics} studies` : ''}</div>}
         </div>
-        <div role="cell" style={{ fontSize: 14, color: doctorName ? '#374151' : '#9CA3AF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{doctorName || 'No doctor yet'}</div>
-        <div role="cell"><span style={{ fontSize: 12, fontWeight: 800, color: st.fg, background: st.bg, padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap', display: 'inline-block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{st.text}</span></div>
-        <div role="cell">{buttons}</div>
+        <div role="cell" style={{ fontSize: 14, color: '#374151', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }} title={doctorName ? `Doctor: ${doctorName}` : undefined}>{c.referredBy || 'Self'}</div>
+        <div role="cell" style={{ minWidth: 0 }}>
+          {waiting
+            ? <div style={{ fontWeight: 600, fontSize: 14, color: waitColor }}>{waitFrom ? formatElapsed(waitFrom) : '—'}</div>
+            : <span style={{ fontSize: 12, fontWeight: 600, color: st.fg, background: st.bg, padding: '4px 9px', borderRadius: 999, whiteSpace: 'nowrap', display: 'inline-block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{st.text}</span>}
+          {s0 === 'reporting' && <div style={{ fontSize: 12, color: '#92400E', fontWeight: 600 }}>{tr('stage.drafting')}</div>}
+          {c.priority && c.priority !== 'ROUTINE' && <div style={{ fontSize: 12, color: c.priority === 'STAT' ? '#B91C1C' : '#9A3412', fontWeight: 600 }}>{c.priority === 'STAT' ? 'STAT' : 'Urgent'}</div>}
+          {overdue && <div style={{ fontSize: 12, color: '#B91C1C', fontWeight: 600 }}>Overdue</div>}
+          {sinceOld && <div style={{ fontSize: 12, color: '#9A3412', fontWeight: 600 }}>Since {dateOf(c.dateTime)}</div>}
+          {view === 'HISTORY' && <div style={{ fontSize: 12, color: '#6B7280' }}>{dateOf(c.dateTime)}</div>}
+        </div>
+        <div role="cell" style={{ textAlign: 'right' }}>
+          <button type="button" disabled={!act.enabled} onClick={(e) => { e.stopPropagation(); handleOpenWorkspace(c); }}
+            title={!act.enabled ? 'Mark the patient as arrived at the front desk first' : undefined}
+            style={{ minHeight: 40, padding: '0 14px', borderRadius: 9, fontSize: 14, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap',
+              cursor: act.enabled ? 'pointer' : 'not-allowed',
+              background: !act.enabled ? '#E5E7EB' : selected && act.primary ? '#3730A3' : 'white',
+              color: !act.enabled ? '#6B7280' : selected && act.primary ? 'white' : '#3730A3',
+              border: `1px solid ${!act.enabled ? '#E5E7EB' : selected && act.primary ? '#3730A3' : '#C7D2FE'}` }}>
+            {act.label}
+          </button>
+        </div>
       </div>
     );
   };
@@ -583,7 +638,7 @@ export default function DoctorBoard() {
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: vp.phone ? 22 : 26, fontWeight: 800, margin: 0, letterSpacing: '-0.3px' }}>{tr('page.reports')}</h1>
           <p style={{ fontSize: 14, color: '#4B5563', margin: '2px 0 0' }}>
-            {view === 'QUEUE' ? tr('page.reportsSub') : 'Reports from earlier days'}
+            {view === 'QUEUE' ? `${new Date(now).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })} · ${stats.visitsToday} ${stats.visitsToday === 1 ? 'visit' : 'visits'} today` : 'Reports from earlier days'}
             {view === 'QUEUE' && oldestWaitingHours != null && stats.pendingReports > 0 && (
               <> · <strong style={{ color: oldestWaitingHours >= 24 ? '#B91C1C' : '#9A3412' }}>oldest waiting {oldestWaitingHours < 1 ? 'under an hour' : `${oldestWaitingHours} h`}</strong></>
             )}
@@ -592,7 +647,7 @@ export default function DoctorBoard() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <div role="tablist" aria-label="Which reports" style={{ display: 'flex', background: 'white', border: '1.5px solid #E5E7EB', borderRadius: 12, padding: 3 }}>
             {[['QUEUE', tr('filter.today')], ['HISTORY', tr('filter.past')]].map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => { setView(k); setFilters(f => ({ ...f, clinicalStatus: 'ALL' })); }}
+              <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => { setView(k); setFilters(f => ({ ...f, clinicalStatus: k === 'QUEUE' ? 'WAITING' : 'ALL' })); }}
                 style={{ height: 38, padding: '0 18px', borderRadius: 9, border: 'none', fontSize: 14, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer',
                   background: view === k ? '#111827' : 'transparent', color: view === k ? 'white' : '#4B5563' }}>{label}</button>
             ))}
@@ -625,26 +680,42 @@ export default function DoctorBoard() {
       )}
 
       {/* Counts — tap one to show just those */}
-      <div style={{ display: 'grid', gap: 8, gridTemplateColumns: vp.phone ? 'repeat(3, minmax(0,1fr))' : `repeat(${TILES.length}, minmax(0,1fr))` }}>
-        {TILES.map(k => {
-          const on = filters.clinicalStatus === k.key || (k.key === 'ALL' && filters.clinicalStatus === 'ALL');
-          return (
-            <button key={k.key} type="button" aria-pressed={on}
-              onClick={() => setFilters(f => ({ ...f, clinicalStatus: f.clinicalStatus === k.key ? 'ALL' : k.key }))}
-              style={{ textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', borderRadius: 14, padding: vp.phone ? '8px 10px' : '12px 14px',
-                background: on ? k.soft : 'white', border: `1.5px solid ${on ? k.tone : '#E5E7EB'}`, boxShadow: on ? `0 0 0 2px ${k.soft}` : 'none', display: 'grid', gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: vp.phone ? 11 : 12, fontWeight: 800, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5, lineHeight: 1.2 }}>{k.label}</span>
-              <span style={{ fontSize: vp.phone ? 22 : 28, fontWeight: 800, color: k.value > 0 || k.key === 'ALL' ? k.tone : '#9CA3AF', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{k.value}</span>
-            </button>
-          );
-        })}
-      </div>
+      {vp.phone ? (
+        <div style={{ display: 'grid', gap: 8, gridTemplateColumns: vp.phone ? 'repeat(3, minmax(0,1fr))' : `repeat(${TILES.length}, minmax(0,1fr))` }}>
+          {TILES.map(k => {
+            const on = filters.clinicalStatus === k.key || (k.key === 'ALL' && filters.clinicalStatus === 'ALL');
+            return (
+              <button key={k.key} type="button" aria-pressed={on}
+                onClick={() => setFilters(f => ({ ...f, clinicalStatus: f.clinicalStatus === k.key ? 'ALL' : k.key }))}
+                style={{ textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', borderRadius: 14, padding: vp.phone ? '8px 10px' : '12px 14px',
+                  background: on ? k.soft : 'white', border: `1.5px solid ${on ? k.tone : '#E5E7EB'}`, boxShadow: on ? `0 0 0 2px ${k.soft}` : 'none', display: 'grid', gap: 2, minWidth: 0 }}>
+                <span style={{ fontSize: vp.phone ? 11 : 12, fontWeight: 800, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5, lineHeight: 1.2 }}>{k.label}</span>
+                <span style={{ fontSize: vp.phone ? 22 : 28, fontWeight: 800, color: k.value > 0 || k.key === 'ALL' ? k.tone : '#9CA3AF', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{k.value}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div role="tablist" aria-label="Stage" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {TILES.map(k => {
+            const on = filters.clinicalStatus === k.key;
+            return (
+              <button key={k.key} type="button" role="tab" aria-selected={on}
+                onClick={() => setFilters(f => ({ ...f, clinicalStatus: f.clinicalStatus === k.key ? 'ALL' : k.key }))}
+                style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: on ? '7px 15px' : '8px 16px', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', background: 'white', border: on ? '2px solid #3730A3' : '1px solid #E5E7EB' }}>
+                <span style={{ fontSize: 22, fontWeight: 700, color: k.tone, fontVariantNumeric: 'tabular-nums' }}>{k.value}</span>
+                <span style={{ fontSize: 13, color: '#374151', fontWeight: 500, textAlign: 'left', lineHeight: 1.25 }}>{k.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Search + filters */}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: '1 1 260px', minWidth: 0 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input type="search" aria-label="Search by patient name or ID" placeholder="Patient name or ID" value={search} onChange={e => setSearch(e.target.value)}
+          <input type="search" aria-label="Search by patient name or ID" placeholder="Type a name, mobile or token" value={search} onChange={e => setSearch(e.target.value)}
             style={{ width: '100%', height: 44, padding: '0 14px 0 42px', borderRadius: 10, border: search.startsWith('ID:') ? '2px solid #3730A3' : '1.5px solid #D1D5DB', fontSize: 15, outline: 'none', background: search.startsWith('ID:') ? '#EEF2FF' : 'white', boxSizing: 'border-box', fontFamily: 'inherit' }} />
         </div>
         {vp.phone && (
@@ -659,16 +730,38 @@ export default function DoctorBoard() {
               <option value="ALL">All doctors</option>
               {doctors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
-            <select aria-label="Scan type" value={filters.modality} onChange={e => setFilters({ ...filters, modality: e.target.value })} style={{ ...selectStyle, flex: vp.phone ? '1 1 45%' : '0 0 auto' }}>
-              <option value="ALL">All scan types</option>
-              {modalityOptions.map(m => <option key={m} value={m}>{m}</option>)}
-            </select>
-            <select aria-label="Priority" value={filters.priority} onChange={e => setFilters({ ...filters, priority: e.target.value })} style={{ ...selectStyle, flex: vp.phone ? '1 1 45%' : '0 0 auto' }}>
-              <option value="ALL">Any priority</option>
-              <option value="STAT">STAT</option>
-              <option value="URGENT">Urgent</option>
-              <option value="ROUTINE">Routine</option>
-            </select>
+            {vp.phone ? (
+              <>
+              <select aria-label="Scan type" value={filters.modality} onChange={e => setFilters({ ...filters, modality: e.target.value })} style={{ ...selectStyle, flex: vp.phone ? '1 1 45%' : '0 0 auto' }}>
+                <option value="ALL">All scan types</option>
+                {modalityOptions.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <select aria-label="Priority" value={filters.priority} onChange={e => setFilters({ ...filters, priority: e.target.value })} style={{ ...selectStyle, flex: vp.phone ? '1 1 45%' : '0 0 auto' }}>
+                <option value="ALL">Any priority</option>
+                <option value="STAT">STAT</option>
+                <option value="URGENT">Urgent</option>
+                <option value="ROUTINE">Routine</option>
+              </select>
+              </>
+            ) : (
+              <>
+                <div role="group" aria-label="Scan type" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {[{ k: 'ALL', n: stageCases.length }, ...modChips].map(m => {
+                    const on = String(filters.modality).toUpperCase() === m.k;
+                    return (
+                      <button key={m.k} type="button" aria-pressed={on} onClick={() => setFilters(f => ({ ...f, modality: m.k }))}
+                        style={{ height: 42, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', background: on ? '#1E1B4B' : 'white', color: on ? 'white' : '#374151', border: `1px solid ${on ? '#1E1B4B' : '#D1D5DB'}` }}>
+                        {m.k === 'ALL' ? 'All' : m.k === 'X-RAY' || m.k === 'XRAY' ? 'X-ray' : m.k} <span style={{ opacity: 0.75 }}>{m.n}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" aria-pressed={filters.priority === 'NOT_ROUTINE'} onClick={() => setFilters(f => ({ ...f, priority: f.priority === 'NOT_ROUTINE' ? 'ALL' : 'NOT_ROUTINE' }))}
+                  style={{ height: 42, padding: '0 14px', borderRadius: 10, border: `1px solid ${filters.priority === 'NOT_ROUTINE' ? '#C2410C' : '#D1D5DB'}`, background: filters.priority === 'NOT_ROUTINE' ? '#FFEDD5' : 'white', fontSize: 14, color: '#9A3412', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: 'inherit' }}>
+                  <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: '#C2410C' }} />Urgent only
+                </button>
+              </>
+            )}
             {view === 'HISTORY' && (
               <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                 <select aria-label="Dates" value={archiveFilterMode} onChange={e => setArchiveFilterMode(e.target.value)} style={selectStyle}>
@@ -688,33 +781,52 @@ export default function DoctorBoard() {
         )}
       </div>
 
-      {/* The list */}
-      <div role="table" aria-label="Reports" style={vp.phone ? { display: 'grid', gap: 10 } : { background: 'white', border: '1.5px solid #E5E7EB', borderRadius: 16, overflow: 'hidden' }}>
-        {!vp.phone && (
-          <div role="row" style={{ display: 'grid', gridTemplateColumns: GRID, gap: 14, padding: '10px 16px 10px 16px', background: '#F9FAFB', fontSize: 12, fontWeight: 800, color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-            <span role="columnheader">{sortHead('tokenNo', 'No.')}</span>
-            <span role="columnheader">{sortHead('patientName', 'Patient')}</span>
-            <span role="columnheader">{sortHead('service', 'Tests')}</span>
-            <span role="columnheader">{sortHead('dateTime', 'Time')}</span>
-            <span role="columnheader">{sortHead('doctorId', 'Doctor')}</span>
-            <span role="columnheader">{sortHead('status', 'Status')}</span>
-            <span role="columnheader" style={{ textAlign: 'right' }}></span>
-          </div>
-        )}
-        {paginatedCases.map(renderRow)}
-        {filteredCases.length === 0 && !loading && !listLoading && (
-          <div style={{ textAlign: 'center', padding: '48px 16px', color: '#6B7280', fontSize: 15, background: 'white', borderRadius: vp.phone ? 14 : 0 }}>
-            {search || activeFilters || filters.clinicalStatus !== 'ALL' ? 'Nothing matches these filters.' : view === 'QUEUE' ? 'No reports to write right now.' : 'No earlier reports.'}
-          </div>
-        )}
-        {view === 'HISTORY' && totalPages > 1 && (
-          <div style={{ padding: '10px 16px', background: '#F9FAFB', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderRadius: vp.phone ? 12 : 0 }}>
-            <span style={{ fontSize: 14, color: '#4B5563' }}>Page {archivePage} of {totalPages} · {filteredCases.length} reports</span>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={() => setArchivePage(p => Math.max(1, p - 1))} disabled={archivePage === 1} style={{ ...selectStyle, cursor: archivePage === 1 ? 'not-allowed' : 'pointer', opacity: archivePage === 1 ? 0.5 : 1 }}>Previous</button>
-              <button type="button" onClick={() => setArchivePage(p => Math.min(totalPages, p + 1))} disabled={archivePage === totalPages} style={{ ...selectStyle, cursor: archivePage === totalPages ? 'not-allowed' : 'pointer', opacity: archivePage === totalPages ? 0.5 : 1 }}>Next</button>
+      {/* The list, with the selected visit beside it on wide screens */}
+      <div style={vp.phone ? undefined : { display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div role="table" aria-label="Reports" style={vp.phone ? { display: 'grid', gap: 10 } : { background: 'white', border: '1px solid #E5E7EB', borderRadius: 14, overflow: 'hidden', flex: '1 1 620px', minWidth: 0 }}>
+          {!vp.phone && (
+            <div role="row" style={{ display: 'grid', gridTemplateColumns: GRID, gap: 12, alignItems: 'center', padding: '10px 16px', background: '#F9FAFB', fontSize: 13, fontWeight: 600, color: '#4B5563' }}>
+              <span role="columnheader">{sortHead('tokenNo', 'Token')}</span>
+              <span role="columnheader">{sortHead('patientName', 'Patient')}</span>
+              <span role="columnheader">{sortHead('service', 'Scan')}</span>
+              <span role="columnheader">{sortHead('referredBy', 'Referred by')}</span>
+              <span role="columnheader">{sortHead('dateTime', view === 'QUEUE' ? 'Waiting' : 'Stage')}</span>
+              <span role="columnheader" style={{ textAlign: 'right' }}>Action</span>
             </div>
-          </div>
+          )}
+          {paginatedCases.map(renderRow)}
+          {filteredCases.length === 0 && !loading && !listLoading && (
+            <div style={{ textAlign: 'center', padding: '48px 16px', color: '#6B7280', fontSize: 15, background: 'white', borderRadius: vp.phone ? 14 : 0 }}>
+              {search || activeFilters || filters.clinicalStatus !== 'ALL' ? 'Nothing matches these filters.' : view === 'QUEUE' ? 'No reports to write right now.' : 'No earlier reports.'}
+            </div>
+          )}
+          {view === 'HISTORY' && totalPages > 1 && (
+            <div style={{ padding: '10px 16px', background: '#F9FAFB', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderRadius: vp.phone ? 12 : 0 }}>
+              <span style={{ fontSize: 14, color: '#4B5563' }}>Page {archivePage} of {totalPages} · {filteredCases.length} reports</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" onClick={() => setArchivePage(p => Math.max(1, p - 1))} disabled={archivePage === 1} style={{ ...selectStyle, cursor: archivePage === 1 ? 'not-allowed' : 'pointer', opacity: archivePage === 1 ? 0.5 : 1 }}>Previous</button>
+                <button type="button" onClick={() => setArchivePage(p => Math.min(totalPages, p + 1))} disabled={archivePage === totalPages} style={{ ...selectStyle, cursor: archivePage === totalPages ? 'not-allowed' : 'pointer', opacity: archivePage === totalPages ? 0.5 : 1 }}>Next</button>
+              </div>
+            </div>
+          )}
+          {!vp.phone && view === 'QUEUE' && filteredCases.length > 0 && (
+            <div style={{ padding: '12px 16px', fontSize: 13, color: '#6B7280', borderTop: '1px solid #F3F4F6' }}>Urgent patients are at the top. The list refreshes by itself.</div>
+          )}
+        </div>
+
+        {selectedCase && (
+          <CasePanel
+            c={selectedCase} status={STATUS_WORD(selectedCase)} action={actionFor(selectedCase)} hasPics={hasPics}
+            studies={hasPics ? studiesOf(selectedCase) : []}
+            earlier={cases.filter(x => x.patientId && x.patientId === selectedCase.patientId && x.appointmentId !== selectedCase.appointmentId
+              && ['reported', 'completed', 'delivered'].includes(String(x.status || '').toLowerCase())
+              && new Date(x.dateTime || 0) < new Date(selectedCase.dateTime || 0)).sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime))}
+            onOpen={() => handleOpenWorkspace(selectedCase)}
+            onSeePictures={(st) => window.open(`/reporting?studyId=${st.imagingStudyId}&view=dicom`, '_blank', 'noopener')}
+            onPreview={() => handlePreviewPrint(selectedCase)}
+            previewBusy={previewBusyId === (selectedCase.appointmentId || selectedCase.id)}
+            onOpenEarlier={(e) => handlePreviewPrint(e)}
+          />
         )}
       </div>
     </div>
