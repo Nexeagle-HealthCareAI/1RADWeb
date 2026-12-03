@@ -407,12 +407,24 @@ export default function SimplePadTab({
             {isFinalized ? <b style={{ color: C.ok }}> · {t('rp.signed')} · {reportStatus}</b> : null}
           </div>
         </div>
-        {services.length > 1 && (
-          <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
-            style={{ height: 44, maxWidth: 220, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
-            {services.filter(l => l.id).map(l => <option key={l.id} value={l.id}>{l.modality} · {l.serviceName}</option>)}
-          </select>
-        )}
+        {services.length > 1 && (() => {
+          // A visit with several tests: say how many are signed and how many are left, and mark each one in the list.
+          const lines = services.filter(l => l.id);
+          const isDone = (l) => (String(l.id) === String(activeServiceId) ? isFinalized : false) || ['REPORTED', 'COMPLETED', 'DELIVERED'].includes(String(l.status || '').toUpperCase());
+          const done = lines.filter(isDone).length;
+          const left = lines.length - done;
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
+                style={{ height: 44, maxWidth: 280, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+                {lines.map((l, i) => <option key={l.id} value={l.id}>{t('rp.testN', { n: i + 1, m: lines.length })}: {l.modality} · {l.serviceName} · {isDone(l) ? t('rp.testSigned') : t('rp.testOpen')}</option>)}
+              </select>
+              <span data-testid="tests-count" role="status" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '0 12px', borderRadius: 999, fontSize: 14, fontWeight: 700, background: left ? '#FFF7ED' : C.okSoft, color: left ? C.dueInk : C.ok, border: `1px solid ${left ? '#FED7AA' : '#86EFAC'}`, whiteSpace: 'nowrap' }}>
+                {left === 0 ? t('rp.testsAll', { m: lines.length }) : t('rp.testsLeft', { d: done, m: lines.length, left })}
+              </span>
+            </div>
+          );
+        })()}
         {isTablet && (
           <button type="button" data-testid="open-parts" onClick={() => setDrawer(true)}
             style={{ minHeight: 46, padding: '0 14px', borderRadius: 12, border: '1px solid #C7D2FE', background: C.primarySoft, color: C.primary, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
