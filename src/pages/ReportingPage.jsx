@@ -28,6 +28,7 @@ import VoiceReportingPanel from '../components/VoiceReportingPanel';
 import ReportingDicomPanel from '../components/Reporting/ReportingDicomPanel';
 import ReportingEditorPanel from '../components/Reporting/ReportingEditorPanel';
 import SimplePadTab from '../components/Reporting/SimplePadTab';
+import { t } from '../i18n';
 import { NotificationModal, DraftRecoveryModal, WordSyncModal } from '../components/Reporting/ReportingModals';
 import { assetsFromManifest } from '../utils/dicomManifest';
 import { getReportByAppointmentId } from '../db/repos/reportsRepo';
@@ -264,6 +265,15 @@ const ReportingPage = () => {
   // --- PATIENT TIMELINE STATES ---
   const { patientHistory, loadingTimeline, fetchPatientTimeline } = usePatientTimeline();
   const [showTimeline, setShowTimeline] = useState(false);
+  // Earlier reports open beside the report page, so the doctor never leaves what they are writing.
+  const [earlierOpen, setEarlierOpen] = useState(false);
+  useEffect(() => {
+    if (!earlierOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.saved-report-viewer-backdrop, [data-testid="printed-page"]')) setEarlierOpen(false); };
+    // Capture phase: decided before an open report popup closes itself on the same key press.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [earlierOpen]);
   const [activeRightTab, setActiveRightTab] = useState('REPORT'); // 'REPORT', 'TIMELINE'
   const [isHistoricalMode, setIsHistoricalMode] = useState(false);
   const [historicalStudyContext, setHistoricalStudyContext] = useState(null);
@@ -3952,6 +3962,29 @@ const ReportingPage = () => {
         {/* REPORT PAD TAB — images | paper | sign (Saral). Desktop and tablet.
             Mounted only once the visit has loaded: the heavy editor then mounts in
             a settled tree (same as opening the Reporting tab by hand). */}
+        {effectiveMainTab === 'PAD' && earlierOpen && (
+          <div data-testid="earlier-reports" role="dialog" aria-label={t('rp.earlier')}
+            style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(600px, 94vw)', zIndex: 9000, background: '#F6F7FB', borderLeft: '1px solid #D1D5DB', boxShadow: '-12px 0 32px rgba(17, 24, 39, 0.18)', display: 'flex', flexDirection: 'column', fontFamily: "'Inter', system-ui, sans-serif" }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'white', borderBottom: '1px solid #E5E7EB' }}>
+              <h2 style={{ flex: 1, margin: 0, fontSize: 18, color: '#111827' }}>{t('rp.earlierTitle')}</h2>
+              <button type="button" autoFocus onClick={() => setEarlierOpen(false)}
+                style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, border: '1px solid #D1D5DB', background: 'white', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', color: '#111827' }}>{t('rp.close')}</button>
+            </div>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 16 }}>
+              <PatientTimeline
+                history={patientHistory}
+                loading={loadingTimeline}
+                activeAppointmentId={appointmentId}
+                onCopyForward={handleCopyForward}
+                onViewDicom={(study) => {
+                  const historicalId = study.appointmentId || study.AppointmentId || study.id || study.Id;
+                  if (!historicalId) { showNotif('warning', 'NO_STUDY_ID', 'Could not determine the study to load.'); return; }
+                  window.open(`/dicom-viewer?appointmentId=${encodeURIComponent(historicalId)}`, '_blank');
+                }}
+              />
+            </div>
+          </div>
+        )}
         {effectiveMainTab === 'PAD' && !activeAppointment && (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: 15, fontWeight: 600 }}>
             Loading…
@@ -3987,7 +4020,7 @@ const ReportingPage = () => {
             onWriteImpression={(text) => handleAiAssist('impression', text)}
             reportKey={`${studyId ? `study:${studyId}` : appointmentId || ''}:${activeServiceId || ''}`}
             onOpenViewer={() => handleSelectMainTab('DICOM')}
-            onOpenTimeline={() => handleSelectMainTab('TIMELINE')}
+            onOpenTimeline={() => setEarlierOpen(true)}
             insertIntoEditor={(html) => { try { editorRef.current?.insertContent?.(html); } catch { /* editor not ready */ } }}
             modality={String(activeService?.modality || activeAppointment?.modality || '')}
             studyName={String(activeService?.serviceName || activeAppointment?.service || '')}

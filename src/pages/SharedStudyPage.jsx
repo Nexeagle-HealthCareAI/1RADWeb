@@ -75,7 +75,7 @@ const htmlToText = (h) => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(
  * is a separate, deliberate step with their name and registration number.
  * Decision (Dec 2026): the signed report is issued directly.
  */
-function OutsideWriter({ token, code, defaultName, centreName, onSigned }) {
+function OutsideWriter({ token, code, defaultName, centreName, onSigned, onEnded }) {
   const [loaded, setLoaded] = useState(false);
   const [findings, setFindings] = useState('');
   const [impression, setImpression] = useState('');
@@ -87,6 +87,7 @@ function OutsideWriter({ token, code, defaultName, centreName, onSigned }) {
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [ended, setEnded] = useState(false);
   const dirty = useRef(false);
   const opts = { suppressErrorToast: true, ...(code ? { headers: { 'X-Share-Pin': code } } : {}) };
 
@@ -106,17 +107,25 @@ function OutsideWriter({ token, code, defaultName, centreName, onSigned }) {
       setSaved(new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }));
       return true;
     } catch (e) {
+      // The centre stopped the link, or its time ran out: say so, instead of blaming the connection.
+      const st = e?.response?.status, c = e?.response?.data?.code;
+      if (st === 410 || st === 404 || c === 'SHARE_EXPIRED' || c === 'SHARE_INVALID') {
+        setSaved('failed'); setEnded(true);
+        setNote('This link has ended, so nothing more can be saved. Your words are still on this screen: copy them, and ask the centre for a new link.');
+        if (onEnded) onEnded();
+        return false;
+      }
       setSaved('failed'); setNote(e?.response?.data?.error || 'Could not save. Check your connection; your words are still here.');
       return false;
     }
   };
   // Save a moment after the typing stops.
   useEffect(() => {
-    if (!loaded || !dirty.current) return undefined;
+    if (!loaded || !dirty.current || ended) return undefined;
     const id = setTimeout(() => { save(); }, 1500);
     return () => clearTimeout(id);
   }, [findings, impression, advice, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
-  const edit = (set) => (e) => { dirty.current = true; setNote(''); set(e.target.value); };
+  const edit = (set) => (e) => { dirty.current = true; if (!ended) setNote(''); set(e.target.value); };
 
   const hasText = findings.trim() || impression.trim();
   const sign = async () => {
@@ -149,7 +158,7 @@ function OutsideWriter({ token, code, defaultName, centreName, onSigned }) {
       <textarea id="ow-advice" rows={2} value={advice} onChange={edit(setAdvice)} disabled={!loaded} style={area} />
 
       {!signing ? (
-        <button type="button" data-testid="outside-sign-open" disabled={!hasText} onClick={() => setSigning(true)}
+        <button type="button" data-testid="outside-sign-open" disabled={!hasText || ended} onClick={() => setSigning(true)}
           style={{ marginTop: 12, width: '100%', minHeight: 52, borderRadius: 12, border: 'none', background: '#166534', color: 'white', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', opacity: hasText ? 1 : 0.5 }}>Sign and send to {centreName}</button>
       ) : (
         <div style={{ marginTop: 12, background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: 12, padding: 12 }}>

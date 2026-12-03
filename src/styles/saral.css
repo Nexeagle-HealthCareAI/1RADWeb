@@ -141,3 +141,13 @@ html[lang="bn"] body, html[lang="bn"] button, html[lang="bn"] input, html[lang="
   .mobile-stats-carousel .stat-value { font-size: 18px !important; margin: 2px 0 0 !important; line-height: 1.1; }
   .mobile-stats-carousel .stat-sub { font-size: 9.5px !important; line-height: 1.2; }
 }
+
+/* Keyboard users always see where they are, even on fields that hide the browser outline. */
+[data-testid="pacs-board"] input:focus-visible,
+[data-testid="pacs-link"] input:focus-visible,
+[data-testid="report-workspace"] input[type="search"]:focus-visible,
+input[aria-label="Search by patient name or ID"]:focus-visible,
+[data-testid="report-row"]:focus-visible {
+  outline: 2px solid #3730A3 !important;
+  outline-offset: 2px;
+}

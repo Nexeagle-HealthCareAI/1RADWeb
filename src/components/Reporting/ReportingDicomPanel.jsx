@@ -64,6 +64,17 @@ export default function ReportingDicomPanel({
           const activeAsset = visibleUploadedFiles[activeAssetIndex];
           const hasRawFiles = !!(activeAsset?.rawFiles?.length);
           const needsLoad = !!activeAsset?.needsHydration && !hasRawFiles;
+          // A paper from the front desk (a photo of the slip, an old report as a PDF) is not a scan: show it as it is.
+          const paperKindOf = (f) => {
+            if (!f || f.rawFiles?.length || f.needsHydration || !f.remoteUrl) return null;
+            const ext = String(f.name || '').split('.').pop().toLowerCase();
+            const ty = String(f.type || '').toLowerCase();
+            if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].some(x => x === ext || x === ty)) return 'image';
+            if (ext === 'pdf' || ty === 'pdf') return 'pdf';
+            return 'other';
+          };
+          const paperKind = paperKindOf(activeAsset);
+          const allPapers = visibleUploadedFiles.length > 0 && visibleUploadedFiles.every(f => paperKindOf(f));
           return (
           <div style={{
             display: 'flex',
@@ -101,7 +112,7 @@ export default function ReportingDicomPanel({
               height: '34px',
             }}>
               <div style={{ color: '#94a3b8', fontSize: '10px', fontWeight: 900, letterSpacing: '1.5px' }}>
-                {visibleUploadedFiles.length === 0 ? 'No pictures yet' : `${visibleUploadedFiles.length} picture ${visibleUploadedFiles.length === 1 ? 'set' : 'sets'}`}
+                {visibleUploadedFiles.length === 0 ? 'No pictures yet' : allPapers ? `${visibleUploadedFiles.length} ${visibleUploadedFiles.length === 1 ? 'paper' : 'papers'}` : `${visibleUploadedFiles.length} picture ${visibleUploadedFiles.length === 1 ? 'set' : 'sets'}`}
               </div>
               <div style={{ flex: 1 }} />
               {/* Mobile = info-only. The radiologist on a phone is
@@ -185,7 +196,7 @@ export default function ReportingDicomPanel({
                       }}
                     >
                       <div style={{ fontSize: '10px', fontWeight: 950, letterSpacing: '0.3px', lineHeight: 1 }}>
-                        S{i + 1}
+                        {paperKindOf(f) ? `Paper ${i + 1}` : `S${i + 1}`}
                       </div>
                       <div style={{
                         fontSize: '8px',
@@ -197,7 +208,7 @@ export default function ReportingDicomPanel({
                         whiteSpace: 'nowrap',
                         width: '100%',
                       }}>
-                        {sliceCount > 0 ? `${sliceCount}` : '…'}
+                        {sliceCount > 0 ? `${sliceCount}` : paperKindOf(f) ? (paperKindOf(f) === 'pdf' ? 'PDF' : paperKindOf(f) === 'image' ? 'Photo' : 'File') : '…'}
                       </div>
                     </button>
                   );
@@ -264,6 +275,18 @@ export default function ReportingDicomPanel({
                   >
                     Show the pictures
                   </button>
+                </div>
+              ) : paperKind ? (
+                <div data-testid="paper-view" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: '#0B0F19' }}>
+                  <div style={{ flex: 1, minHeight: 0, overflow: 'auto', background: paperKind === 'pdf' ? '#FFFFFF' : '#0B0F19' }}>
+                    {paperKind === 'image' && <img src={activeAsset.remoteUrl} alt={activeAsset.name || 'Paper'} style={{ display: 'block', width: '100%', height: 'auto' }} />}
+                    {paperKind === 'pdf' && <iframe src={activeAsset.remoteUrl} title={activeAsset.name || 'Paper'} style={{ display: 'block', width: '100%', height: '100%', border: 0 }} />}
+                    {paperKind === 'other' && <div style={{ padding: 20, color: '#E5E7EB', fontSize: 14, lineHeight: 1.5 }}>This paper cannot be shown here. Open it to read it.</div>}
+                  </div>
+                  <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderTop: '1px solid #1F2937' }}>
+                    <span style={{ flex: 1, minWidth: 0, color: '#D1D5DB', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{activeAsset.name}</span>
+                    <a href={activeAsset.remoteUrl} target="_blank" rel="noreferrer" style={{ flex: 'none', minHeight: 38, display: 'inline-flex', alignItems: 'center', padding: '0 12px', borderRadius: 10, border: '1px solid #374151', background: '#1F2937', color: '#F9FAFB', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>Open it bigger</a>
+                  </div>
                 </div>
               ) : !hasRawFiles ? (
                 /* Files prop will be empty — show a neutral state instead of mounting the viewer with [] */

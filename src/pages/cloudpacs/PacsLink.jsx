@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import apiClient from '../../api/apiClient';
+import useEscape from '../../hooks/useEscape';
 import { C, FONT } from '../../components/saral/tokens';
 import { MOD, modKey, isReady, isFailed, noPatient, stageOf, titleCase, istDay, fmtArrived, fmtBytes } from './studyText';
 
@@ -62,6 +63,7 @@ export default function PacsLink({ pacsOnly, items, fromUpload, studies, uploads
   const [newPRaw, setNewP] = useState({ name: null, age: '', gender: 'Female', mobile: '' });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  useEscape(onClose, !busy);
 
   const current = items.find(i => i.key === currentKey) || items[0];
   const study = current ? studies.find(s => s.imagingStudyId === current.studyId) : null;

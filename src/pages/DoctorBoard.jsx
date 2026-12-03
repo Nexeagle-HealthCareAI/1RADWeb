@@ -600,6 +600,7 @@ export default function DoctorBoard() {
     const selected = selectedCase && (selectedCase.appointmentId === c.appointmentId);
     return (
       <div key={c.appointmentId} role="row" data-testid="report-row" aria-selected={selected} onClick={() => setSelectedId(c.appointmentId)}
+        tabIndex={0} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedId(c.appointmentId); } }}
         style={{ display: 'grid', gridTemplateColumns: GRID, gap: 12, alignItems: 'center', padding: '10px 16px', borderTop: '1px solid #F3F4F6', cursor: 'pointer',
           background: selected ? '#EEF2FF' : 'white', boxShadow: selected ? 'inset 3px 0 0 #3730A3' : stripe !== 'transparent' ? `inset 3px 0 0 ${stripe}` : 'none' }}>
         <div role="cell"><span style={{ display: 'inline-flex', width: 36, height: 36, borderRadius: 9, background: selected ? 'white' : '#EEF2FF', color: '#3730A3', fontWeight: 700, alignItems: 'center', justifyContent: 'center' }} title="Token">{c.tokenNo || '–'}</span></div>

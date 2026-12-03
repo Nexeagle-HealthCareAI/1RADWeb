@@ -13,6 +13,7 @@ import {
   fitSheets, loadPrinterFit, isFitActive, describeFit, printHtmlInFrame,
 } from './reportPaper/reportPaper';
 import PrinterCheck from './reportPaper/PrinterCheck';
+import useEscape from '../hooks/useEscape';
 import { renderPdfLetterhead } from './reportPaper/pdfLetterhead';
 
 // Editor HTML → page chunks. The editor already paginates (.word-page-inner
@@ -313,6 +314,7 @@ const ReportPreviewModal = ({
   const [docs, setDocs] = useState({ print: null, pdf: null, screen: null });
   const [view, setView] = useState('print');           // 'print' = on the centre's paper, 'pdf' = the PDF copy
   const [checkOpen, setCheckOpen] = useState(false);   // the printer check screen
+  useEscape(onClose, !!isOpen && !checkOpen);
   const [fit, setFit] = useState(loadPrinterFit);
   const [page, setPage] = useState(0);
   // Callers rebuild reportContent / signature objects on every render (the

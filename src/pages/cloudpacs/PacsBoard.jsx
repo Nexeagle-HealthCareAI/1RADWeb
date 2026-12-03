@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { C, FONT } from '../../components/saral/tokens';
 import { t, useLang } from '../../i18n';
+import useEscape from '../../hooks/useEscape';
 
 /**
  * Cloud PACS board — the table of studies, built to the "4 · Cloud PACS board"
@@ -34,6 +35,7 @@ export default function PacsBoard({
   const [sort, setSort] = useState({ by: 'when', dir: 'desc' });
   const [page, setPage] = useState(1);
   const [menuFor, setMenuFor] = useState(null);
+  useEscape(() => setMenuFor(null), !!menuFor);
   const [dragOver, setDragOver] = useState(false);
 
   // ── Groups ───────────────────────────────────────────────────────────────

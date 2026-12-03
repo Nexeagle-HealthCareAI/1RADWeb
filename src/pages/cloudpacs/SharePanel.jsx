@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import apiClient from '../../api/apiClient';
+import useEscape from '../../hooks/useEscape';
 import { C, FONT } from '../../components/saral/tokens';
 import { MOD, modKey, titleCase, asUtc } from './studyText';
 
@@ -35,6 +36,7 @@ const when = (iso) => {
 const webOrigin = () => (/^https?:$/.test(window.location.protocol) ? window.location.origin : (import.meta.env.VITE_APP_URL || '').replace(/\/$/, ''));
 
 export default function SharePanel({ study, pacsOnly, centreName = '', onClose, showToast }) {
+  useEscape(onClose);
   const mk = modKey(study.modality);
   const patient = titleCase(study.patientName) || 'Patient';
   const signed = study.reportStatus === 'Finalized';

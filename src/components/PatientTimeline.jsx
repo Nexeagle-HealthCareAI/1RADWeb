@@ -74,9 +74,9 @@ const PatientTimeline = ({
     return (
       <div style={{ padding: '60px 40px', textAlign: 'center', background: '#fafbfc', borderRadius: '16px', border: '1.5px dashed #e2e8f0' }}>
         <div style={{ width: '60px', height: '60px', borderRadius: '16px', background: 'linear-gradient(135deg, #0a1628 0%, #1e3a5f 100%)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '14px', color: '#f5d76e', fontSize: '24px', boxShadow: '0 8px 20px rgba(10, 22, 40, 0.2)' }}>📋</div>
-        <div style={{ fontSize: '14px', fontWeight: 800, color: '#0a1628', marginBottom: '6px' }}>No previous visits</div>
+        <div style={{ fontSize: '14px', fontWeight: 800, color: '#0a1628', marginBottom: '6px' }}>No earlier visits</div>
         <div style={{ fontSize: '12px', color: '#64748b', maxWidth: '320px', margin: '0 auto', lineHeight: 1.5 }}>
-          This appears to be the patient's first visit at this facility. Past appointments and reports will appear here once available.
+          This looks like the patient's first visit here. Earlier visits and their reports will show in this place.
         </div>
       </div>
     );
@@ -89,8 +89,8 @@ const PatientTimeline = ({
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontSize: '10px', fontWeight: 800, color: '#94a3b8', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '4px' }}>Diagnostic Timeline</div>
-          <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0a1628', margin: 0, letterSpacing: '-0.3px' }}>Past Visits &amp; Reports</h2>
+          <div style={{ fontSize: '10px', fontWeight: 800, color: '#94a3b8', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '4px' }}>Earlier visits</div>
+          <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0a1628', margin: 0, letterSpacing: '-0.3px' }}>Visits and reports</h2>
         </div>
         <div style={{
           background: 'linear-gradient(135deg, #0a1628 0%, #1e3a5f 100%)',
@@ -240,7 +240,7 @@ const PatientTimeline = ({
                         color: assetCount > 0 ? '#0f52ba' : '#94a3b8',
                       }}>
                         <span style={{ fontSize: '11px' }}>{assetCount > 0 ? '🔬' : '○'}</span>
-                        {assetCount > 0 ? `${assetCount} image${assetCount !== 1 ? 's' : ''}` : 'No images'}
+                        {assetCount > 0 ? `${assetCount} ${assetCount !== 1 ? 'pictures' : 'picture'}` : 'No pictures'}
                       </div>
                     </div>
                   </div>
@@ -256,7 +256,7 @@ const PatientTimeline = ({
                     <button
                       onClick={() => handleOpenReport(study)}
                       disabled={!reported}
-                      title={reported ? 'Preview the historical report' : 'No report on file'}
+                      title={reported ? 'See the report of that visit' : 'That visit has no report'}
                       style={{
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                         padding: '9px 14px', borderRadius: '10px',
@@ -271,12 +271,12 @@ const PatientTimeline = ({
                         flex: isMobile ? 1 : 'none',
                       }}
                     >
-                      👁 View report
+                      See the report
                     </button>
                     <button
                       onClick={() => onViewDicom?.(study)}
                       disabled={assetCount === 0}
-                      title={assetCount > 0 ? 'Open DICOM in viewer' : 'No DICOM images uploaded'}
+                      title={assetCount > 0 ? 'Open the pictures of that visit' : 'That visit has no pictures'}
                       style={{
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                         padding: '9px 14px', borderRadius: '10px',
@@ -291,7 +291,7 @@ const PatientTimeline = ({
                         flex: isMobile ? 1 : 'none',
                       }}
                     >
-                      🔬 Open DICOM
+                      Open the pictures
                     </button>
                     {/* Copy the prior findings into the current report with a
                         comparison line — only when a report exists and the host
@@ -311,7 +311,7 @@ const PatientTimeline = ({
                           flex: isMobile ? 1 : 'none',
                         }}
                       >
-                        ↪ Copy forward
+                        Copy into this report
                       </button>
                     )}
                   </div>
