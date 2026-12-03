@@ -276,7 +276,7 @@ export default function DoctorBoard() {
       if (view === 'QUEUE') {
         // Today's visits PLUS any earlier day's scan still waiting for its
         // report — the backlog used to drop off at midnight.
-        return matchesDoctor && matchesSearch && matchesModality && matchesPriority && matchesStatus && (c.isToday || c.isWaiting || c.doneToday) && ['scheduled', 'confirmed', 'in_progress', 'scanned', 'reporting', 'booked', 'reported', 'completed', 'delivered'].includes(status);
+        return matchesDoctor && matchesSearch && matchesModality && matchesPriority && matchesStatus && (c.isToday || c.isWaiting || c.doneToday || !!needle) && ['scheduled', 'confirmed', 'in_progress', 'scanned', 'reporting', 'booked', 'reported', 'completed', 'delivered'].includes(status);
       } else {
         const studyDate = c.dateTime ? c.dateTime.split('T')[0] : null;
         const matchesDate = archiveFilterMode === 'ALL' || (studyDate && studyDate >= archiveDateRange.start && studyDate <= archiveDateRange.end);
@@ -855,6 +855,7 @@ export default function DoctorBoard() {
       <Suspense fallback={null}>
         <ReportPreviewModal
           isOpen={isPreviewOpen}
+          backLabel="Back to Reports"
           onClose={() => setIsPreviewOpen(false)}
           doctorId={previewAppointment?.doctorId}
           appointmentId={previewAppointment?.appointmentId || previewAppointment?.id}

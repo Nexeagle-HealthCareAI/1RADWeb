@@ -213,6 +213,7 @@ const formatAgeSex = (a) => { const age = a?.patientAge || a?.age; const sex = S
 const ReportPreviewModal = ({
   isOpen,
   onClose,
+  backLabel = 'Back to the report',
   doctorId,
   appointmentId, // NEW: For direct report fetching
   // Multi-service rollout (batch-4 fix). When supplied, the preview's
@@ -269,6 +270,7 @@ const ReportPreviewModal = ({
   }, [isOpen, doctorId, appointmentId, appointmentServiceId, patientData]);
 
   const [sheetScale, setSheetScale] = useState(1);
+  const fittedRef = useRef(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState(null);
 
   // QR → the signed tracking link (works when the patient scans it, no login).
@@ -369,6 +371,19 @@ const ReportPreviewModal = ({
     if (el) { try { fitSheets(el); } catch { /* preview only */ } }
   }, [isOpen, docs, view]);
 
+  // Open with the whole sheet in view: the doctor checks the page at a glance
+  // and zooms in only to read. Done once per opening; the − and + buttons then rule.
+  useEffect(() => {
+    if (!isOpen) { fittedRef.current = false; return; }
+    if (fittedRef.current || !docs.print) return;
+    const box = document.querySelector('[data-testid="printed-page"] .preview-canvas');
+    if (!box || !box.clientHeight) return;
+    fittedRef.current = true;
+    const k = Math.min(1, (box.clientHeight - 32) / 1123, (box.clientWidth - 32) / 794);
+    const fitTo = Math.max(0.45, Math.round(k * 100) / 100);
+    requestAnimationFrame(() => setSheetScale(fitTo));
+  }, [isOpen, docs]);
+
   if (!isOpen) return null;
 
   const { isFinalized } = reportContent || {};
@@ -444,7 +459,7 @@ const ReportPreviewModal = ({
     <div data-testid="printed-page" role="dialog" aria-label="Printed page" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#F6F7FB', fontFamily: FONT, color: '#111827', display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' }}>
       <header style={{ flex: 'none', background: '#FFFFFF', borderBottom: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', gap: 16, padding: isNarrowPreview ? '8px 12px' : '10px 24px', flexWrap: 'wrap' }}>
         <button type="button" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 15, fontWeight: 600, minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#374151', cursor: 'pointer', fontFamily: 'inherit' }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>Back to the report
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>{backLabel}
         </button>
         <div style={{ flex: 1, minWidth: 200 }}>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Printed page · {titleName(fullAppointment?.patientName) || 'Report'}</h1>

@@ -270,7 +270,9 @@ export default function SimplePadTab({
     : (savingVisible && saveStatus === 'SAVING') ? t('rp.saving')
       : saveStatus === 'CONFLICT' ? t('rp.conflict')
         : lastSavedAt ? t('rp.savedAt', { time: new Date(lastSavedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) })
-          : t('rp.unsaved');
+          // Nothing typed since the page opened: say nothing, rather than
+          // "Not saved yet" over a draft that is safely on the server.
+          : saveStatus === 'DIRTY' ? t('rp.unsaved') : '';
   const savedTone = saveStatus === 'CONFLICT' ? C.danger : !isOnline ? C.dueInk : lastSavedAt ? C.ok : C.muted;
 
   const fieldBox = {
