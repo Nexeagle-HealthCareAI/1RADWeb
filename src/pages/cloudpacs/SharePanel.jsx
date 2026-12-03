@@ -104,7 +104,7 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
       });
       const d = res?.data?.data;
       if (!d?.token) throw new Error('The link could not be made.');
-      const m = { link: `${webOrigin()}/share/${d.token}`, pin: d.pin || '', old: false };
+      const m = { link: `${webOrigin()}/share/${d.token}`, pin: d.pin || '', old: false, id: d.share?.id || null };
       setMade(m); loadShares();
       return m;
     } catch (e) {
@@ -135,7 +135,9 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
   };
 
   const stop = async (sh) => {
-    try { await apiClient.delete(`/Study/shares/${sh.id}`); setShares(list => (Array.isArray(list) ? list.filter(x => x.id !== sh.id) : list)); showToast && showToast('ok', 'Stopped. That link no longer opens.'); }
+    try { await apiClient.delete(`/Study/shares/${sh.id}`); setShares(list => (Array.isArray(list) ? list.filter(x => x.id !== sh.id) : list));
+      // The green "link is ready" box must not keep offering a link that no longer opens.
+      setMade(m => (m && (!m.id || m.id === sh.id) ? null : m)); setQr(false); showToast && showToast('ok', 'Stopped. That link no longer opens.'); }
     catch { showToast && showToast('err', 'Could not stop it just now. Please try again.'); }
   };
 
