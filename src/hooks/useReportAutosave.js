@@ -412,11 +412,23 @@ export default function useReportAutosave({
     //    so this axios POST completes normally; on a hard tab close it may be cut
     //    short — the local draft above is the safety net there.
     if (!isOnline) return;
+    // Another save is already on its way with this text — sending a second one
+    // beside it would carry the same version and one of the two would be refused.
+    if (inFlightSaveRef.current) return;
     try {
+      // This save takes the same lock as every other save, and keeps the new
+      // version the server sends back. It used to do neither: after the tab was
+      // hidden once with unsaved words, the page went on sending the old version
+      // and every later save was refused as "changed by someone else".
+      const sentService = contentService();
+      const sentSnapshot = snapshotNow();
+      let releaseLock;
+      const lock = new Promise(r => { releaseLock = r; });
+      inFlightSaveRef.current = lock;
       apiClient.post('/reporting/save', {
         appointmentId,
         imagingStudyId: imagingStudyId || null,
-        appointmentServiceId: contentService(),
+        appointmentServiceId: sentService,
         templateId: selectedTemplateId,
         findings: freshFindings,
         impression: impression || '',
@@ -424,7 +436,20 @@ export default function useReportAutosave({
         reportingMode: 'Narrative',
         isFinalized: false,
         rowVersion: rowVersionRef.current,
-      }).catch(() => { /* best-effort — the local draft already preserved it */ });
+      }).then((res) => {
+        if (!res?.data?.success) return;
+        // Only when the same study is still on the page: its version must never land on another study.
+        if (!contentReady() || contentService() !== sentService) return;
+        const updated = res.data.data;
+        if (updated?.rowVersion ?? updated?.RowVersion) rowVersionRef.current = updated.rowVersion ?? updated.RowVersion;
+        cleanSnapshotRef.current = sentSnapshot;
+        serverBaselineRef.current = freshFindings;
+        autosaveFailuresRef.current = 0;
+        dirtySinceRef.current = null;
+        setLastSavedAt(new Date());
+        setSaveStatus('SUCCESS');
+      }).catch(() => { /* best-effort — the local draft already preserved it */ })
+        .finally(() => { releaseLock(); if (inFlightSaveRef.current === lock) inFlightSaveRef.current = null; });
     } catch { /* never let a flush throw during teardown */ }
   };
 
