@@ -171,10 +171,14 @@ export default function SimplePadTab({
     try { if (confirmKey) localStorage.setItem(confirmKey, JSON.stringify(list)); } catch { /* private window */ }
   };
   const [openFinding, setOpenFinding] = React.useState(null);
+  // picks: part key → { label, ans } for parts written by pressing a choice.
+  const [openPick, setOpenPick] = useKeyed(reportKey, null);
+  const [picks, setPicks] = useKeyed(reportKey, NO_PICKS);
   const read = React.useMemo(() => readParts(editorText, parts), [editorText, parts]);
   const stateOf = (part) => {
     const r = read[part.key];
-    if (r === 'changed' || r === 'empty' || openFinding === part.key && r !== 'missing') return 'f';
+    // A picked finding counts at once, before the page text has caught up, so "Mark all the rest normal" pressed straight after never writes over it.
+    if (picks[part.key] || r === 'changed' || r === 'empty' || openFinding === part.key && r !== 'missing') return 'f';
     if (r === 'same' && (confirmed.includes(part.key) || isFinalized)) return 'n';
     return null;
   };
@@ -193,8 +197,6 @@ export default function SimplePadTab({
   };
   // ── Findings to pick ────────────────────────────────────────────────────
   // picks: part key → { label, ans } for parts written by pressing a choice.
-  const [openPick, setOpenPick] = useKeyed(reportKey, null);
-  const [picks, setPicks] = useKeyed(reportKey, NO_PICKS);
   const dropPick = (key) => setPicks(p => { if (!(key in p)) return p; const n = { ...p }; delete n[key]; return n; });
   const writePick = (i, line, finding, ans) => {
     const part = parts[i];
@@ -414,12 +416,12 @@ export default function SimplePadTab({
           const done = lines.filter(isDone).length;
           const left = lines.length - done;
           return (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
               <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
-                style={{ height: 44, maxWidth: 280, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+                style={{ height: 44, maxWidth: 190, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
                 {lines.map((l, i) => <option key={l.id} value={l.id}>{t('rp.testN', { n: i + 1, m: lines.length })}: {l.modality} · {l.serviceName} · {isDone(l) ? t('rp.testSigned') : t('rp.testOpen')}</option>)}
               </select>
-              <span data-testid="tests-count" role="status" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '0 12px', borderRadius: 999, fontSize: 14, fontWeight: 700, background: left ? '#FFF7ED' : C.okSoft, color: left ? C.dueInk : C.ok, border: `1px solid ${left ? '#FED7AA' : '#86EFAC'}`, whiteSpace: 'nowrap' }}>
+              <span data-testid="tests-count" role="status" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '0 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, background: left ? '#FFF7ED' : C.okSoft, color: left ? C.dueInk : C.ok, border: `1px solid ${left ? '#FED7AA' : '#86EFAC'}`, whiteSpace: 'nowrap' }}>
                 {left === 0 ? t('rp.testsAll', { m: lines.length }) : t('rp.testsLeft', { d: done, m: lines.length, left })}
               </span>
             </div>
@@ -432,7 +434,7 @@ export default function SimplePadTab({
           </button>
         )}
         {!isTablet && (
-          <div style={{ flex: '1 1 300px', maxWidth: 420, position: 'relative' }}>
+          <div style={{ flex: services.length > 1 ? '1 1 190px' : '1 1 300px', minWidth: services.length > 1 ? 160 : undefined, maxWidth: 420, position: 'relative' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, border: '2px solid #C7D2FE', background: '#F8FAFF', borderRadius: 12, padding: '0 14px', boxSizing: 'border-box' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.primary} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input type="search" data-testid="find-tool" aria-label={t('ft.label')} placeholder={t('ft.hint')} value={toolQ}
