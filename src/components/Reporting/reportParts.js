@@ -101,6 +101,8 @@ function locate(editor, parts) {
     }
     if (node.type.name === 'paragraph') {
       const raw = node.textContent;
+      // "IMPRESSION:" written as a bold line, not a heading, still ends the findings.
+      if (impressionPos == null && /^\s*(impression|conclusion|opinion|advice)\s*:?\s*$/i.test(raw)) { impressionPos = pos; lastEnd = pos + node.nodeSize; return false; }
       const i = raw.indexOf(':');
       if (i > 0 && i <= 50) {
         const key = norm(raw.slice(0, i));

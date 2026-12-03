@@ -140,7 +140,12 @@ export default function SimplePadTab({
   // keeps the page as it is (pressing Normal would say everything twice).
   const libraryFits = React.useMemo(() => {
     if (partSet.source !== 'library') return true;
-    const body = plain(String(editorText || '').replace(/<h\d[^>]*>[\s\S]*?<\/h\d>/gi, ' '));
+    // Headings alone are not a written report: a layout that is only "Clinical history / Technique /
+    // Findings / Impression" labels (the skeleton made with each new service) counts as an empty page.
+    const body = plain(String(editorText || '')
+      .replace(/<h\d[^>]*>[\s\S]*?<\/h\d>/gi, ' ')
+      .replace(/<p[^>]*>\s*<(strong|b)>[^<]{0,48}<\/\1>\s*:?\s*<\/p>/gi, ' ')
+      .replace(/routine protocol for[^.<]*\.?/gi, ' '));
     if (body.length < 40) return true;
     return Object.values(readParts(editorText, partSet.parts)).some(v => v !== 'missing');
   }, [partSet, editorText]);
