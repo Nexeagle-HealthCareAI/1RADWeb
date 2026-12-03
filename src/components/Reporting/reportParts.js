@@ -49,9 +49,12 @@ export function partsFromHtml(html) {
 }
 
 /** The parts for this report: the chosen template if it is written part by part, else the built-in entry that fits. */
-export function partsFor({ templateHtml, modality, studyName }) {
+export function partsFor({ templateHtml, modality, studyName, smartHtml = '', smartLabel = '' }) {
   const own = partsFromHtml(templateHtml);
   if (own.length >= 3) return { parts: own, source: 'template' };
+  // The built-in scan with findings to pick comes before the older normal-findings library.
+  const smart = partsFromHtml(smartHtml);
+  if (smart.length >= 3) return { parts: smart, source: 'library', label: smartLabel, html: smartHtml };
   const want = modKey(modality);
   const words = wordsOf(studyName);
   const scored = NORMAL_FINDINGS.filter(e => modKey(e.modality) === want)
@@ -120,13 +123,18 @@ function insertPosFor(loc, parts, index) {
 
 /** Put the normal wording for a part on the page (replacing whatever was written for it). */
 export function writeNormal(editor, parts, index) {
+  return writePart(editor, parts, index, parts[index].normalHtml);
+}
+
+/** Put a paragraph on the page for a part (replacing whatever was written for it). */
+export function writePart(editor, parts, index, html) {
   if (!editor) return false;
   const part = parts[index];
   const loc = locate(editor, parts);
   const here = loc.at[part.key];
-  if (here) return editor.chain().insertContentAt({ from: here.pos, to: here.pos + here.size }, part.normalHtml).run();
+  if (here) return editor.chain().insertContentAt({ from: here.pos, to: here.pos + here.size }, html).run();
   const pos = insertPosFor(loc, parts, index);
-  return pos == null ? editor.chain().focus('end').insertContent(part.normalHtml).run() : editor.chain().insertContentAt(pos, part.normalHtml).run();
+  return pos == null ? editor.chain().focus('end').insertContent(html).run() : editor.chain().insertContentAt(pos, html).run();
 }
 
 /** Open a part for a finding: make sure its line is on the page, then select its wording so typing or dictating replaces it. */

@@ -39,6 +39,13 @@ export const en = {
   'rp.leftPart': '1 part not looked at', 'rp.leftParts': '{n} parts not looked at', 'rp.leftOne': 'One thing left: {a}.', 'rp.leftMany': '{n} things left: {list}.', 'rp.and': 'and', 'rp.takeNext': 'Take me to the next one',
   'rp.bitBlank': '1 empty box', 'rp.bitBlanks': '{n} empty boxes', 'rp.bitImpression': 'the impression is empty',
   'rp.switchParts': 'Use the part-by-part layout for this scan', 'rp.switchSure': 'This replaces what is on the page. Press again to do it.',
+  // Findings to pick, and the checks before signing
+  'fp.what': 'What did you see? Press one.', 'fp.other': 'Something else', 'fp.howBig': 'How big is it?', 'fp.whichSide': 'Which side?', 'fp.which': 'Which one?',
+  'fp.right': 'Right', 'fp.left': 'Left', 'fp.both': 'Both', 'fp.pad': 'Number pad', 'fp.del': 'Delete', 'fp.written': 'THIS IS WRITTEN FOR YOU', 'fp.added': 'Added to the impression:',
+  'fp.words': 'Change the words', 'fp.next': 'Next part: {name}', 'fp.done': 'Done',
+  'sc.title': 'Before you sign', 'sc.clear': 'Nothing left to look at', 'sc.one': 'Before you sign: 1 thing to look at', 'sc.many': 'Before you sign: {n} things to look at',
+  'sc.hint': 'The report was read for common slips. You decide on each one.', 'sc.add': 'Add it to the impression', 'sc.go': 'Take me there', 'sc.correct': 'It is correct',
+  'sc.back': 'Back to the report', 'sc.answer': 'Answer each one above, then', 'sc.sign': 'Go on to sign',
   'ft.label': 'Find any tool', 'ft.hint': 'Type what you want: table, bigger text, old report…', 'ft.none': 'Nothing by that name. Try another word.',
   'ft.table': 'Add a table', 'ft.font': 'Text size, font and colour', 'ft.spacing': 'Line spacing and alignment', 'ft.bullets': 'Bullet points', 'ft.numbers': 'Numbered list', 'ft.find': 'Find and replace a word',
   'ft.symbol': 'Add a symbol (°, ±, µ…)', 'ft.header': 'Header and footer', 'ft.undo': 'Undo', 'ft.redo': 'Redo', 'ft.nextBox': 'Go to the next empty box', 'ft.shortcuts': 'Keyboard shortcuts',

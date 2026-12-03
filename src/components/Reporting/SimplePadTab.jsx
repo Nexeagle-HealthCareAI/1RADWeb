@@ -4,7 +4,11 @@ import { C, FONT } from '../saral/tokens';
 import SearchableTemplatePicker from '../SearchableTemplatePicker';
 import { sanitizeReportHtml } from '../../utils/sanitizeHtml';
 import { NORMAL_FINDINGS } from '../NarrativeEditor/data/normalFindings';
-import { partsFor, readParts, writeNormal, startFinding, goToPart } from './reportParts';
+import { partsFor, readParts, writeNormal, writePart, startFinding, goToPart } from './reportParts';
+import { matchTemplate, lineFor, normalHtml, sentenceFor, impressionFor, findingHtml, updateImpression, sexOf } from './smartFindings';
+import { runChecks } from './reportChecks';
+import FindingPicker from './FindingPicker';
+import SignChecks from './SignChecks';
 
 // ── Ready sentences — the normal-findings library cut into single sentences ──
 const MOD_ALIAS = { 'X-RAY': 'XRAY', XRAY: 'XRAY', CR: 'XRAY', DX: 'XRAY', US: 'US', USG: 'US', ULTRASOUND: 'US', CT: 'CT', MRI: 'MRI', MR: 'MRI' };
@@ -35,6 +39,15 @@ function readySetsFor(modality, studyName) {
 const BLANK_RE = /\[[^\][\n]{0,80}\]|_{3,}|\*{3,}/g;
 const countBlanks = (html) => (plain(html).match(BLANK_RE) || []).length;
 const NO_PARTS = [];
+const NO_PICKS = {};
+const NO_IDS = [];
+// State that belongs to one report: it starts again by itself when another report opens.
+function useKeyed(key, initial) {
+  const [box, setBox] = React.useState({ key, v: initial });
+  const v = box.key === key ? box.v : initial;
+  const set = (x) => setBox(b => ({ key, v: typeof x === 'function' ? x(b.key === key ? b.v : initial) : x }));
+  return [v, set];
+}
 
 /**
  * Report pad — the simple reporting tab (Saral look). One rule: the doctor sees
@@ -117,7 +130,11 @@ export default function SimplePadTab({
     const tpl = (templates || []).find(x => String(x.id) === String(selectedTemplateId));
     return tpl ? (tpl.content || tpl.Content || '') : '';
   }, [templates, selectedTemplateId]);
-  const partSet = React.useMemo(() => partsFor({ templateHtml: selectedTemplateHtml, modality, studyName }), [selectedTemplateHtml, modality, studyName]);
+  // The built-in scan with findings to pick, when one fits this study.
+  const sex = sexOf(patient?.patientGender ?? patient?.gender);
+  const smart = React.useMemo(() => matchTemplate({ modality, studyName, sex }), [modality, studyName, sex]);
+  const smartHtml = React.useMemo(() => (smart ? normalHtml(smart) : ''), [smart]);
+  const partSet = React.useMemo(() => partsFor({ templateHtml: selectedTemplateHtml, modality, studyName, smartHtml, smartLabel: smart?.title || '' }), [selectedTemplateHtml, modality, studyName, smartHtml, smart]);
   // The built-in list is only offered when it fits the page: an empty page, or a
   // page already written with these labels. A layout written as plain prose
   // keeps the page as it is (pressing Normal would say everything twice).
@@ -165,11 +182,49 @@ export default function SimplePadTab({
     writeNormal(getEditor && getEditor(), parts, i);
     setOpenFinding(null);
     setConfirmed([...confirmed.filter(k => k !== part.key), part.key]);
+    const line = lineFor(smart, part.name);
+    if (line) { setImpression(updateImpression(impression, line, '', smart)); dropPick(part.key); }
+    if (openPick === part.key) setOpenPick(null);
+  };
+  // ── Findings to pick ────────────────────────────────────────────────────
+  // picks: part key → { label, ans } for parts written by pressing a choice.
+  const [openPick, setOpenPick] = useKeyed(reportKey, null);
+  const [picks, setPicks] = useKeyed(reportKey, NO_PICKS);
+  const dropPick = (key) => setPicks(p => { if (!(key in p)) return p; const n = { ...p }; delete n[key]; return n; });
+  const writePick = (i, line, finding, ans) => {
+    const part = parts[i];
+    const sentence = sentenceFor(finding, ans, smart.group, line.name);
+    writePart(getEditor && getEditor(), parts, i, findingHtml(part.name, sentence));
+    setImpression(updateImpression(impression, line, impressionFor(finding, ans), smart));
+    setPicks(p => ({ ...p, [part.key]: { label: finding.label, ans } }));
+    setConfirmed(confirmed.filter(k => k !== part.key));
+  };
+  const typeFinding = (i) => {
+    const part = parts[i];
+    if (startFinding(getEditor && getEditor(), parts, i)) { setOpenFinding(part.key); setConfirmed(confirmed.filter(k => k !== part.key)); }
   };
   const pressFinding = (i) => {
     const part = parts[i];
     if (isFinalized) return;
-    if (startFinding(getEditor && getEditor(), parts, i)) { setOpenFinding(part.key); setConfirmed(confirmed.filter(k => k !== part.key)); }
+    const line = lineFor(smart, part.name);
+    if (line && line.findings.length) {
+      const opening = openPick !== part.key;
+      setOpenPick(opening ? part.key : null);
+      // Bring the part to the top of the list so its choices are in view.
+      if (opening) requestAnimationFrame(() => partRowRefs.current[part.key]?.scrollIntoView({ block: 'start' }));
+      return;
+    }
+    typeFinding(i);
+  };
+  const nextAfter = (i) => {
+    const order = [...parts.slice(i + 1), ...parts.slice(0, i)];
+    return order.find(p => !stateOf(p)) || null;
+  };
+  const goNext = (i) => {
+    const nxt = nextAfter(i);
+    const line = nxt && lineFor(smart, nxt.name);
+    setOpenPick(nxt && line && line.findings.length ? nxt.key : null);
+    if (nxt) { goToPart(getEditor && getEditor(), parts, parts.indexOf(nxt)); requestAnimationFrame(() => partRowRefs.current[nxt.key]?.scrollIntoView({ block: 'start' })); }
   };
   const restNormal = () => {
     if (isFinalized) return;
@@ -177,6 +232,9 @@ export default function SimplePadTab({
     const add = [];
     parts.forEach((part, i) => { if (!stateOf(part)) { writeNormal(ed, parts, i); add.push(part.key); } });
     setConfirmed([...new Set([...confirmed, ...add])]);
+    setOpenPick(null);
+    // Everything normal and nothing written yet: the scan's own normal impression.
+    if (smart?.normalImpression && !String(impression || '').trim() && !parts.some(p => stateOf(p) === 'f') && !/\[/.test(smart.normalImpression)) setImpression(smart.normalImpression);
   };
   const [panel, setPanel] = React.useState('parts'); // 'parts' | 'ready'
   const [drawer, setDrawer] = React.useState(false); // tablets: the parts column slides in over the page
@@ -241,7 +299,7 @@ export default function SimplePadTab({
     { label: t('rp.ready'), keys: 'ready sentences normal phrases lines', run: () => setPanel('ready') },
     parts.length > 0 && { label: t('rp.partsTitle'), keys: 'parts organs normal finding go through', run: () => setPanel('parts') },
     { label: t('ft.shortcuts'), keys: 'keyboard shortcuts keys help', run: fire('narrative-editor:open-shortcuts') },
-    !isFinalized && canSign && { label: t('rp.sign'), keys: 'sign finish final done', run: () => window.dispatchEvent(new CustomEvent('narrative-editor:open-finalize')) },
+    !isFinalized && canSign && { label: t('rp.sign'), keys: 'sign finish final done', run: () => openSign() },
   ].filter(Boolean);
   const [toolQ, setToolQ] = React.useState('');
   const [toolOpen, setToolOpen] = React.useState(false);
@@ -252,9 +310,26 @@ export default function SimplePadTab({
   }, [toolQ, TOOLS.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const runTool = (x) => { setToolOpen(false); setToolQ(''); try { x.run(); } catch { /* editor not ready */ } };
 
-  const openSign = React.useCallback(() => {
-    if (!isFinalized && canSign) window.dispatchEvent(new CustomEvent('narrative-editor:open-finalize'));
-  }, [isFinalized, canSign]);
+  // ── Checks before signing ───────────────────────────────────────────────
+  const [checkSheet, setCheckSheet] = useKeyed(reportKey, false);
+  const [okChecks, setOkChecks] = useKeyed(reportKey, NO_IDS);
+  const checks = React.useMemo(() => {
+    if (isFinalized) return [];
+    const abnormal = parts.filter(p => read[p.key] === 'changed');
+    const expected = abnormal.map(p => {
+      const pk = picks[p.key];
+      const line = pk && lineFor(smart, p.name);
+      const f = line && line.findings.find(x => x.label === pk.label);
+      return f ? impressionFor(f, pk.ans) : '';
+    }).filter(x => x && !/\[/.test(x));
+    return runChecks({ findingsHtml: editorText, impression, sex, abnormalParts: abnormal.map(p => p.name), expected }).filter(c => !okChecks.includes(c.id));
+  }, [editorText, impression, sex, parts, read, picks, smart, okChecks, isFinalized]);
+  const goSign = () => window.dispatchEvent(new CustomEvent('narrative-editor:open-finalize'));
+  const openSign = () => {
+    if (isFinalized || !canSign) return;
+    if (checks.length) { setCheckSheet(true); return; }
+    goSign();
+  };
 
   const onKeyDown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); openSign(); }
@@ -420,7 +495,7 @@ export default function SimplePadTab({
         {/* Go through each part (or ready sentences when the layout has no parts) */}
         {isTablet && drawer && <div onClick={() => setDrawer(false)} style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(17,24,39,0.35)' }} />}
         {(!isTablet || drawer) && (
-          <aside aria-label={t('rp.partsTitle')} data-testid="pad-parts" style={{ flex: 'none', width: isTablet ? 'min(340px, 88vw)' : 'clamp(270px, 21%, 320px)', background: 'white', border: `1px solid ${C.line}`, borderRadius: isTablet ? '16px 0 0 16px' : 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0,
+          <aside aria-label={t('rp.partsTitle')} data-testid="pad-parts" style={{ flex: 'none', width: isTablet ? 'min(380px, 92vw)' : 'clamp(280px, 22%, 330px)', background: 'white', border: `1px solid ${C.line}`, borderRadius: isTablet ? '16px 0 0 16px' : 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0,
             ...(isTablet ? { position: 'fixed', top: 0, right: 0, bottom: 0, zIndex: 41, boxShadow: '-12px 0 40px rgba(17,24,39,.25)' } : null) }}>
             {isTablet && (
               <button type="button" onClick={() => setDrawer(false)} style={{ margin: '10px 10px 0', minHeight: 44, borderRadius: 10, border: `1px solid ${C.lineStrong}`, background: 'white', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', color: C.ink }}>{t('rp.close')}</button>
@@ -437,7 +512,8 @@ export default function SimplePadTab({
                   {parts.map((part, i) => {
                     const v = stateOf(part);
                     return (
-                      <div key={part.key} data-testid="part-row" data-state={v || 'todo'} ref={el => { partRowRefs.current[part.key] = el; }}
+                      <React.Fragment key={part.key}>
+                      <div data-testid="part-row" data-state={v || 'todo'} ref={el => { partRowRefs.current[part.key] = el; }}
                         style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 6px', borderRadius: 12, border: `1px solid ${v === 'f' ? '#FDBA74' : '#F3F4F6'}`, background: v === 'f' ? '#FFF7ED' : 'white', flex: 'none' }}>
                         <span aria-hidden="true" style={{ flex: 'none', width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, background: v === 'n' ? '#DCFCE7' : v === 'f' ? '#C2410C' : '#F3F4F6', color: v === 'n' ? C.ok : v === 'f' ? 'white' : '#9CA3AF' }}>{v === 'n' ? '✓' : v === 'f' ? '!' : ''}</span>
                         <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => goToPart(getEditor && getEditor(), parts, i)} title={part.name}
@@ -447,6 +523,22 @@ export default function SimplePadTab({
                         <button type="button" aria-pressed={v === 'f'} disabled={isFinalized} onMouseDown={e => e.preventDefault()} onClick={() => pressFinding(i)}
                           style={{ ...pill, ...(v === 'f' ? { background: '#C2410C', color: 'white', border: '1px solid #C2410C' } : { background: 'white', color: '#9A3412', border: '1px solid #FDBA74' }) }}>{t('rp.finding')}</button>
                       </div>
+                      {openPick === part.key && !isFinalized && (() => {
+                        const line = lineFor(smart, part.name);
+                        if (!line) return null;
+                        const pk = picks[part.key];
+                        const f = pk && line.findings.find(x => x.label === pk.label);
+                        return (
+                          <FindingPicker line={line} group={smart.group} picked={pk?.label || null} ans={pk?.ans || {}}
+                            sentence={f ? sentenceFor(f, pk.ans, smart.group, line.name) : ''} impLine={f ? impressionFor(f, pk.ans) : ''}
+                            onPick={(finding) => writePick(i, line, finding, {})}
+                            onAnswer={(id, value) => { if (f) writePick(i, line, f, { ...pk.ans, [id]: value }); }}
+                            onOther={() => { setOpenPick(null); dropPick(part.key); typeFinding(i); }}
+                            onWords={() => { setOpenPick(null); typeFinding(i); }}
+                            onNext={() => goNext(i)} nextName={nextAfter(i)?.name || ''} />
+                        );
+                      })()}
+                      </React.Fragment>
                     );
                   })}
                 </div>
@@ -573,6 +665,14 @@ export default function SimplePadTab({
       </div>
       {visionDraft?.open && (
         <VisionDraftSheet draft={visionDraft} onApply={onApplyVisionDraft} onDiscard={onDiscardVisionDraft} />
+      )}
+      {checkSheet && !isFinalized && (
+        <SignChecks checks={checks}
+          onCorrect={(c) => setOkChecks(list => [...list, c.id])}
+          onAdd={(c) => setImpression([String(impression || '').trim(), c.fix.addLine].filter(Boolean).join('\n'))}
+          onGo={(c) => { setCheckSheet(false); if (c.where === 'impression') impressionRef.current?.focus(); else getEditor?.()?.commands?.focus?.(); }}
+          onBack={() => setCheckSheet(false)}
+          onSign={() => { setCheckSheet(false); goSign(); }} />
       )}
     </div>
   );
