@@ -249,6 +249,13 @@ jobs:
                     path *.js *.css *.png *.jpg *.ico *.woff2 *.svg
                 }
                 header @static Cache-Control "public, immutable, max-age=31536000"
+                # The page itself must never be served from the browser's cache: it
+                # names the script files of the current build. Without this, people
+                # keep the previous version after a deploy until they clear the cache.
+                @page {
+                    not path /api/* *.js *.css *.png *.jpg *.ico *.woff2 *.svg *.json *.map *.wasm
+                }
+                header @page Cache-Control "no-cache"
             }
             CADDY
             docker rm -f easyrad-web-dev 2>/dev/null || true
