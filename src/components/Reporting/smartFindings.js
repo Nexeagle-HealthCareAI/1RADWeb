@@ -1,4 +1,5 @@
-import TEMPLATES from './smartTemplates.json';
+import BASE from './smartTemplates.json';
+import EXTRA from './smartExtra';
 import SENTENCES from './smartSentences';
 
 /**
@@ -10,9 +11,26 @@ import SENTENCES from './smartSentences';
  * (a size, a side, a grade). Nothing here talks to the server.
  */
 
+// Other names centres use for a built-in scan.
+const MORE_NAMES = {
+  'usg-abdomen-f': ['USG Upper Abdomen'],
+  'usg-neck-nodes': ['USG Parotid', 'USG Salivary Glands', 'USG Submandibular'],
+  'xray-ankle-foot': ['X-Ray Heel', 'X-Ray Calcaneum'],
+  'xray-wrist-hand': ['X-Ray Wrist Joint'],
+};
+const pick = (id, names) => BASE.find(t => t.id === id).lines.filter(l => names.includes(l.name));
+const TEMPLATES = [
+  ...BASE.map(t => (MORE_NAMES[t.id] ? { ...t, services: [...t.services, ...MORE_NAMES[t.id]] } : t)),
+  { id: 'usg-pelvis-m', group: 'USG', title: 'USG pelvis — male', services: ['USG Pelvis', 'USG Lower Abdomen'], sex: 'M', normalImpression: 'Normal pelvic ultrasound.', lines: pick('usg-abdomen-m', ['Urinary bladder', 'Prostate', 'Free fluid']) },
+  ...EXTRA,
+];
+
 const GROUP_OF = { US: 'USG', USG: 'USG', ULTRASOUND: 'USG', XRAY: 'XRAY', 'X-RAY': 'XRAY', CR: 'XRAY', DX: 'XRAY', DR: 'XRAY', CT: 'CT', MRI: 'MRI', MR: 'MRI', MG: 'MG', MAMMO: 'MG', MAMMOGRAPHY: 'MG', DEXA: 'DEXA', BMD: 'DEXA' };
 const STOP = new Set(['usg', 'us', 'ultrasound', 'sonography', 'x', 'ray', 'xray', 'ct', 'cect', 'ncct', 'mri', 'mr', 'of', 'the', 'and', 'with', 'without', 'scan', 'plain', 'contrast', 'both', 'study', 'ap', 'pa', 'lateral', 'view', 'views']);
 const SAME = { brain: 'head', thorax: 'chest', lung: 'chest', lumbar: 'ls', lumbosacral: 'ls', abd: 'abdomen', abdominal: 'abdomen', pelvic: 'pelvis', obs: 'obstetric', pregnancy: 'obstetric', antenatal: 'obstetric', transvaginal: 'tvs', knees: 'knee', hips: 'hip', breasts: 'breast', testes: 'scrotum', mammogram: 'mammography', spinal: 'spine', dorsal: 'thoracic', paranasal: 'pns', sinuses: 'pns', cspine: 'cervical' };
+// A study with one of these words is a different examination: it only fits a scan that names it too.
+const SPECIAL = new Set(['angiography', 'angiogram', 'angio', 'venography', 'venogram', 'urography', 'enterography', 'enteroclysis', 'doppler', 'guided', 'fnac', 'biopsy', 'perfusion', 'arthrogram', 'arthrography', 'fistulogram', 'spectroscopy', 'coronary', 'aortogram', 'tractography', 'elastography', 'cisternography', 'myelography', 'whole', 'screening']);
+const WHOLE_OK = new Set(['abdomen']);
 const wordsOf = (s) => [...new Set(String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !STOP.has(w)).map(w => SAME[w] || w))];
 
 function groupFor(modality, studyName) {
@@ -46,6 +64,8 @@ export function matchTemplate({ modality, studyName, sex }) {
       const hit = have.filter(w => want.includes(w)).length;
       // Every word of the service is in the study name, or the other way round.
       if (hit !== have.length && hit !== want.length) continue;
+      // "CT angiography brain" is not a plain CT head; "whole spine" is not one region.
+      if (want.some(w => SPECIAL.has(w) && !have.includes(w) && !(w === 'whole' && want.some(x => WHOLE_OK.has(x))))) continue;
       const score = hit * 10 - Math.abs(have.length - want.length) + (tpl.sex && sx ? 1 : 0);
       if (hit > 0 && (!best || score > best.score)) best = { tpl, score };
     }
@@ -140,7 +160,7 @@ export function sentenceFor(finding, ans, group, lineName) {
   if (own) return fill(own, ans);
   // No hand-written sentence yet: the name on the button, with its values.
   let s = finding.label;
-  const hasSide = /\[(R\/L|side)\]/i.test(s);
+  const hasSide = /\[(R\/L|side)\]/i.test(s) || /\[right\/left(\/bilateral)?\]/i.test(finding.imp);
   s = s.replace(/\s*\[(R\/L|side)\]/gi, '');
   s = s.replace(/\s*\[(mm|cm|ml|cc|HU)\]/g, (m, u) => `, ${String(ans?.[u] ?? '').trim() || '[ ]'} ${u}`);
   s = s.replace(/\s*\[zone\]/g, () => `, ${ans?.zone || '[ ]'} zone`).replace(/\s*\[territory\]/g, ', [ ] territory');

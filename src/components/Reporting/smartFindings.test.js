@@ -3,9 +3,37 @@ import { matchTemplate, lineFor, asksOf, sentenceFor, impressionFor, updateImpre
 import { runChecks } from './reportChecks';
 
 describe('built-in scans', () => {
-  it('has 43 scans, each with parts', () => {
-    expect(ALL_TEMPLATES.length).toBe(43);
-    expect(ALL_TEMPLATES.every(t => t.lines.length >= 2 && t.id)).toBe(true);
+  it('has 75 scans, each with parts and its own id', () => {
+    expect(ALL_TEMPLATES.length).toBe(75);
+    expect(ALL_TEMPLATES.every(t => t.lines.length >= 2 && t.id && t.normalImpression)).toBe(true);
+    expect(new Set(ALL_TEMPLATES.map(t => t.id)).size).toBe(ALL_TEMPLATES.length);
+  });
+  it('a different examination does not borrow a plain scan', () => {
+    expect(matchTemplate({ modality: 'CT', studyName: 'CT Angiography Brain' })).toBe(null);
+    expect(matchTemplate({ modality: 'MRI', studyName: 'MR Angiography Brain' })).toBe(null);
+    expect(matchTemplate({ modality: 'MRI', studyName: 'MRI Whole Spine' })).toBe(null);
+    expect(matchTemplate({ modality: 'US', studyName: 'USG Guided FNAC Thyroid' })).toBe(null);
+    expect(matchTemplate({ modality: 'US', studyName: 'USG Whole Abdomen', sex: 'M' }).id).toBe('usg-abdomen-m');
+  });
+  it('finds the scans added from shared parts', () => {
+    const id = (modality, studyName, sex) => matchTemplate({ modality, studyName, sex })?.id;
+    expect(id('XRAY', 'X-Ray Elbow AP/Lat')).toBe('xray-elbow');
+    expect(id('XRAY', 'X-Ray Heel')).toBe('xray-ankle-foot');
+    expect(id('XRAY', 'HSG', 'F')).toBe('xray-hsg');
+    expect(id('US', 'Follicular Study', 'F')).toBe('usg-follicular');
+    expect(id('US', 'Renal Doppler')).toBe('usg-doppler-renal');
+    expect(id('US', 'USG Upper Abdomen', 'F')).toBe('usg-abdomen-f');
+    expect(id('US', 'USG Lower Abdomen', 'M')).toBe('usg-pelvis-m');
+    expect(id('CT', 'CT Cervical Spine')).toBe('ct-c-spine');
+    expect(id('MRI', 'MRCP')).toBe('mri-mrcp');
+    expect(id('MRI', 'MRI Both Hips')).toBe('mri-hip');
+  });
+  it('a side asked only by the impression is written on the page too', () => {
+    const t = matchTemplate({ modality: 'MRI', studyName: 'MRI Hip' });
+    const f = lineFor(t, 'Labrum').findings[0];
+    expect(asksOf(f, 'MRI', 'Labrum')).toEqual([{ id: 'side', kind: 'side', both: false }]);
+    expect(sentenceFor(f, { side: 'L' }, 'MRI', 'Labrum')).toBe('Left labral tear.');
+    expect(impressionFor(f, { side: 'L' })).toBe('Left acetabular labral tear.');
   });
   it('picks the scan by name, modality and sex', () => {
     expect(matchTemplate({ modality: 'US', studyName: 'USG Whole Abdomen', sex: 'Female' }).id).toBe('usg-abdomen-f');
