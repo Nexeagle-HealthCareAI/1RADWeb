@@ -399,7 +399,7 @@ export default function SimplePadTab({
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
           {t(backTo === 'pacs' ? 'rp.backPacs' : 'rp.backReports')}
         </button>
-        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+        <div style={{ flex: services.length > 1 ? '1 1 170px' : '1 1 240px', minWidth: 0 }}>
           <div style={{ fontSize: 17, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {String(patient?.patientName || '…').replace(/\^+/g, ' ').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase())}
             <span style={{ fontWeight: 500, color: C.muted }}>{[who ? ` · ${who}` : '', token ? ` · Token ${token}` : ''].join('')}</span>
@@ -418,7 +418,7 @@ export default function SimplePadTab({
           return (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
               <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
-                style={{ height: 44, maxWidth: 190, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+                style={{ height: 44, maxWidth: 170, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
                 {lines.map((l, i) => <option key={l.id} value={l.id}>{t('rp.testN', { n: i + 1, m: lines.length })}: {l.modality} · {l.serviceName} · {isDone(l) ? t('rp.testSigned') : t('rp.testOpen')}</option>)}
               </select>
               <span data-testid="tests-count" role="status" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '0 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, background: left ? '#FFF7ED' : C.okSoft, color: left ? C.dueInk : C.ok, border: `1px solid ${left ? '#FED7AA' : '#86EFAC'}`, whiteSpace: 'nowrap' }}>
@@ -434,7 +434,7 @@ export default function SimplePadTab({
           </button>
         )}
         {!isTablet && (
-          <div style={{ flex: services.length > 1 ? '1 1 190px' : '1 1 300px', minWidth: services.length > 1 ? 160 : undefined, maxWidth: 420, position: 'relative' }}>
+          <div style={{ flex: services.length > 1 ? '1 1 150px' : '1 1 300px', minWidth: services.length > 1 ? 140 : undefined, maxWidth: 420, position: 'relative' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, border: '2px solid #C7D2FE', background: '#F8FAFF', borderRadius: 12, padding: '0 14px', boxSizing: 'border-box' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.primary} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input type="search" data-testid="find-tool" aria-label={t('ft.label')} placeholder={t('ft.hint')} value={toolQ}
