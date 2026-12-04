@@ -134,9 +134,31 @@ export function writePart(editor, parts, index, html) {
   const part = parts[index];
   const loc = locate(editor, parts);
   const here = loc.at[part.key];
-  if (here) return editor.chain().insertContentAt({ from: here.pos, to: here.pos + here.size }, html).run();
-  const pos = insertPosFor(loc, parts, index);
-  return pos == null ? editor.chain().focus('end').insertContent(html).run() : editor.chain().insertContentAt(pos, html).run();
+  const pos = here ? null : insertPosFor(loc, parts, index);
+  const done = here ? editor.chain().insertContentAt({ from: here.pos, to: here.pos + here.size }, html).run()
+    : pos == null ? editor.chain().focus('end').insertContent(html).run() : editor.chain().insertContentAt(pos, html).run();
+  dropEmptyImpressionHeading(editor);
+  return done;
+}
+
+/**
+ * The impression is written in its own box and printed from there. A bare
+ * "IMPRESSION:" heading left at the end of the page, with nothing under it,
+ * would print as an empty heading, so it is taken off.
+ */
+export function dropEmptyImpressionHeading(editor) {
+  if (!editor) return false;
+  const doc = editor.state.doc;
+  const isHeading = (node) => node.isTextblock && /^impression\s*:?$/i.test(node.textContent.replace(/\u00a0/g, ' ').trim());
+  // from: where a bare heading starts, while nothing but empty lines has followed it
+  let from = null;
+  doc.forEach((node, pos) => {
+    if (isHeading(node)) from = pos;
+    else if (from != null && (node.textContent.trim() || !node.isTextblock)) from = null;
+  });
+  // never empty the whole page
+  if (from == null || from === 0) return false;
+  return editor.chain().deleteRange({ from, to: doc.content.size }).run();
 }
 
 /** Open a part for a finding: make sure its line is on the page, then select its wording so typing or dictating replaces it. */

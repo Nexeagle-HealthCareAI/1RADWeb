@@ -99,7 +99,7 @@ export default [
   ]),
   scan('xray-neck-lateral', 'XRAY', 'X-ray neck lateral (soft tissue)', ['X-Ray Neck Lateral', 'X-Ray Soft Tissue Neck', 'X-Ray Nasopharynx'], 'Normal soft tissue radiograph of the neck.', [
     ['Prevertebral soft tissue', 'Prevertebral soft tissue thickness is normal.', [['Thickened', 'Prevertebral soft tissue thickening — retropharyngeal collection to be excluded.']]],
-    ['Airway', 'Airway is normal in calibre. Adenoids are not enlarged.', [['Adenoid hypertrophy', 'Adenoid hypertrophy with narrowing of the nasopharyngeal airway.'], ['Foreign body', 'Radio-opaque foreign body in the [ ].'], ['Swollen epiglottis', 'Swollen epiglottis — epiglottitis to be considered; urgent clinical correlation.']]],
+    ['Airway', 'Airway is normal in calibre. Adenoids are not enlarged.', [['Adenoid hypertrophy', 'Adenoid hypertrophy.'], ['Foreign body', 'Radio-opaque foreign body in the [ ].'], ['Swollen epiglottis', 'Swollen epiglottis — epiglottitis to be considered; urgent clinical correlation.']]],
     ['Cervical spine', 'Visualised cervical spine is normal.', [['Loss of lordosis', 'Loss of cervical lordosis.'], ['Degenerative changes', 'Cervical spondylosis.']]],
   ]),
   scan('xray-hsg', 'XRAY', 'Hysterosalpingography (HSG)', ['HSG', 'Hysterosalpingography', 'Hysterosalpingogram'], 'Normal uterine cavity with bilateral free peritoneal spill.', [
@@ -110,7 +110,7 @@ export default [
   scan('xray-ivp', 'XRAY', 'Intravenous pyelography (IVP)', ['IVP', 'IVU', 'Intravenous Pyelography', 'Intravenous Urography'], 'Normal intravenous pyelogram.', [
     ['Plain film', 'No radio-opaque calculus along the urinary tract.', [['Calculus', '[Right/Left] radio-opaque calculus.']]],
     ['Kidneys / excretion', 'Both kidneys show prompt and symmetrical excretion with normal pelvicalyceal systems.', [['Hydronephrosis', '[Right/Left] hydroureteronephrosis.'], ['Delayed excretion', 'Delayed excretion by the [right/left] kidney.'], ['Non-excreting kidney', 'Non-excreting [right/left] kidney.'], ['Duplex system', '[Right/Left] duplex collecting system.']]],
-    ['Ureters', 'Both ureters are normal in course and calibre.', [['Ureteric calculus', '[Right/Left] ureteric calculus with obstruction.'], ['Stricture', '[Right/Left] ureteric stricture.']]],
+    ['Ureters', 'Both ureters are normal in course and calibre.', [['Ureteric calculus', '[Right/Left] ureteric calculus.'], ['Stricture', '[Right/Left] ureteric stricture.']]],
     ['Urinary bladder', 'Urinary bladder is normal in outline with no filling defect. Post-void residue is insignificant.', [['Filling defect', 'Bladder filling defect — cystoscopy suggested.'], ['Significant residue', 'Significant post-void residue.']]],
   ]),
 
@@ -127,7 +127,7 @@ export default [
     ['Renal veins', 'Both renal veins are patent.', [['Thrombosis', '[Right/Left] renal vein thrombosis.']]],
   ]),
   scan('usg-doppler-ll-arterial', 'USG', 'Doppler — lower limb arterial', ['Arterial Doppler Lower Limb', 'Lower Limb Arterial Doppler', 'Arterial Doppler'], 'Normal arterial Doppler study of the lower limb.', [
-    ['Femoral arteries', 'Common femoral and superficial femoral arteries show normal triphasic flow. No plaque or stenosis.', [['Plaque, no stenosis', 'Atherosclerotic plaques without significant stenosis.'], ['Stenosis', 'Significant stenosis of the [ ] artery.'], ['Occlusion', 'Occlusion of the [ ] artery with distal reformation.']]],
+    ['Femoral arteries', 'Common femoral and superficial femoral arteries show normal triphasic flow. No plaque or stenosis.', [['Plaque, no stenosis', 'Atherosclerotic plaques without significant stenosis.'], ['Stenosis', 'Significant stenosis of the [ ] artery.'], ['Occlusion', 'Occlusion of the [ ] artery .']]],
     ['Popliteal artery', 'Popliteal artery shows normal triphasic flow.', [['Monophasic flow', 'Monophasic flow in the popliteal artery — proximal disease.'], ['Aneurysm [mm]', 'Popliteal artery aneurysm ([mm]).']]],
     ['Tibial arteries', 'Anterior and posterior tibial arteries show normal flow up to the ankle.', [['Damped flow', 'Damped flow in the tibial arteries — peripheral arterial disease.'], ['Absent flow', 'Absent flow in the [ ] artery.']]],
   ]),
@@ -160,7 +160,7 @@ export default [
     ['Airway / bones', 'Airway is patent. Visualised bones are normal.', [['Airway narrowing', 'Airway narrowing — urgent clinical correlation.']]],
   ]),
   scan('ct-temporal-bone', 'CT', 'CT temporal bones', ['CT Temporal Bone', 'HRCT Temporal Bone', 'CT Mastoid'], 'Normal CT of both temporal bones.', [
-    ['External / middle ear', 'External auditory canals are clear. Middle ear cavities and ossicles are normal on both sides.', [['Middle ear soft tissue', 'Soft tissue in the [right/left] middle ear — chronic otitis media.'], ['Cholesteatoma', '[Right/Left] cholesteatoma with ossicular erosion — ENT opinion.']]],
+    ['External / middle ear', 'External auditory canals are clear. Middle ear cavities and ossicles are normal on both sides.', [['Middle ear soft tissue', 'Soft tissue in the [right/left] middle ear — chronic otitis media.'], ['Cholesteatoma', '[Right/Left] cholesteatoma — ENT opinion.']]],
     ['Mastoids', 'Both mastoids are well pneumatised and clear.', [['Sclerotic', '[Right/Left/Bilateral] chronic mastoiditis.'], ['Opacified', '[Right/Left] mastoiditis.'], ['Coalescent', 'Coalescent mastoiditis — urgent ENT correlation.']]],
     ['Inner ear', 'Cochlea, vestibule, semicircular canals and internal auditory canals are normal.', [['Anomaly', 'Inner ear anomaly — [ ].']]],
     ['Bony walls', 'Tegmen, sinus plate and facial canal are intact.', [['Tegmen erosion', 'Tegmen erosion — MRI suggested.'], ['Fracture', '[Longitudinal/Transverse] temporal bone fracture.']]],
@@ -180,14 +180,14 @@ export default [
 
   // ── MRI ────────────────────────────────────────────────────────────────────
   scan('mri-d-spine', 'MRI', 'MRI dorsal spine', ['MRI Dorsal Spine', 'MRI Thoracic Spine', 'MRI D Spine'], 'No significant abnormality in the dorsal spine.', [
-    ['Alignment / vertebrae', 'Normal dorsal kyphosis. Vertebral bodies are normal in height and marrow signal.', [['Compression fracture', '[Acute/Old] [ ] compression fracture.'], ['Marrow lesion', 'Vertebral marrow lesion — [infective/neoplastic]; correlate.'], ['Spondylodiscitis', 'Spondylodiscitis at [ ] with paravertebral collection — tuberculous vs. pyogenic.']]],
+    ['Alignment / vertebrae', 'Normal dorsal kyphosis. Vertebral bodies are normal in height and marrow signal.', [['Compression fracture', '[Acute/Old] [ ] compression fracture.'], ['Marrow lesion', 'Vertebral marrow lesion — [infective/neoplastic]; correlate.'], ['Spondylodiscitis', 'Spondylodiscitis at [ ] — tuberculous vs. pyogenic.']]],
     ['Discs', 'Dorsal intervertebral discs are normal.', [['Disc bulge', 'Disc bulge at [ ].'], ['Protrusion', 'Disc protrusion at [ ] indenting the cord.']]],
     ['Cord', 'Dorsal cord is normal in calibre and signal. Conus ends at a normal level.', [['Cord compression', 'Cord compression at [ ] — neurosurgical opinion.'], ['Cord signal change', 'Cord signal change at [ ] — myelitis / demyelination; neurology correlation.'], ['Syrinx', 'Syrinx.']]],
     ['Paraspinal', 'Paraspinal soft tissues are normal.', [['Collection', 'Paraspinal collection.']]],
   ]),
   scan('mri-mrcp', 'MRI', 'MRCP', ['MRCP', 'MR Cholangiopancreatography', 'MRI MRCP'], 'Normal MRCP.', [
     ['Gall bladder', 'Gall bladder is normal. No calculus.', [['Calculi', 'Cholelithiasis.'], ['Post-cholecystectomy', '']]],
-    ['CBD', 'CBD is normal in calibre with no filling defect.', [['Calculus [mm]', 'Choledocholithiasis ([mm]) with upstream dilatation.'], ['Stricture', 'CBD stricture at [ ] — [benign/malignant]; ERCP suggested.'], ['Dilated, no cause seen', 'Dilated CBD without an obstructing lesion.']]],
+    ['CBD', 'CBD is normal in calibre with no filling defect.', [['Calculus [mm]', 'Choledocholithiasis ([mm]).'], ['Stricture', 'CBD stricture at [ ] — [benign/malignant]; ERCP suggested.'], ['Dilated, no cause seen', 'Dilated CBD without an obstructing lesion.']]],
     ['Intrahepatic ducts', 'Intrahepatic biliary radicles are not dilated.', [['Dilated', 'Intrahepatic biliary dilatation.'], ['Hilar block', 'Hilar biliary obstruction — cholangiocarcinoma to be excluded.']]],
     ['Pancreas / pancreatic duct', 'Pancreas and main pancreatic duct are normal.', [['Dilated duct', 'Dilated main pancreatic duct.'], ['Chronic pancreatitis', 'Chronic pancreatitis.'], ['Pancreas divisum', 'Pancreas divisum.'], ['Cystic lesion [mm]', 'Pancreatic cystic lesion ([mm]) — follow-up.']]],
     ['Liver', 'Liver is normal.', [['Focal lesion', 'Focal liver lesion — dynamic MRI suggested.']]],

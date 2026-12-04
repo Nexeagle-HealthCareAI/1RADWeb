@@ -600,8 +600,9 @@ export default function SimplePadTab({
             {String(patient?.patientName || '…').replace(/\^+/g, ' ').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase())}
             <span style={{ fontWeight: 500, color: C.muted }}>{[who ? ` · ${who}` : '', token ? ` · Token ${token}` : ''].join('')}</span>
           </div>
-          <div style={{ fontSize: 14, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {studyName || modality}{patient?.referredBy ? ` · ${t('rp.sentBy', { name: patient.referredBy })}` : ''}
+          {/* With several tests the test name is already in the list beside this, so the line is left for who sent the patient. */}
+          <div data-testid="pad-subline" title={[studyName || modality, patient?.referredBy ? t('rp.sentBy', { name: patient.referredBy }) : ''].filter(Boolean).join(' · ')} style={{ fontSize: 14, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {services.length > 1 && patient?.referredBy ? t('rp.sentBy', { name: patient.referredBy }) : <>{studyName || modality}{patient?.referredBy ? ` · ${t('rp.sentBy', { name: patient.referredBy })}` : ''}</>}
             {isFinalized ? <b style={{ color: C.ok }}> · {t('rp.signed')} · {reportStatus}</b> : null}
           </div>
         </div>
