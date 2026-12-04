@@ -388,10 +388,20 @@ export default function SimplePadTab({
   // single column with large buttons. step: a part's index, or 'end' for the
   // impression and signing; null follows the first part not looked at yet.
   const [phoneStep, setPhoneStep] = useKeyed(reportKey, null);
+  // After signing one test of a visit, the next unsigned test is one press away.
+  const testDone = (l) => (String(l.id) === String(activeServiceId) ? isFinalized : false) || ['REPORTED', 'COMPLETED', 'DELIVERED'].includes(String(l.status || '').toUpperCase());
+  const testLines = services.filter(l => l.id);
+  const nextTest = (() => {
+    if (!isFinalized || testLines.length < 2) return null;
+    const at = testLines.findIndex(l => String(l.id) === String(activeServiceId));
+    const order = [...testLines.slice(at + 1), ...testLines.slice(0, Math.max(0, at))];
+    return order.find(l => !testDone(l)) || null;
+  })();
   const [showPage, setShowPage] = React.useState(false);
   if (isPhone) {
     const firstTodo = parts.findIndex(pt => !stateOf(pt));
-    const step = !parts.length ? 'end' : phoneStep != null ? phoneStep : firstTodo === -1 ? 'end' : firstTodo;
+    // A signed report opens on its last screen: there is nothing left to go through.
+    const step = !parts.length || (isFinalized && phoneStep == null) ? 'end' : phoneStep != null ? phoneStep : firstTodo === -1 ? 'end' : firstTodo;
     const at = step === 'end' ? -1 : Math.min(step, parts.length - 1);
     const cur = at >= 0 ? parts[at] : null;
     const line = cur ? lineFor(smart, cur.name) : null;
@@ -422,9 +432,9 @@ export default function SimplePadTab({
           <div style={{ background: 'white', borderBottom: `1px solid ${C.line}`, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
             <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
               style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
-              {lines.map((l, i) => <option key={l.id} value={l.id}>{t('rp.testN', { n: i + 1, m: lines.length })}: {l.serviceName}</option>)}
+              {lines.map((l, i) => <option key={l.id} value={l.id}>{t('rp.testN', { n: i + 1, m: lines.length })}: {l.serviceName} · {testDone(l) ? t('rp.testSigned') : t('rp.testOpen')}</option>)}
             </select>
-            <span data-testid="tests-count" style={{ flex: 'none', fontSize: 13, fontWeight: 700, color: C.dueInk }}>{t('rp.testN', { n: Math.max(1, lines.findIndex(l => String(l.id) === String(activeServiceId)) + 1), m: lines.length })}</span>
+            <span data-testid="tests-count" style={{ flex: 'none', fontSize: 13, fontWeight: 700, color: C.dueInk }}>{lines.filter(testDone).length === lines.length ? t('rp.testsAll', { m: lines.length }) : t('rp.testsShort', { d: lines.filter(testDone).length, m: lines.length })}</span>
           </div>
         )}
         {parts.length > 0 && (
@@ -522,6 +532,12 @@ export default function SimplePadTab({
               <button type="button" data-testid="phone-next" onClick={() => go(nxt)}
                 style={{ ...big, flex: 1, background: C.primary, color: 'white', border: 0 }}>{nxt === 'end' ? t('ph.toSign') : t('fp.next', { name: parts[nxt].name })}</button>
             </>
+          ) : isFinalized && nextTest ? (
+            <>
+              <span style={{ ...big, flex: 'none', padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: C.okSoft, color: C.ok, cursor: 'default' }}>✓ {t('rp.signed')}</span>
+              <button type="button" data-testid="next-test" onClick={() => onPickService && onPickService(nextTest.id)}
+                style={{ ...big, flex: 1, minWidth: 0, background: C.primary, color: 'white', border: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 12px' }}>{t('rp.nextTest', { name: nextTest.serviceName })}</button>
+            </>
           ) : isFinalized ? (
             <span style={{ ...big, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: C.okSoft, color: C.ok, cursor: 'default' }}>{t('rp.signed')}</span>
           ) : !canSign ? (
@@ -594,7 +610,7 @@ export default function SimplePadTab({
             {parts.length ? `${t('rp.partsShort')} ${doneCount}/${parts.length}` : t('rp.ready')}
           </button>
         )}
-        {!isTablet && (
+        {!isTablet && !nextTest && (
           <div style={{ flex: services.length > 1 ? '1 1 150px' : '1 1 300px', minWidth: services.length > 1 ? 140 : undefined, maxWidth: 420, position: 'relative' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, border: '2px solid #C7D2FE', background: '#F8FAFF', borderRadius: 12, padding: '0 14px', boxSizing: 'border-box' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.primary} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -630,7 +646,15 @@ export default function SimplePadTab({
           {t('rp.printed')}
         </button>
         {isFinalized ? (
-          <span title={t('rp.signedNote')} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 46, padding: '0 18px', borderRadius: 12, background: C.okSoft, color: C.ok, fontSize: 16, fontWeight: 800 }}>✓ {t('rp.signed')}</span>
+          <>
+            <span title={t('rp.signedNote')} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 46, padding: '0 18px', borderRadius: 12, background: C.okSoft, color: C.ok, fontSize: 16, fontWeight: 800 }}>✓ {t('rp.signed')}</span>
+            {nextTest && (
+              <button type="button" data-testid="next-test" onClick={() => onPickService && onPickService(nextTest.id)}
+                style={{ minHeight: 46, maxWidth: 260, padding: '0 18px', borderRadius: 12, border: 'none', background: C.primary, color: 'white', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {t('rp.nextTest', { name: nextTest.serviceName })}
+              </button>
+            )}
+          </>
         ) : !canSign ? (
           <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: 46, padding: '0 16px', borderRadius: 12, background: C.ground, color: C.muted, border: `1.5px solid ${C.line}`, fontSize: 15, fontWeight: 700 }}>{t('rp.doctorSigns')}</span>
         ) : (
