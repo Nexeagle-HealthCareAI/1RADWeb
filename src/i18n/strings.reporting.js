@@ -41,7 +41,7 @@ export const en = {
   'rp.switchParts': 'Use the part-by-part layout for this scan', 'rp.switchSure': 'This replaces what is on the page. Press again to do it.',
   // Findings to pick, and the checks before signing
   'rp.testN': 'Test {n} of {m}', 'rp.testSigned': 'signed', 'rp.testOpen': 'not signed yet', 'rp.testsLeft': '{d} of {m} signed · {left} to go', 'rp.testsAll': 'All {m} signed', 'rp.testsShort': '{d} of {m} signed', 'rp.nextTest': 'Next test: {name}',
-  'ph.todo': 'Not looked at', 'ph.partN': 'Part {n} of {m}', 'ph.type': 'Type what you found', 'ph.seePage': 'See the report page', 'ph.hidePage': 'Hide the report page', 'ph.restNormal': 'All the rest normal', 'ph.toSign': 'Impression and sign',
+  'ph.todo': 'Not looked at', 'ph.opening': 'Opening the report…', 'ph.partN': 'Part {n} of {m}', 'ph.type': 'Type what you found', 'ph.seePage': 'See the report page', 'ph.hidePage': 'Hide the report page', 'ph.restNormal': 'All the rest normal', 'ph.toSign': 'Impression and sign',
   'fp.what': 'What did you see? Press one.', 'fp.other': 'Something else', 'fp.howBig': 'How big is it?', 'fp.whichSide': 'Which side?', 'fp.which': 'Which one?',
   'fp.right': 'Right', 'fp.left': 'Left', 'fp.both': 'Both', 'fp.pad': 'Number pad', 'fp.del': 'Delete', 'fp.written': 'THIS IS WRITTEN FOR YOU', 'fp.added': 'Added to the impression:',
   'fp.words': 'Change the words', 'fp.next': 'Next part: {name}', 'fp.done': 'Done',
@@ -122,7 +122,7 @@ export const hi = {
   'ft.shortcuts': "कीबोर्ड शॉर्टकट", 'rp.takeMe': "वहाँ ले चलें", 'rp.allDone': "भरने को कुछ बाकी नहीं। आप साइन कर सकते हैं।",
   // चुनने के नतीजे, साइन से पहले की जाँच, फ़ोन की स्क्रीन
   'rp.testN': "जाँच {n} / {m}", 'rp.testSigned': "साइन हो गई", 'rp.testOpen': "साइन बाकी", 'rp.testsLeft': "{m} में से {d} साइन · {left} बाकी", 'rp.testsAll': "सभी {m} साइन हो गईं", 'rp.testsShort': "{m} में से {d} साइन", 'rp.nextTest': "अगली जाँच: {name}",
-  'ph.todo': "देखा नहीं गया", 'ph.partN': "हिस्सा {n} / {m}", 'ph.type': "जो मिला वह लिखें", 'ph.seePage': "रिपोर्ट का पेज देखें", 'ph.hidePage': "रिपोर्ट का पेज छिपाएँ", 'ph.restNormal': "बाकी सब सामान्य", 'ph.toSign': "Impression और साइन",
+  'ph.todo': "देखा नहीं गया", 'ph.opening': "रिपोर्ट खुल रही है…", 'ph.partN': "हिस्सा {n} / {m}", 'ph.type': "जो मिला वह लिखें", 'ph.seePage': "रिपोर्ट का पेज देखें", 'ph.hidePage': "रिपोर्ट का पेज छिपाएँ", 'ph.restNormal': "बाकी सब सामान्य", 'ph.toSign': "Impression और साइन",
   'fp.what': "क्या दिखा? एक दबाएँ।", 'fp.other': "कुछ और", 'fp.howBig': "कितना बड़ा है?", 'fp.whichSide': "किस तरफ़?", 'fp.which': "कौन सा?",
   'fp.right': "दायाँ", 'fp.left': "बायाँ", 'fp.both': "दोनों", 'fp.pad': "नंबर पैड", 'fp.del': "मिटाएँ", 'fp.written': "यह आपके लिए लिखा गया", 'fp.added': "Impression में जोड़ा गया:",
   'fp.words': "शब्द बदलें", 'fp.next': "अगला हिस्सा: {name}", 'fp.done': "हो गया",
@@ -188,7 +188,7 @@ export const bn = {
   'ft.shortcuts': "কিবোর্ড শর্টকাট", 'rp.takeMe': "সেখানে নিয়ে চলুন", 'rp.allDone': "ভরার কিছু বাকি নেই। আপনি সই করতে পারেন।",
   // বেছে নেওয়ার ফলাফল, সইয়ের আগের যাচাই, ফোনের স্ক্রিন
   'rp.testN': "পরীক্ষা {n} / {m}", 'rp.testSigned': "সই হয়েছে", 'rp.testOpen': "সই বাকি", 'rp.testsLeft': "{m}টির মধ্যে {d}টি সই · {left}টি বাকি", 'rp.testsAll': "সব {m}টি সই হয়েছে", 'rp.testsShort': "{m}টির মধ্যে {d}টি সই", 'rp.nextTest': "পরের পরীক্ষা: {name}",
-  'ph.todo': "দেখা হয়নি", 'ph.partN': "অংশ {n} / {m}", 'ph.type': "যা পেয়েছেন লিখুন", 'ph.seePage': "রিপোর্টের পাতা দেখুন", 'ph.hidePage': "রিপোর্টের পাতা লুকান", 'ph.restNormal': "বাকি সব স্বাভাবিক", 'ph.toSign': "Impression ও সই",
+  'ph.todo': "দেখা হয়নি", 'ph.opening': "রিপোর্ট খুলছে…", 'ph.partN': "অংশ {n} / {m}", 'ph.type': "যা পেয়েছেন লিখুন", 'ph.seePage': "রিপোর্টের পাতা দেখুন", 'ph.hidePage': "রিপোর্টের পাতা লুকান", 'ph.restNormal': "বাকি সব স্বাভাবিক", 'ph.toSign': "Impression ও সই",
   'fp.what': "কী দেখলেন? একটি টিপুন।", 'fp.other': "অন্য কিছু", 'fp.howBig': "কত বড়?", 'fp.whichSide': "কোন দিকে?", 'fp.which': "কোনটি?",
   'fp.right': "ডান", 'fp.left': "বাম", 'fp.both': "দুই দিকেই", 'fp.pad': "নম্বর প্যাড", 'fp.del': "মুছুন", 'fp.written': "এটি আপনার জন্য লেখা হয়েছে", 'fp.added': "Impression-এ যোগ হয়েছে:",
   'fp.words': "শব্দ বদলান", 'fp.next': "পরের অংশ: {name}", 'fp.done': "হয়ে গেছে",

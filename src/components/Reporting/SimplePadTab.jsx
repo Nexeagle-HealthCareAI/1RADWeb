@@ -100,6 +100,7 @@ export default function SimplePadTab({
   getEditor,
   onWriteImpression,
   reportKey = '',
+  loading = false,
   onOpenViewer,
   onOpenTimeline,
 }) {
@@ -174,12 +175,17 @@ export default function SimplePadTab({
   const [openFinding, setOpenFinding] = React.useState(null);
   // picks: part key → { label, ans } for parts written by pressing a choice.
   const [openPick, setOpenPick] = useKeyed(reportKey, null);
-  const [picks, setPicks] = useKeyed(reportKey, NO_PICKS);
+  // Kept with the browser like the Normal ticks, so the name of a picked finding is still shown after the page is opened again.
+  const picksKey = reportKey ? `1rad_parts_picks:${reportKey}` : '';
+  const storedPicks = React.useMemo(() => { try { const v = JSON.parse(localStorage.getItem(picksKey) || 'null'); return v && typeof v === 'object' ? v : NO_PICKS; } catch { return NO_PICKS; } }, [picksKey]);
+  const [picksRaw, setPicks] = useKeyed(reportKey, null);
+  const picks = picksRaw || storedPicks;
+  React.useEffect(() => { if (!picksKey || picksRaw == null) return; try { localStorage.setItem(picksKey, JSON.stringify(picksRaw)); } catch { /* private window */ } }, [picksKey, picksRaw]);
   const read = React.useMemo(() => readParts(editorText, parts), [editorText, parts]);
   const stateOf = (part) => {
     const r = read[part.key];
     // A picked finding counts at once, before the page text has caught up, so "Mark all the rest normal" pressed straight after never writes over it.
-    if (picks[part.key] || r === 'changed' || r === 'empty' || openFinding === part.key && r !== 'missing') return 'f';
+    if ((picks[part.key] && (picksRaw || r === 'changed')) || r === 'changed' || r === 'empty' || openFinding === part.key && r !== 'missing') return 'f';
     if (r === 'same' && (confirmed.includes(part.key) || isFinalized)) return 'n';
     return null;
   };
@@ -198,13 +204,13 @@ export default function SimplePadTab({
   };
   // ── Findings to pick ────────────────────────────────────────────────────
   // picks: part key → { label, ans } for parts written by pressing a choice.
-  const dropPick = (key) => setPicks(p => { if (!(key in p)) return p; const n = { ...p }; delete n[key]; return n; });
+  const dropPick = (key) => setPicks(p0 => { const p = p0 || storedPicks; if (!(key in p)) return p; const n = { ...p }; delete n[key]; return n; });
   const writePick = (i, line, finding, ans) => {
     const part = parts[i];
     const sentence = sentenceFor(finding, ans, smart.group, line.name);
     writePart(getEditor && getEditor(), parts, i, findingHtml(part.name, sentence));
     setImpression(updateImpression(impression, line, impressionFor(finding, ans), smart));
-    setPicks(p => ({ ...p, [part.key]: { label: finding.label, ans } }));
+    setPicks(p => ({ ...(p || storedPicks), [part.key]: { label: finding.label, ans } }));
     setConfirmed(confirmed.filter(k => k !== part.key));
   };
   const typeFinding = (i) => {
@@ -388,6 +394,15 @@ export default function SimplePadTab({
   // single column with large buttons. step: a part's index, or 'end' for the
   // impression and signing; null follows the first part not looked at yet.
   const [phoneStep, setPhoneStep] = useKeyed(reportKey, null);
+  // The saved report reaches the page a moment after the screen opens. Until then the phone waits, so it never shows a finished report as not started.
+  const [settledKey, setSettledKey] = React.useState('');
+  const hasText = editorText.replace(/<[^>]+>/g, '').trim().length > 0;
+  React.useEffect(() => {
+    if (!isPhone || loading || settledKey === reportKey) return undefined;
+    const id = setTimeout(() => setSettledKey(reportKey), hasText ? 60 : 1500);
+    return () => clearTimeout(id);
+  }, [isPhone, loading, hasText, reportKey, settledKey]);
+  const phoneWaiting = isPhone && settledKey !== reportKey;
   // After signing one test of a visit, the next unsigned test is one press away.
   const testDone = (l) => (String(l.id) === String(activeServiceId) ? isFinalized : false) || ['REPORTED', 'COMPLETED', 'DELIVERED'].includes(String(l.status || '').toUpperCase());
   const testLines = services.filter(l => l.id);
@@ -447,7 +462,9 @@ export default function SimplePadTab({
         )}
 
         <main data-testid="phone-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {cur ? (
+          {phoneWaiting ? (
+            <div data-testid="phone-wait" role="status" style={{ padding: '40px 12px', textAlign: 'center', fontSize: 16, color: C.muted }}>{t('ph.opening')}</div>
+          ) : cur ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <h1 data-testid="phone-part" style={{ margin: 0, fontSize: 24, fontWeight: 700, flex: 1 }}>{cur.name}</h1>
@@ -525,7 +542,9 @@ export default function SimplePadTab({
         </main>
 
         <footer style={{ flex: 'none', background: 'white', borderTop: `1px solid ${C.line}`, padding: '10px 12px calc(10px + env(safe-area-inset-bottom))', display: 'flex', gap: 10 }}>
-          {cur ? (
+          {phoneWaiting ? (
+            <span style={{ minHeight: 54, flex: 1 }} />
+          ) : cur ? (
             <>
               <button type="button" data-testid="phone-rest" disabled={isFinalized || doneCount === parts.length} onClick={() => { restNormal(); go('end'); }}
                 style={{ ...big, flex: 1, fontSize: 15, background: C.okSoft, color: C.ok, border: '1px solid #86EFAC', opacity: doneCount === parts.length ? 0.5 : 1 }}>{t('ph.restNormal')}</button>

@@ -4019,6 +4019,7 @@ const ReportingPage = () => {
             paperCount={(originalAssets || []).length}
             getEditor={() => editorRef.current?.editor || null}
             onWriteImpression={(text) => handleAiAssist('impression', text)}
+            loading={loading}
             reportKey={`${studyId ? `study:${studyId}` : appointmentId || ''}:${activeServiceId || ''}`}
             onOpenViewer={() => handleSelectMainTab('DICOM')}
             onOpenTimeline={() => setEarlierOpen(true)}
