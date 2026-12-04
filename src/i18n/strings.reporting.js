@@ -41,6 +41,7 @@ export const en = {
   'rp.switchParts': 'Use the part-by-part layout for this scan', 'rp.switchSure': 'This replaces what is on the page. Press again to do it.',
   // Findings to pick, and the checks before signing
   'rp.testN': 'Test {n} of {m}', 'rp.testSigned': 'signed', 'rp.testOpen': 'not signed yet', 'rp.testsLeft': '{d} of {m} signed · {left} to go', 'rp.testsAll': 'All {m} signed',
+  'ph.todo': 'Not looked at', 'ph.partN': 'Part {n} of {m}', 'ph.type': 'Type what you found', 'ph.seePage': 'See the report page', 'ph.hidePage': 'Hide the report page', 'ph.restNormal': 'All the rest normal', 'ph.toSign': 'Impression and sign',
   'fp.what': 'What did you see? Press one.', 'fp.other': 'Something else', 'fp.howBig': 'How big is it?', 'fp.whichSide': 'Which side?', 'fp.which': 'Which one?',
   'fp.right': 'Right', 'fp.left': 'Left', 'fp.both': 'Both', 'fp.pad': 'Number pad', 'fp.del': 'Delete', 'fp.written': 'THIS IS WRITTEN FOR YOU', 'fp.added': 'Added to the impression:',
   'fp.words': 'Change the words', 'fp.next': 'Next part: {name}', 'fp.done': 'Done',

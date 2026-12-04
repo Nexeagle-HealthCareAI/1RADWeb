@@ -144,7 +144,7 @@ const ReportingPage = () => {
   const [activeMainTab, setActiveMainTab] = useState(
     // Desktop and tablet land on the Report pad (images | paper | sign); phones
     // keep the classic tabs. ?view=dicom still opens the viewer directly.
-    isInitialViewDicom ? 'DICOM' : (window.innerWidth >= 768 ? 'PAD' : 'REPORTING')
+    isInitialViewDicom ? 'DICOM' : 'PAD'
   ); // 'PAD', 'DICOM', 'REPORTING', 'TIMELINE'
   // True only while the DICOM tab is visible — defers ZIP download until the user
   // actually needs the viewer, avoiding a 200-500 MB download on every page open.
@@ -177,7 +177,8 @@ const ReportingPage = () => {
   // On phones the pad falls back to the classic tabs (it is a desktop/tablet
   // layout); rendering goes through effectiveMainTab below. Entering the pad
   // counts as "viewer visible" for the polling/hydration bookkeeping.
-  const effectiveMainTab = (activeMainTab === 'PAD' && isMobile) ? 'REPORTING' : activeMainTab;
+  // The pad has its own phone layout (one part to a screen), so a phone no longer falls back to the classic tabs.
+  const effectiveMainTab = activeMainTab;
   useEffect(() => {
     if (activeMainTab === 'PAD' && !isMobile) dicomTabActiveRef.current = true;
   }, [activeMainTab, isMobile]);
@@ -3910,7 +3911,7 @@ const ReportingPage = () => {
           </div>
         </div>
       </header>
-      ) : (
+      ) : effectiveMainTab === 'PAD' ? null : (
       <header style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '12px 16px', background: 'white', borderBottom: '1px solid #f1f5f9',
@@ -3952,7 +3953,7 @@ const ReportingPage = () => {
       {/* --- MAIN LAYOUT --- */}
       <div className="main-layout" style={{ 
         flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden',
-        paddingBottom: isMobile ? '64px' : '0' 
+        paddingBottom: isMobile && effectiveMainTab !== 'PAD' ? '64px' : '0' 
       }}>
 
         {/* DICOM TAB — MOBILE: simplified layout.
@@ -4038,6 +4039,7 @@ const ReportingPage = () => {
             handlePreviewPrint={handlePreviewPrint}
             handleSaveReport={handleSaveReport}
             isTablet={isTablet}
+            isPhone={isMobile}
             canSign={canSign}
             keyImageCount={keyImages.length}
             visionEnabled={visionEnabled}
@@ -4151,7 +4153,7 @@ const ReportingPage = () => {
           </div>
       
       {/* --- MOBILE BOTTOM NAV --- */}
-      {isMobile && (
+      {isMobile && effectiveMainTab !== 'PAD' && (
         <div style={{
           position: 'fixed', bottom: 0, left: 0, right: 0, height: '64px',
           background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
@@ -4161,6 +4163,7 @@ const ReportingPage = () => {
           boxShadow: '0 -4px 20px rgba(0,0,0,0.03)'
         }}>
           {[
+            { id: 'PAD',       label: 'Write',            icon: '✍️' },
             { id: 'DICOM',     label: 'Viewer',           icon: '🔍' },
             { id: 'REPORTING', label: 'Report',           icon: '📝' },
             { id: 'TIMELINE',  label: 'Timeline',         icon: '🕒' }

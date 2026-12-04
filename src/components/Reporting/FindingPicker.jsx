@@ -9,7 +9,7 @@ const shown = (label) => label.replace(/\s*\[[^\]]*\]/g, '').trim();
  * The choices for one part: the findings seen most often as large buttons,
  * the one or two things the picked finding has to ask, and the words it wrote.
  */
-export default function FindingPicker({ line, group, picked, ans, sentence, impLine, onPick, onAnswer, onOther, onWords, onNext, nextName }) {
+export default function FindingPicker({ line, group, picked, ans, sentence, impLine, onPick, onAnswer, onOther, onWords, onNext, nextName, hideNext = false }) {
   const finding = picked ? line.findings.find(f => f.label === picked) : null;
   const asks = finding ? asksOf(finding, group, line.name) : [];
   const numbers = asks.filter(a => a.kind === 'number');
@@ -83,7 +83,7 @@ export default function FindingPicker({ line, group, picked, ans, sentence, impL
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {finding && <button type="button" data-testid="finding-words" onMouseDown={e => e.preventDefault()} onClick={onWords} style={{ ...small, border: '1px solid #D1D5DB', background: 'white', color: '#111827' }}>{t('fp.words')}</button>}
-        <button type="button" data-testid="finding-next" onMouseDown={e => e.preventDefault()} onClick={onNext} style={{ ...small, flex: 1, border: 0, background: '#3730A3', color: 'white', fontWeight: 700 }}>{nextName ? t('fp.next', { name: nextName }) : t('fp.done')}</button>
+        {!hideNext && <button type="button" data-testid="finding-next" onMouseDown={e => e.preventDefault()} onClick={onNext} style={{ ...small, flex: 1, border: 0, background: '#3730A3', color: 'white', fontWeight: 700 }}>{nextName ? t('fp.next', { name: nextName }) : t('fp.done')}</button>}
       </div>
     </div>
   );

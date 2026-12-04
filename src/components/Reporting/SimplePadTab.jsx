@@ -79,6 +79,7 @@ export default function SimplePadTab({
   isFinalized, reportStatus,
   handlePreviewPrint,
   isTablet: touchTablet,
+  isPhone = false,
   canSign = true,
   keyImageCount = 0,
   visionEnabled = false,
@@ -380,6 +381,166 @@ export default function SimplePadTab({
   const pill = { minHeight: 40, padding: '0 9px', borderRadius: 10, fontSize: 13, flex: 'none', fontWeight: 600, cursor: isFinalized ? 'not-allowed' : 'pointer', fontFamily: 'inherit' };
   const who = [patient?.patientAge != null && patient?.patientAge !== '' ? `${patient.patientAge}` : '', patient?.patientGender ? String(patient.patientGender).charAt(0).toUpperCase() : ''].filter(Boolean).join(' ');
   const token = patient?.tokenNo || patient?.dailyTokenNumber;
+
+
+  // ── Phone: one part to a screen ─────────────────────────────────────────
+  // The same parts, findings, impression and checks as the wide screen, as a
+  // single column with large buttons. step: a part's index, or 'end' for the
+  // impression and signing; null follows the first part not looked at yet.
+  const [phoneStep, setPhoneStep] = useKeyed(reportKey, null);
+  const [showPage, setShowPage] = React.useState(false);
+  if (isPhone) {
+    const firstTodo = parts.findIndex(pt => !stateOf(pt));
+    const step = !parts.length ? 'end' : phoneStep != null ? phoneStep : firstTodo === -1 ? 'end' : firstTodo;
+    const at = step === 'end' ? -1 : Math.min(step, parts.length - 1);
+    const cur = at >= 0 ? parts[at] : null;
+    const line = cur ? lineFor(smart, cur.name) : null;
+    const after = (i) => { const j = parts.findIndex((pt, k) => k > i && !stateOf(pt)); return j === -1 ? 'end' : j; };
+    const nxt = cur ? after(at) : 'end';
+    const go = (to) => { setPhoneStep(to); requestAnimationFrame(() => document.querySelector('[data-testid=phone-body]')?.scrollTo({ top: 0 })); };
+    const v = cur ? stateOf(cur) : null;
+    const pk = cur ? picks[cur.key] : null;
+    const pf = pk && line ? line.findings.find(x => x.label === pk.label) : null;
+    const plain = (html) => String(html || '').replace(/<strong>[^<]*<\/strong>/i, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+    const big = { minHeight: 54, borderRadius: 12, fontSize: 16, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' };
+    const noteOf = (pt) => { const st = stateOf(pt); return st === 'n' ? t('rp.normal') : st === 'f' ? (picks[pt.key]?.label || t('rp.finding')).replace(/\s*\[[^\]]*\]/g, '') : t('ph.todo'); };
+    const lines = services.filter(l => l.id);
+    return (
+      <div onKeyDown={onKeyDown} data-testid="report-workspace" data-phone="1" style={{ position: 'fixed', inset: 0, zIndex: 2100, display: 'flex', flexDirection: 'column', background: '#EEF0F5', fontFamily: FONT, color: C.ink }}>
+        <header style={{ background: 'white', borderBottom: `1px solid ${C.line}`, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
+          <button type="button" aria-label={t(backTo === 'pacs' ? 'rp.backPacs' : 'rp.backReports')} onClick={onBack}
+            style={{ flex: 'none', width: 44, height: 44, borderRadius: 10, border: `1px solid ${C.lineStrong}`, background: 'white', color: '#374151', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <svg width="22" height="22" style={{ width: 22, height: 22, flex: 'none' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 16, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{patient?.patientName || '…'}{who ? ` · ${who}` : ''}</div>
+            <div style={{ fontSize: 13, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{studyName}</div>
+          </div>
+          <span role="status" data-testid="pad-saved" style={{ flex: 'none', fontSize: 12, fontWeight: 600, color: savedTone, maxWidth: 96, textAlign: 'right' }}>{saveStatus === 'CONFLICT' ? '⚠ ' : (isOnline && lastSavedAt && !(savingVisible && saveStatus === 'SAVING')) ? '✓ ' : ''}{savedText}</span>
+        </header>
+        {lines.length > 1 && (
+          <div style={{ background: 'white', borderBottom: `1px solid ${C.line}`, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 8, flex: 'none' }}>
+            <select aria-label="Study" value={activeServiceId || ''} onChange={e => onPickService && onPickService(e.target.value)}
+              style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 10, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', padding: '0 8px', background: 'white' }}>
+              {lines.map((l, i) => <option key={l.id} value={l.id}>{t('rp.testN', { n: i + 1, m: lines.length })}: {l.serviceName}</option>)}
+            </select>
+            <span data-testid="tests-count" style={{ flex: 'none', fontSize: 13, fontWeight: 700, color: C.dueInk }}>{t('rp.testN', { n: Math.max(1, lines.findIndex(l => String(l.id) === String(activeServiceId)) + 1), m: lines.length })}</span>
+          </div>
+        )}
+        {parts.length > 0 && (
+          <div style={{ background: 'white', borderBottom: `1px solid ${C.line}`, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
+            <div aria-hidden="true" style={{ flex: 1, height: 8, borderRadius: 4, background: C.line, overflow: 'hidden' }}><div style={{ width: `${Math.round((doneCount / parts.length) * 100)}%`, height: '100%', background: C.primary }} /></div>
+            <button type="button" data-testid="phone-list" onClick={() => go('end')} style={{ flex: 'none', minHeight: 36, padding: '0 10px', borderRadius: 999, border: `1px solid ${C.lineStrong}`, background: 'white', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', color: '#374151', cursor: 'pointer' }}>
+              <span data-testid="parts-progress">{t('rp.partsDone', { n: doneCount, m: parts.length })}</span>
+            </button>
+          </div>
+        )}
+
+        <main data-testid="phone-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {cur ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h1 data-testid="phone-part" style={{ margin: 0, fontSize: 24, fontWeight: 700, flex: 1 }}>{cur.name}</h1>
+                <span style={{ fontSize: 13, color: C.muted }}>{t('ph.partN', { n: at + 1, m: parts.length })}</span>
+              </div>
+              <button type="button" data-testid="phone-normal" disabled={isFinalized} aria-pressed={v === 'n'}
+                onClick={() => { if (v !== 'n') pressNormal(at); go(nxt); }}
+                style={{ ...big, minHeight: 60, ...(v === 'n' ? { background: C.ok, color: 'white', border: `1px solid ${C.ok}` } : { background: C.okSoft, color: C.ok, border: '1px solid #86EFAC' }) }}>{t('rp.normal')}</button>
+              {v === 'n' && <div style={{ background: 'white', border: `1px solid ${C.line}`, borderRadius: 12, padding: '10px 12px', fontSize: 15, lineHeight: 1.45 }}>{plain(cur.normalHtml)}</div>}
+              {line && line.findings.length > 0 && !isFinalized ? (
+                <FindingPicker line={line} group={smart.group} picked={pk?.label || null} ans={pk?.ans || {}}
+                  sentence={pf ? sentenceFor(pf, pk.ans, smart.group, line.name) : ''} impLine={pf ? impressionFor(pf, pk.ans) : ''}
+                  onPick={(finding) => { setPhoneStep(at); writePick(at, line, finding, {}); }}
+                  onAnswer={(id, value) => { if (pf) writePick(at, line, pf, { ...pk.ans, [id]: value }); }}
+                  onOther={() => { setPhoneStep(at); dropPick(cur.key); setShowPage(true); typeFinding(at); }}
+                  onWords={() => { setPhoneStep(at); setShowPage(true); typeFinding(at); }}
+                  onNext={() => go(nxt)} nextName={nxt === 'end' ? '' : parts[nxt].name} hideNext />
+              ) : !isFinalized ? (
+                <button type="button" data-testid="phone-type" onClick={() => { setPhoneStep(at); setShowPage(true); typeFinding(at); }}
+                  style={{ ...big, background: 'white', color: '#9A3412', border: '1px solid #FDBA74' }}>{t('ph.type')}</button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div style={{ background: '#F8FAFF', border: '1px solid #E0E7FF', borderRadius: 14, padding: 12, display: 'grid', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <label htmlFor="pad-impression" style={{ flex: 1, fontSize: 14, fontWeight: 700, color: C.primary }}>{t('rp.impression')}</label>
+                  {!isFinalized && <button type="button" data-testid="imp-write" onClick={writeImpression} disabled={impDraft.busy} style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #C7D2FE', background: 'white', color: C.primary, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{impDraft.busy ? t('rp.impWriting') : t('rp.impWrite')}</button>}
+                </div>
+                {impDraft.text && (
+                  <div data-testid="imp-draft" style={{ background: 'white', border: '1px solid #C7D2FE', borderRadius: 10, padding: '8px 10px' }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: C.primary }}>{t('rp.impFrom')}</div>
+                    <div style={{ fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-wrap', margin: '2px 0 6px' }}>{impDraft.text}</div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" onClick={() => { setImpression(impDraft.text); setImpDraft({ busy: false, text: '', error: '' }); }} style={{ minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: C.primary, color: 'white', fontSize: 14, fontWeight: 600, fontFamily: 'inherit' }}>{t('rp.impKeep')}</button>
+                      <button type="button" onClick={() => setImpDraft({ busy: false, text: '', error: '' })} style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.lineStrong}`, background: 'white', color: '#374151', fontSize: 14, fontWeight: 600, fontFamily: 'inherit' }}>{t('rp.impDrop')}</button>
+                    </div>
+                  </div>
+                )}
+                {impDraft.error && <div role="alert" style={{ fontSize: 13, color: C.dueInk, fontWeight: 600 }}>{impDraft.error}</div>}
+                <textarea id="pad-impression" ref={impressionRef} rows={3} value={impression} disabled={isFinalized} placeholder={t('rp.impressionHint')}
+                  onChange={e => setImpression(e.target.value)} style={{ ...fieldBox, fontSize: 16, padding: '8px 10px', border: `1.5px solid ${C.primary}`, fontWeight: 600 }} />
+                <label style={{ display: 'grid', gap: 4, fontSize: 13, fontWeight: 700, color: C.muted }}>{t('rp.advice')}
+                  <textarea rows={2} value={advice} disabled={isFinalized} onChange={e => setAdvice(e.target.value)} style={{ ...fieldBox, fontSize: 16, padding: '8px 10px' }} />
+                </label>
+              </div>
+              {parts.length > 0 && (
+                <section aria-label={t('rp.partsTitle')} style={{ background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, padding: 6, display: 'flex', flexDirection: 'column' }}>
+                  {parts.map((pt, i) => { const st = stateOf(pt); return (
+                    <button key={pt.key} type="button" data-testid="part-row" data-state={st || 'todo'} onClick={() => go(i)}
+                      style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 48, padding: '0 10px', border: 0, borderRadius: 10, background: 'transparent', fontFamily: 'inherit', fontSize: 15, textAlign: 'left', cursor: 'pointer', color: C.ink }}>
+                      <span aria-hidden="true" style={{ flex: 'none', width: 14, height: 14, borderRadius: '50%', boxSizing: 'border-box', ...(st === 'n' ? { background: C.ok } : st === 'f' ? { background: C.due } : { border: '2px solid #9CA3AF' }) }} />
+                      <span style={{ flex: 1, fontWeight: 600 }}>{pt.name}</span>
+                      <span style={{ fontSize: 13, color: st ? C.muted : C.dueInk }}>{noteOf(pt)}</span>
+                    </button>
+                  ); })}
+                </section>
+              )}
+              {leftBits.length > 0 && (
+                <div role="status" data-testid="pad-left" style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: 12, padding: '10px 12px', fontSize: 14, color: C.dueInk }}>
+                  {leftBits.length === 1 ? t('rp.leftOne', { a: leftBits[0] }) : t('rp.leftMany', { n: leftBits.length, list: `${leftBits.slice(0, -1).join(', ')} ${t('rp.and')} ${leftBits[leftBits.length - 1]}` })}
+                </div>
+              )}
+              <button type="button" onClick={handlePreviewPrint} style={{ ...big, background: 'white', color: C.ink, border: `1px solid ${C.lineStrong}`, fontWeight: 600 }}>{t('rp.printed')}</button>
+            </>
+          )}
+
+          <button type="button" data-testid="phone-page-toggle" aria-expanded={showPage} onClick={() => setShowPage(x => !x)}
+            style={{ ...big, minHeight: 46, fontSize: 15, fontWeight: 600, background: 'white', color: C.primary, border: '1px solid #C7D2FE' }}>{showPage ? t('ph.hidePage') : t('ph.seePage')}</button>
+          {/* The page itself is always there, so parts and findings can be written on it; it is only shown on request.
+              Closed, it is clipped and not hidden: the sign step opens from inside it and must stay visible. */}
+          <div data-testid="phone-page" style={showPage ? { flex: 'none', height: '70vh', display: 'flex', flexDirection: 'column', background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, overflow: 'hidden' } : { height: 0, overflow: 'hidden' }}>
+            {renderNarrativeEditor('', { simpleTools: true })}
+          </div>
+        </main>
+
+        <footer style={{ flex: 'none', background: 'white', borderTop: `1px solid ${C.line}`, padding: '10px 12px calc(10px + env(safe-area-inset-bottom))', display: 'flex', gap: 10 }}>
+          {cur ? (
+            <>
+              <button type="button" data-testid="phone-rest" disabled={isFinalized || doneCount === parts.length} onClick={() => { restNormal(); go('end'); }}
+                style={{ ...big, flex: 1, fontSize: 15, background: C.okSoft, color: C.ok, border: '1px solid #86EFAC', opacity: doneCount === parts.length ? 0.5 : 1 }}>{t('ph.restNormal')}</button>
+              <button type="button" data-testid="phone-next" onClick={() => go(nxt)}
+                style={{ ...big, flex: 1, background: C.primary, color: 'white', border: 0 }}>{nxt === 'end' ? t('ph.toSign') : t('fp.next', { name: parts[nxt].name })}</button>
+            </>
+          ) : isFinalized ? (
+            <span style={{ ...big, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: C.okSoft, color: C.ok, cursor: 'default' }}>{t('rp.signed')}</span>
+          ) : !canSign ? (
+            <span style={{ ...big, flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: C.ground, color: C.muted, fontSize: 15, cursor: 'default' }}>{t('rp.doctorSigns')}</span>
+          ) : (
+            <button type="button" data-testid="phone-sign" onClick={openSign} style={{ ...big, flex: 1, minHeight: 58, fontSize: 17, background: C.ok, color: 'white', border: 0 }}>{t('rp.sign')}</button>
+          )}
+        </footer>
+        {checkSheet && !isFinalized && (
+          <SignChecks checks={checks}
+            onCorrect={(c) => setOkChecks(list => [...list, c.id])}
+            onAdd={(c) => setImpression([String(impression || '').trim(), c.fix.addLine].filter(Boolean).join('\n'))}
+            onGo={(c) => { setCheckSheet(false); go('end'); if (c.where !== 'impression') setShowPage(true); }}
+            onBack={() => setCheckSheet(false)}
+            onSign={() => { setCheckSheet(false); goSign(); }} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div onKeyDown={onKeyDown} data-testid="report-workspace" style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', background: '#EEF0F5', fontFamily: FONT, color: C.ink }}>
