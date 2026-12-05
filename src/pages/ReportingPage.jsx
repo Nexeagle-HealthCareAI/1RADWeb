@@ -1280,7 +1280,12 @@ const ReportingPage = () => {
     const sop = f?.sopInstanceUID;
     const owning = (sop && visibleUploadedFiles.find(a => a?.rawFiles?.some(r => r?.sopInstanceUID === sop))) || asset;
     const idx = owning?.rawFiles?.findIndex(r => r === f || (sop && r?.sopInstanceUID === sop)) ?? -1;
-    toggleSavedKeyImage(f, owning, idx >= 0 ? idx : null);
+    // Only a gray-scale scan has a brightness worth carrying; an ultrasound or other colour picture prints as stored.
+    let voi = null;
+    if (/^(CT|MR|MRI|CR|DX|DR|XRAY|X-RAY|MG)$/i.test(String(owning?.modality || activeAppointment?.modality || ''))) {
+      try { window.dispatchEvent(new CustomEvent('dicom-viewer:command', { detail: { readVoi: (v) => { voi = v; } } })); } catch { /* no viewer */ }
+    }
+    toggleSavedKeyImage(f, owning, idx >= 0 ? idx : null, voi);
   };
 
   // The viewer-shortcut listener is mounted with few deps; read the latest

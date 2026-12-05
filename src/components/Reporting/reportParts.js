@@ -22,6 +22,16 @@ const wordsOf = (s) => String(s || '').toLowerCase().split(/[^a-z]+/).filter(w =
 export const norm = (s) => String(s || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 const labelKey = (s) => norm(s).replace(/:$/, '').trim();
 
+// "(Picture 1)", "(Pictures 1 and 2)", "(Pictures 1, 2 and 3)" at the end of a part.
+const PICTURE_REF = /\s*\(Pictures? \d+(?:(?:, | and )\d+)*\)\s*$/;
+const PICTURE_REF_NORM = /\s*\(pictures? \d+(?:(?:, | and )\d+)*\)\s*$/;
+export const pictureRefText = (nums) => {
+  const n = [...new Set(nums)].sort((a, b) => a - b);
+  if (!n.length) return '';
+  return n.length === 1 ? `(Picture ${n[0]})` : `(Pictures ${n.slice(0, -1).join(', ')} and ${n[n.length - 1]})`;
+};
+export const hasPictureRef = (html) => /\(Pictures? \d/.test(String(html || ''));
+
 /** Bold-label paragraphs of a report layout, in order, up to the Impression heading. */
 export function partsFromHtml(html) {
   if (!html || typeof DOMParser === 'undefined') return [];
@@ -73,7 +83,8 @@ export function readParts(editorHtml, parts) {
   if (editorHtml && typeof DOMParser !== 'undefined' && parts.length) {
     const doc = new DOMParser().parseFromString(`<div>${editorHtml}</div>`, 'text/html');
     for (const p of doc.body.querySelectorAll('p')) {
-      const text = norm(p.textContent);
+      // "(Picture 1)" at the end of a part says which picture shows it; it is not part of the wording.
+      const text = norm(p.textContent).replace(PICTURE_REF_NORM, '');
       const i = text.indexOf(':');
       if (i < 1 || i > 50) continue;
       const key = text.slice(0, i).trim();
@@ -159,6 +170,40 @@ export function dropEmptyImpressionHeading(editor) {
   // never empty the whole page
   if (from == null || from === 0) return false;
   return editor.chain().deleteRange({ from, to: doc.content.size }).run();
+}
+
+/**
+ * Keep "(Picture N)" at the end of each part in step with the pictures kept for it.
+ * refs: { partKey: [picture numbers] }. A part with no picture loses its reference.
+ * Only a part made of plain text is touched. Returns how many parts were changed.
+ */
+export function syncPictureRefs(editor, parts, refs = {}) {
+  if (!editor || !parts.length) return 0;
+  const loc = locate(editor, parts);
+  const edits = [];
+  for (const part of parts) {
+    const here = loc.at[part.key];
+    if (!here) continue;
+    const node = editor.state.doc.nodeAt(here.pos);
+    if (!node || node.type.name !== 'paragraph') continue;
+    let plain = true; node.forEach(ch => { if (!ch.isText) plain = false; });
+    if (!plain) continue;
+    const text = node.textContent;
+    const m = text.match(PICTURE_REF);
+    const body = m ? text.slice(0, m.index) : text.replace(/\s+$/, '');
+    const want = pictureRefText(refs[part.key] || []);
+    const have = m ? m[0].trim() : '';
+    if (want === have) continue;
+    // A part with nothing written yet gets no reference.
+    if (want && body.length <= here.labelLen) continue;
+    edits.push({ from: here.pos + 1 + body.length, to: here.pos + 1 + text.length, text: want ? ` ${want}` : '' });
+  }
+  if (!edits.length) return 0;
+  // From the end of the page backwards, so earlier positions stay true.
+  let chain = editor.chain();
+  for (const e of edits.sort((a, b) => b.from - a.from)) chain = e.text ? chain.insertContentAt({ from: e.from, to: e.to }, e.text) : chain.deleteRange({ from: e.from, to: e.to });
+  chain.run();
+  return edits.length;
 }
 
 /** Open a part for a finding: make sure its line is on the page, then select its wording so typing or dictating replaces it. */

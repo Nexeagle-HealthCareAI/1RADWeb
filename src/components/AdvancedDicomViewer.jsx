@@ -3151,6 +3151,13 @@ const AdvancedDicomViewer = ({
     const handler = (e) => {
       const d = e.detail || {};
       if (d.preset) applyWindowingPreset(d.preset);
+      // "What brightness is on screen?" — answered at once, for a picture kept for the report.
+      if (typeof d.readVoi === 'function' && renderingEngineRef.current && !mprMode) {
+        try {
+          const r = renderingEngineRef.current.getViewport(viewportId)?.getProperties?.()?.voiRange;
+          if (r && Number.isFinite(r.lower) && Number.isFinite(r.upper) && r.upper > r.lower) d.readVoi({ center: (r.lower + r.upper) / 2, width: r.upper - r.lower });
+        } catch { /* viewport not ready */ }
+      }
       if (Number.isInteger(d.goto) && renderingEngineRef.current && !mprMode) {
         try {
           const vp = renderingEngineRef.current.getViewport(viewportId);

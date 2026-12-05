@@ -4,7 +4,7 @@ import { C, FONT } from '../saral/tokens';
 import SearchableTemplatePicker from '../SearchableTemplatePicker';
 import { sanitizeReportHtml } from '../../utils/sanitizeHtml';
 import { NORMAL_FINDINGS } from '../NarrativeEditor/data/normalFindings';
-import { partsFor, readParts, writeNormal, writePart, startFinding, goToPart } from './reportParts';
+import { partsFor, readParts, writeNormal, writePart, startFinding, goToPart, syncPictureRefs, hasPictureRef } from './reportParts';
 import { matchTemplate, lineFor, normalHtml, sentenceFor, impressionFor, findingHtml, updateImpression, sexOf } from './smartFindings';
 import { runChecks } from './reportChecks';
 import FindingPicker from './FindingPicker';
@@ -342,10 +342,33 @@ export default function SimplePadTab({
     }).filter(x => x && !/\[/.test(x));
     return runChecks({ findingsHtml: editorText, impression, sex, abnormalParts: abnormal.map(p => p.name), expected }).filter(c => !okChecks.includes(c.id));
   }, [editorText, impression, sex, parts, read, picks, smart, okChecks, isFinalized]);
+  // A picture that will print with neither a mark nor a caption tells the reader nothing.
+  const pictureCheck = React.useMemo(() => {
+    if (isFinalized || okChecks.includes('pic:bare')) return null;
+    const printing = keyPictures.filter(k => k.inReport);
+    const bare = printing.map((k, i) => (!k.marksJson && !String(k.note || '').trim() ? i + 1 : 0)).filter(Boolean);
+    if (!bare.length) return null;
+    return { id: 'pic:bare', kind: 'picture', title: t('sc.picTitle'), where: 'pictures', body: t(bare.length === 1 ? 'sc.picOne' : 'sc.picMany', { n: bare.join(', ') }) };
+  }, [keyPictures, okChecks, isFinalized]);
+  const allChecks = pictureCheck ? [...checks, pictureCheck] : checks;
+
+  // "(Picture 1)" at the end of a part follows the pictures kept for it, their order and the print switch.
+  const refSig = keyPictures.filter(k => k.inReport).map((k, i) => `${i + 1}:${k.partKey || ''}`).join('|');
+  React.useEffect(() => {
+    if (isFinalized || !parts.length) return undefined;
+    if (!/:[^|]/.test(refSig) && !hasPictureRef(editorText)) return undefined;
+    const id = setTimeout(() => {
+      const refs = {};
+      keyPictures.filter(k => k.inReport).forEach((k, i) => { if (k.partKey) (refs[k.partKey] = refs[k.partKey] || []).push(i + 1); });
+      syncPictureRefs(getEditor && getEditor(), parts, refs);
+    }, 250);
+    return () => clearTimeout(id);
+  }, [refSig, editorText, parts, isFinalized]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const goSign = () => window.dispatchEvent(new CustomEvent('narrative-editor:open-finalize'));
   const openSign = () => {
     if (isFinalized || !canSign) return;
-    if (checks.length) { setCheckSheet(true); return; }
+    if (allChecks.length) { setCheckSheet(true); return; }
     goSign();
   };
 
@@ -407,6 +430,23 @@ export default function SimplePadTab({
     return () => clearTimeout(id);
   }, [isPhone, loading, hasText, reportKey, settledKey]);
   const phoneWaiting = isPhone && settledKey !== reportKey;
+  // A picture kept while a part is open belongs to that part, and takes the finding as its caption.
+  const openPartKey = isPhone ? (typeof phoneStep === 'number' ? parts[phoneStep]?.key : null) : (openPick || openFinding || null);
+  const seenPictures = React.useRef(null);
+  React.useEffect(() => {
+    const ids = keyPictures.map(k => k.id);
+    const before = seenPictures.current;
+    seenPictures.current = ids;
+    if (!before || isFinalized || !onPictureUpdate || !openPartKey) return;
+    const fresh = keyPictures.filter(k => !before.includes(k.id) && !k.partKey);
+    if (fresh.length !== 1 || ids.length !== before.length + 1) return;
+    const part = parts.find(p => p.key === openPartKey);
+    if (!part) return;
+    const pk = picks[part.key];
+    const label = pk ? String(pk.label).replace(/\s*\[[^\]]*\]/g, '').trim() : '';
+    onPictureUpdate(fresh[0].id, { partKey: part.key, ...(fresh[0].note ? {} : { note: label ? `${part.name}: ${label}` : part.name }) });
+  }, [keyPictures]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // After signing one test of a visit, the next unsigned test is one press away.
   const testDone = (l) => (String(l.id) === String(activeServiceId) ? isFinalized : false) || ['REPORTED', 'COMPLETED', 'DELIVERED'].includes(String(l.status || '').toUpperCase());
   const testLines = services.filter(l => l.id);
@@ -528,8 +568,8 @@ export default function SimplePadTab({
                 </section>
               )}
               {keyPictures.length > 0 && (
-                <section style={{ background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, overflow: 'hidden' }}>
-                  <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} defaultOpen />
+                <section style={{ flex: 'none', background: 'white', border: `1px solid ${C.line}`, borderRadius: 14 }}>
+                  <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} parts={parts} defaultOpen />
                 </section>
               )}
               {leftBits.length > 0 && (
@@ -575,10 +615,10 @@ export default function SimplePadTab({
           )}
         </footer>
         {checkSheet && !isFinalized && (
-          <SignChecks checks={checks}
+          <SignChecks checks={allChecks}
             onCorrect={(c) => setOkChecks(list => [...list, c.id])}
             onAdd={(c) => setImpression([String(impression || '').trim(), c.fix.addLine].filter(Boolean).join('\n'))}
-            onGo={(c) => { setCheckSheet(false); go('end'); if (c.where !== 'impression') setShowPage(true); }}
+            onGo={(c) => { setCheckSheet(false); go('end'); if (c.where !== 'impression' && c.where !== 'pictures') setShowPage(true); }}
             onBack={() => setCheckSheet(false)}
             onSign={() => { setCheckSheet(false); goSign(); }} />
         )}
@@ -830,7 +870,7 @@ export default function SimplePadTab({
                 </div>
               </>
             )}
-            <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} />
+            <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} parts={parts} />
             {/* The report layout in use — change it here */}
             <div style={{ borderTop: `1px solid ${C.line}`, padding: '8px 10px 10px' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, marginBottom: 4 }}>{t('rp.layout')}</div>
@@ -901,10 +941,10 @@ export default function SimplePadTab({
         <VisionDraftSheet draft={visionDraft} onApply={onApplyVisionDraft} onDiscard={onDiscardVisionDraft} />
       )}
       {checkSheet && !isFinalized && (
-        <SignChecks checks={checks}
+        <SignChecks checks={allChecks}
           onCorrect={(c) => setOkChecks(list => [...list, c.id])}
           onAdd={(c) => setImpression([String(impression || '').trim(), c.fix.addLine].filter(Boolean).join('\n'))}
-          onGo={(c) => { setCheckSheet(false); if (c.where === 'impression') impressionRef.current?.focus(); else getEditor?.()?.commands?.focus?.(); }}
+          onGo={(c) => { setCheckSheet(false); if (c.where === 'impression') impressionRef.current?.focus(); else if (c.where !== 'pictures') getEditor?.()?.commands?.focus?.(); }}
           onBack={() => setCheckSheet(false)}
           onSign={() => { setCheckSheet(false); goSign(); }} />
       )}

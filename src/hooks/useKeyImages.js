@@ -38,7 +38,7 @@ export default function useKeyImages({ appointmentId, serviceId, studyId, notify
   const sops = useMemo(() => items.map(k => k.sopInstanceUid), [items]);
 
   /** Star / un-star one image. `file` needs sopInstanceUID; `asset` gives series + upload id. */
-  const toggle = useCallback(async (file, asset, sliceIndex) => {
+  const toggle = useCallback(async (file, asset, sliceIndex, voi = null) => {
     if (!owner) return;
     const sop = file?.sopInstanceUID;
     if (!sop) {
@@ -59,6 +59,8 @@ export default function useKeyImages({ appointmentId, serviceId, studyId, notify
           sliceIndex: Number.isFinite(sliceIndex) ? sliceIndex : null,
           // A picture kept while the report is being written prints in it (up to six).
           inReport: !!forReport && items.filter(k => k.inReport).length < MAX_REPORT_PICTURES,
+          // The brightness on screen when it was kept, so it prints the way it was seen.
+          ...(voi && Number.isFinite(voi.center) && Number.isFinite(voi.width) && voi.width > 1 ? { windowCenter: Math.round(voi.center * 10) / 10, windowWidth: Math.round(voi.width * 10) / 10 } : {}),
         });
         const saved = res?.data?.data;
         if (saved) setItems(list => (list.some(k => k.id === saved.id) ? list : [...list, saved]));

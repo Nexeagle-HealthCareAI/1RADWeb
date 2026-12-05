@@ -10,7 +10,7 @@ import { notifyToast } from '../utils/toast';
 import { sanitizeReportHtml, sanitizeMarkup } from '../utils/sanitizeHtml';
 import {
   normalizePaper, loadPaperAssets, ensurePaperFonts, reportFacts,
-  buildReportSheets, printDocumentHtml, effectiveMode, PAPER_MODES,
+  buildReportSheets, printDocumentHtml, effectiveMode, PAPER_MODES, pictureWithMarks,
   fitSheets, loadPrinterFit, isFitActive, describeFit, printHtmlInFrame,
 } from './reportPaper/reportPaper';
 import PrinterCheck from './reportPaper/PrinterCheck';
@@ -313,7 +313,9 @@ const ReportPreviewModal = ({
           const src = await new Promise((resolve) => { const fr = new FileReader(); fr.onload = () => resolve(String(fr.result || '')); fr.onerror = () => resolve(''); fr.readAsDataURL(blob); });
           if (!src) return null;
           const size = await new Promise((resolve) => { const im = new Image(); im.onload = () => resolve({ width: im.naturalWidth, height: im.naturalHeight }); im.onerror = () => resolve(null); im.src = src; });
-          return size ? { id: k.id, src, ...size, caption: k.note || '', marksJson: k.marksJson || null } : null;
+          if (!size) return null;
+          const drawn = await pictureWithMarks(src, size.width, size.height, k.marksJson);
+          return { id: k.id, ...drawn, caption: k.note || '', marked: drawn.src !== src };
         }));
         if (!cancelled) setPictures(loaded.filter(Boolean));
       } catch { if (!cancelled) setPictures([]); }

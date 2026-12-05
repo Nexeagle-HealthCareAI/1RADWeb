@@ -1,5 +1,7 @@
 import React from 'react';
 import { fetchKeyPicture, MAX_REPORT_PICTURES } from '../../hooks/useKeyImages';
+import { marksSvg } from '../reportPaper/reportPaper';
+import PictureMarks from './PictureMarks';
 
 /**
  * Pictures for the report.
@@ -9,8 +11,9 @@ import { fetchKeyPicture, MAX_REPORT_PICTURES } from '../../hooks/useKeyImages';
  */
 const C = { ink: '#111827', muted: '#4B5563', line: '#E5E7EB', lineStrong: '#D1D5DB', primary: '#3730A3', primarySoft: '#EEF2FF', ok: '#166534', okSoft: '#DCFCE7', due: '#9A3412' };
 
-function Thumb({ id, small = false }) {
+function Thumb({ id, small = false, marksJson = null }) {
   const [src, setSrc] = React.useState(null);   // null = loading, '' = could not be read
+  const [size, setSize] = React.useState(null);
   React.useEffect(() => {
     let alive = true; let url = '';
     fetchKeyPicture(id, 400).then((blob) => {
@@ -22,7 +25,12 @@ function Thumb({ id, small = false }) {
   }, [id]);
   return (
     <div style={{ width: small ? 52 : 84, height: small ? 40 : 64, flex: 'none', borderRadius: small ? 6 : 8, background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {src ? <img data-testid="picture-thumb" src={src} alt="" style={{ maxWidth: '100%', maxHeight: '100%' }} />
+      {src ? (
+        <span style={{ position: 'relative', display: 'block', maxWidth: '100%', maxHeight: '100%', aspectRatio: size ? `${size.width} / ${size.height}` : 'auto', height: size ? '100%' : 'auto' }}>
+          <img data-testid="picture-thumb" src={src} alt="" onLoad={e => setSize({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />
+          {size && marksJson && <span data-testid="thumb-marks" style={{ position: 'absolute', inset: 0 }} dangerouslySetInnerHTML={{ __html: marksSvg(marksJson, size.width, size.height).replace('<svg ', '<svg style="position:absolute;inset:0;width:100%;height:100%" ') }} />}
+        </span>
+      )
         : <span style={{ color: '#9CA3AF', fontSize: 11, textAlign: 'center', padding: 4 }}>{src === '' ? '—' : '…'}</span>}
     </div>
   );
@@ -40,7 +48,8 @@ function Caption({ item, locked, onSave, placeholder }) {
   );
 }
 
-export default function ReportPictures({ items = [], locked = false, onUpdate, onRemove, t, defaultOpen = false }) {
+export default function ReportPictures({ items = [], locked = false, onUpdate, onRemove, t, defaultOpen = false, parts = [] }) {
+  const [marking, setMarking] = React.useState(null);   // id of the picture open on the mark screen
   // Beside the parts list the strip starts closed, as one line with small pictures, so it never crowds the parts out.
   const [open, setOpen] = React.useState(defaultOpen);
   if (!items.length) return null;
@@ -56,7 +65,7 @@ export default function ReportPictures({ items = [], locked = false, onUpdate, o
       </button>
       {!open && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-          {items.map(k => <div key={k.id} style={{ opacity: k.inReport ? 1 : 0.45 }}><Thumb id={k.id} small /></div>)}
+          {items.map(k => <div key={k.id} style={{ opacity: k.inReport ? 1 : 0.45 }}><Thumb id={k.id} small marksJson={k.marksJson} /></div>)}
         </div>
       )}
       {open && <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8, maxHeight: defaultOpen ? 'none' : '38vh', overflowY: defaultOpen ? 'visible' : 'auto' }}>
@@ -64,9 +73,23 @@ export default function ReportPictures({ items = [], locked = false, onUpdate, o
           const n = k.inReport ? printing.indexOf(k) + 1 : 0;
           return (
             <div key={k.id} data-testid="picture-row" data-in-report={k.inReport ? '1' : '0'} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <Thumb id={k.id} />
+              <Thumb id={k.id} marksJson={k.marksJson} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <Caption item={k} locked={locked} placeholder={t('pic.caption')} onSave={(v) => onUpdate && onUpdate(k.id, { note: v })} />
+                {parts.length > 0 && (
+                  <select data-testid="picture-part" aria-label={t('pic.part')} value={k.partKey || ''} disabled={locked} onChange={e => onUpdate && onUpdate(k.id, { partKey: e.target.value })}
+                    style={{ width: '100%', minHeight: 40, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', color: k.partKey ? C.ink : C.muted, background: locked ? '#F9FAFB' : 'white' }}>
+                    <option value="">{t('pic.partNone')}</option>
+                    {parts.map(p => <option key={p.key} value={p.key}>{p.name}</option>)}
+                    {k.partKey && !parts.some(p => p.key === k.partKey) && <option value={k.partKey}>{k.partKey}</option>}
+                  </select>
+                )}
+                {!locked && (
+                  <button type="button" data-testid="picture-mark" onClick={() => setMarking(k.id)}
+                    style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: `1.5px solid ${C.primary}`, background: k.marksJson ? 'white' : C.primarySoft, color: C.primary, fontSize: 14, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>
+                    {k.marksJson ? t('pic.markAgain') : t('pic.mark')}
+                  </button>
+                )}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, fontSize: 13.5, fontWeight: 600, color: k.inReport ? C.ok : C.muted, cursor: locked ? 'default' : 'pointer' }}>
                     <input data-testid="picture-print" type="checkbox" checked={!!k.inReport} disabled={locked || (!k.inReport && full)}
@@ -85,6 +108,10 @@ export default function ReportPictures({ items = [], locked = false, onUpdate, o
           );
         })}
       </div>}
+      {marking && items.some(k => k.id === marking) && (
+        <PictureMarks item={items.find(k => k.id === marking)} t={t} onClose={() => setMarking(null)}
+          onSave={(patch) => { if (onUpdate) onUpdate(marking, patch); setMarking(null); }} />
+      )}
     </div>
   );
 }

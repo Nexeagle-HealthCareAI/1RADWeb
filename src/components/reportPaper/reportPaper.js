@@ -328,8 +328,106 @@ export const PIC_H = 60;
 export const PIC_GAP = 6;
 export const MAX_REPORT_PICTURES = 6;
 
+/** The marks saved with a picture, as a safe list. Positions run from 0 to 1 across and down. */
+export function parseMarks(marksJson) {
+  let list = marksJson;
+  if (typeof marksJson === 'string') { try { list = JSON.parse(marksJson); } catch { list = []; } }
+  if (!Array.isArray(list)) return [];
+  const n = (v) => (Number.isFinite(+v) ? Math.max(-0.2, Math.min(1.2, +v)) : null);
+  return list.slice(0, 40).map((m) => {
+    if (!m || typeof m !== 'object') return null;
+    if (m.t === 'circle') { const cx = n(m.cx), cy = n(m.cy), r = n(m.r); return cx == null || cy == null || !(r > 0) ? null : { t: 'circle', cx, cy, r }; }
+    if (m.t === 'arrow' || m.t === 'line') { const x1 = n(m.x1), y1 = n(m.y1), x2 = n(m.x2), y2 = n(m.y2); return [x1, y1, x2, y2].some(v => v == null) ? null : { t: m.t, x1, y1, x2, y2, ...(m.t === 'line' && m.label ? { label: String(m.label).slice(0, 24) } : {}) }; }
+    return null;
+  }).filter(Boolean);
+}
+
 /**
- * @param pictures [{ src, width, height, caption }] in print order; src is a data URL.
+ * The marks drawn over a picture, as an SVG that fills the picture's box.
+ * Drawn in units of a thousandth of the picture's width, so a circle stays
+ * round at any shape, with a dark edge under the yellow so it shows on any picture.
+ */
+export function marksSvg(marksJson, width, height) {
+  const marks = parseMarks(marksJson);
+  if (!marks.length) return '';
+  const W = 1000; const H = Math.round(1000 * (height > 0 && width > 0 ? height / width : 0.75));
+  const X = (v) => (v * W).toFixed(1); const Y = (v) => (v * H).toFixed(1);
+  const shapes = marks.map((m) => {
+    if (m.t === 'circle') return `<ellipse cx="${X(m.cx)}" cy="${Y(m.cy)}" rx="${(m.r * W).toFixed(1)}" ry="${(m.r * W).toFixed(1)}"/>`;
+    const x1 = m.x1 * W, y1 = m.y1 * H, x2 = m.x2 * W, y2 = m.y2 * H;
+    const line = `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    if (m.t === 'arrow') {
+      // The head is at the second point: where the doctor let go, on the finding.
+      const L = 34, a = 0.45;
+      const p = (d) => `${(x2 - L * Math.cos(ang + d)).toFixed(1)},${(y2 - L * Math.sin(ang + d)).toFixed(1)}`;
+      return `${line}<polyline points="${p(a)} ${x2.toFixed(1)},${y2.toFixed(1)} ${p(-a)}"/>`;
+    }
+    const t = 12; const nx = Math.sin(ang) * t, ny = -Math.cos(ang) * t;
+    const tick = (x, y) => `<line x1="${(x - nx).toFixed(1)}" y1="${(y - ny).toFixed(1)}" x2="${(x + nx).toFixed(1)}" y2="${(y + ny).toFixed(1)}"/>`;
+    const label = m.label ? `<text x="${((x1 + x2) / 2 + nx * 2.2).toFixed(1)}" y="${((y1 + y2) / 2 + ny * 2.2 + 12).toFixed(1)}" text-anchor="middle">${esc(m.label)}</text>` : '';
+    return `${line}${tick(x1, y1)}${tick(x2, y2)}${label}`;
+  }).join('');
+  const base = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  return `<svg class="rp-marks" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`
+    + `<g ${base} stroke="#111" stroke-width="11" opacity="0.75">${shapes.replace(/<text[^>]*>[^<]*<\/text>/g, '')}</g>`
+    + `<g ${base} stroke="#FFE600" stroke-width="5" font-family="Inter, Arial, sans-serif" font-size="38" font-weight="700" style="paint-order:stroke">${shapes.replace(/<text /g, '<text fill="#FFE600" stroke="#111" stroke-width="7" ')}</g></svg>`;
+}
+
+/**
+ * A copy of the picture with its marks drawn in, for the printed page only.
+ * Report pages are cleaned of SVG before they are shown, so on paper the marks
+ * have to be part of the image. The stored picture and its marks are not changed.
+ * Resolves to { src, width, height }; the picture comes back as it was if anything fails.
+ */
+export function pictureWithMarks(src, width, height, marksJson) {
+  const marks = parseMarks(marksJson);
+  const same = { src, width, height };
+  if (!marks.length || !src || !(width > 0) || !(height > 0) || typeof document === 'undefined') return Promise.resolve(same);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onerror = () => resolve(same);
+    img.onload = () => {
+      try {
+        // Drawn at 1200 wide at least, so the lines stay sharp on paper.
+        const k = Math.max(1, 1200 / width);
+        const W = Math.round(width * k), H = Math.round(height * k);
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, W, H);
+        const u = W / 1000;   // the same unit the on-screen marks use
+        const paths = (c) => {
+          for (const m of marks) {
+            c.beginPath();
+            if (m.t === 'circle') { c.arc(m.cx * W, m.cy * H, m.r * W, 0, Math.PI * 2); c.stroke(); continue; }
+            const x1 = m.x1 * W, y1 = m.y1 * H, x2 = m.x2 * W, y2 = m.y2 * H; const ang = Math.atan2(y2 - y1, x2 - x1);
+            c.moveTo(x1, y1); c.lineTo(x2, y2);
+            if (m.t === 'arrow') { const L = 34 * u, a = 0.45; c.moveTo(x2 - L * Math.cos(ang + a), y2 - L * Math.sin(ang + a)); c.lineTo(x2, y2); c.lineTo(x2 - L * Math.cos(ang - a), y2 - L * Math.sin(ang - a)); }
+            else { const t = 12 * u; const nx = Math.sin(ang) * t, ny = -Math.cos(ang) * t; c.moveTo(x1 - nx, y1 - ny); c.lineTo(x1 + nx, y1 + ny); c.moveTo(x2 - nx, y2 - ny); c.lineTo(x2 + nx, y2 + ny); }
+            c.stroke();
+          }
+        };
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.globalAlpha = 0.75; ctx.strokeStyle = '#111'; ctx.lineWidth = 11 * u; paths(ctx);
+        ctx.globalAlpha = 1; ctx.strokeStyle = '#FFE600'; ctx.lineWidth = 5 * u; paths(ctx);
+        ctx.font = `700 ${Math.round(38 * u)}px Inter, Arial, sans-serif`; ctx.textAlign = 'center';
+        for (const m of marks) {
+          if (m.t !== 'line' || !m.label) continue;
+          const x1 = m.x1 * W, y1 = m.y1 * H, x2 = m.x2 * W, y2 = m.y2 * H; const ang = Math.atan2(y2 - y1, x2 - x1);
+          const nx = Math.sin(ang) * 12 * u, ny = -Math.cos(ang) * 12 * u;
+          const tx = (x1 + x2) / 2 + nx * 2.2, ty = (y1 + y2) / 2 + ny * 2.2 + 12 * u;
+          ctx.lineWidth = 7 * u; ctx.strokeStyle = '#111'; ctx.strokeText(m.label, tx, ty);
+          ctx.fillStyle = '#FFE600'; ctx.fillText(m.label, tx, ty);
+        }
+        resolve({ src: cv.toDataURL('image/jpeg', 0.92), width: W, height: H });
+      } catch { resolve(same); }
+    };
+    img.src = src;
+  });
+}
+
+/**
+ * @param pictures [{ src, width, height, caption }] in print order; src is a data URL (marks already drawn in).
  */
 export function picturesHtml(pictures) {
   const list = (pictures || []).filter(p => p && p.src).slice(0, MAX_REPORT_PICTURES);
