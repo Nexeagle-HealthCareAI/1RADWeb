@@ -8,6 +8,7 @@ import { partsFor, readParts, writeNormal, writePart, startFinding, goToPart } f
 import { matchTemplate, lineFor, normalHtml, sentenceFor, impressionFor, findingHtml, updateImpression, sexOf } from './smartFindings';
 import { runChecks } from './reportChecks';
 import FindingPicker from './FindingPicker';
+import ReportPictures from './ReportPictures';
 import SignChecks from './SignChecks';
 
 // ── Ready sentences — the normal-findings library cut into single sentences ──
@@ -82,6 +83,9 @@ export default function SimplePadTab({
   isPhone = false,
   canSign = true,
   keyImageCount = 0,
+  keyPictures = [],
+  onPictureUpdate,
+  onPictureRemove,
   visionEnabled = false,
   visionDraft = null,
   onVisionDraft,
@@ -523,6 +527,11 @@ export default function SimplePadTab({
                   ); })}
                 </section>
               )}
+              {keyPictures.length > 0 && (
+                <section style={{ background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, overflow: 'hidden' }}>
+                  <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} defaultOpen />
+                </section>
+              )}
               {leftBits.length > 0 && (
                 <div role="status" data-testid="pad-left" style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: 12, padding: '10px 12px', fontSize: 14, color: C.dueInk }}>
                   {leftBits.length === 1 ? t('rp.leftOne', { a: leftBits[0] }) : t('rp.leftMany', { n: leftBits.length, list: `${leftBits.slice(0, -1).join(', ')} ${t('rp.and')} ${leftBits[leftBits.length - 1]}` })}
@@ -821,6 +830,7 @@ export default function SimplePadTab({
                 </div>
               </>
             )}
+            <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} />
             {/* The report layout in use — change it here */}
             <div style={{ borderTop: `1px solid ${C.line}`, padding: '8px 10px 10px' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, marginBottom: 4 }}>{t('rp.layout')}</div>

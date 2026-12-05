@@ -174,6 +174,16 @@ export function paperCss(paper) {
   .rp-doc .report-content .word-page, .rp-doc .report-content .word-page-inner { margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; box-shadow: none !important; border: none !important; background: transparent !important; }
   .rp-doc .report-content [style*="line-height: 0."] { line-height: 1 !important; }
 
+  .rp-pics-h { margin-top: 6mm; font: 800 10px ${ui}; letter-spacing: 2px; color: #0F2A5A; border-bottom: 0.3mm solid #0F2A5A; padding-bottom: 1mm; break-after: avoid; }
+  .rp-pic-row { display: flex; gap: ${PIC_GAP}mm; margin-top: 3mm; break-inside: avoid; }
+  .rp-pic { margin: 0; width: ${PIC_W}mm; flex: none; }
+  .rp-pic-box { width: ${PIC_W}mm; height: ${PIC_H}mm; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 1mm; }
+  .rp-pic-in { position: relative; flex: none; }
+  .rp-pic-in img { display: block; width: 100%; height: 100%; }
+  .rp-pic-in svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rp-pic figcaption { font: 600 ${Math.max(8, paper.fontSize - 2)}pt/1.35 ${ui}; color: #111; margin-top: 1.2mm; }
+  .rp-pic figcaption b { font-weight: 800; }
+
   .rp-imp { margin-top: 5mm; border: 0.5mm solid #0F2A5A; border-radius: 1.5mm; overflow: hidden; break-inside: avoid; }
   .rp-imp-h { background: #0F2A5A; color: #fff; font: 800 10px ${ui}; letter-spacing: 2px; padding: 1.6mm 3.5mm; }
   .rp-imp-b { padding: 2.8mm 3.5mm; font-family: ${body}; font-size: ${paper.fontSize + 0.5}pt; font-weight: 600; line-height: 1.5; }
@@ -309,6 +319,32 @@ export function impressionHtml(impression) {
   if (!impression || !String(impression).trim()) return '';
   return `<div class="rp-imp"><div class="rp-imp-h">IMPRESSION</div><div class="rp-imp-b">${textToParas(impression)}</div></div>`;
 }
+// ── Pictures kept for the report ──────────────────────────────────────────
+// Two across. Every box has a fixed size so the page can be measured before
+// the pictures have loaded; the picture sits inside at its own shape.
+export const PIC_W = 80;
+export const PIC_H = 60;
+export const PIC_GAP = 6;
+export const MAX_REPORT_PICTURES = 6;
+
+/**
+ * @param pictures [{ src, width, height, caption }] in print order; src is a data URL.
+ */
+export function picturesHtml(pictures) {
+  const list = (pictures || []).filter(p => p && p.src).slice(0, MAX_REPORT_PICTURES);
+  if (!list.length) return '';
+  const fig = (p, i) => {
+    const ratio = p.width > 0 && p.height > 0 ? p.width / p.height : 4 / 3;
+    const w = ratio >= PIC_W / PIC_H ? PIC_W : PIC_H * ratio;
+    const h = ratio >= PIC_W / PIC_H ? PIC_W / ratio : PIC_H;
+    const cap = String(p.caption || '').trim();
+    return `<figure class="rp-pic"><div class="rp-pic-box"><div class="rp-pic-in" style="width:${w.toFixed(2)}mm;height:${h.toFixed(2)}mm"><img src="${p.src}" alt=""></div></div><figcaption><b>Picture ${i + 1}</b>${cap ? ` · ${esc(cap)}` : ''}</figcaption></figure>`;
+  };
+  const rows = [];
+  for (let i = 0; i < list.length; i += 2) rows.push(`<div class="rp-pic-row">${fig(list[i], i)}${list[i + 1] ? fig(list[i + 1], i + 1) : ''}</div>`);
+  return `<div class="rp-pics-h">PICTURES</div>${rows.join('')}`;
+}
+
 export function adviceHtml(advice) {
   if (!advice || !String(advice).trim()) return '';
   return `<div class="rp-adv"><b>ADVICE</b>${esc(advice)}</div>`;
@@ -611,11 +647,11 @@ export function rulerSheetHtml({ corrected = false } = {}) {
 
 // ── The whole document ────────────────────────────────────────────────────
 // Returns { sheets: string[], css } — sheets are complete A4 pages.
-export function buildReportSheets({ paper, target = 'print', assets = {}, facts, chunks = [], impression, advice, qr, guides = false }) {
+export function buildReportSheets({ paper, target = 'print', assets = {}, facts, chunks = [], impression, advice, qr, guides = false, pictures = [] }) {
   const mode = effectiveMode(paper, target);
   const geo = geometry(paper, mode, assets);
   const lead = patientGridHtml(facts) + studyTitleHtml(facts);
-  const tail = impressionHtml(impression) + adviceHtml(advice) + signoffHtml(facts, { qr, showQr: paper.showQr });
+  const tail = impressionHtml(impression) + adviceHtml(advice) + picturesHtml(pictures) + signoffHtml(facts, { qr, showQr: paper.showQr });
   const flow = chunks.length ? chunks.slice() : [''];
   flow[0] = lead + (flow[0] || '');
   flow[flow.length - 1] = (flow[flow.length - 1] || '') + tail;

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import apiClient from '../api/apiClient';
+import { fetchKeyPicture, MAX_REPORT_PICTURES } from '../hooks/useKeyImages';
 import { QRCodeCanvas } from 'qrcode.react';
 import QRCode from 'qrcode';
 import { downloadReportPdf } from '../utils/downloadPdf';
@@ -227,6 +228,8 @@ const ReportPreviewModal = ({
   // Optional live signature from the reporting page ({ name, credentials,
   // signedAt, status }) — newer than the fetched report right after signing.
   signature = null,
+  // A report written straight against a Cloud PACS study (no visit).
+  studyId = null,
 }) => {
   const [paperBody, setPaperBody] = useState(null);
   const [loadingProtocol, setLoadingProtocol] = useState(false);
@@ -293,6 +296,31 @@ const ReportPreviewModal = ({
 
   useEffect(() => { if (isOpen) setSheetScale(1); }, [isOpen]);
 
+  // Pictures kept for this report, read fresh each time the page opens and
+  // inlined as data URLs like the letterhead, so printing never waits on the network.
+  const [pictures, setPictures] = useState([]);
+  useEffect(() => {
+    if (!isOpen || (!appointmentId && !studyId)) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const params = studyId ? { studyId } : { appointmentId, ...(appointmentServiceId ? { serviceId: appointmentServiceId } : {}) };
+        const res = await apiClient.get('/reporting/key-images', { params });
+        const wanted = (res?.data?.data || []).filter(k => k.inReport).slice(0, MAX_REPORT_PICTURES);
+        const loaded = await Promise.all(wanted.map(async (k) => {
+          const blob = await fetchKeyPicture(k.id, 1200);
+          if (!blob) return null;
+          const src = await new Promise((resolve) => { const fr = new FileReader(); fr.onload = () => resolve(String(fr.result || '')); fr.onerror = () => resolve(''); fr.readAsDataURL(blob); });
+          if (!src) return null;
+          const size = await new Promise((resolve) => { const im = new Image(); im.onload = () => resolve({ width: im.naturalWidth, height: im.naturalHeight }); im.onerror = () => resolve(null); im.src = src; });
+          return size ? { id: k.id, src, ...size, caption: k.note || '', marksJson: k.marksJson || null } : null;
+        }));
+        if (!cancelled) setPictures(loaded.filter(Boolean));
+      } catch { if (!cancelled) setPictures([]); }
+    })();
+    return () => { cancelled = true; setPictures([]); };
+  }, [isOpen, appointmentId, appointmentServiceId, studyId]);
+
   // Header / footer / logo / letterhead pictures, inlined as data URLs so
   // printing never waits on the network.
   const [assets, setAssets] = useState(null);
@@ -339,7 +367,7 @@ const ReportPreviewModal = ({
       appointment: fullAppointment, serviceId: appointmentServiceId,
       report: savedMetadata || {}, signature: sig,
     });
-    const common = { paper, assets, facts, chunks, impression, advice, qr: qrCodeDataUrl };
+    const common = { paper, assets, facts, chunks, impression, advice, qr: qrCodeDataUrl, pictures };
     const print = buildReportSheets({ ...common, target: 'print' });
     // PDF copies differ only when LETTERHEAD mode borrows the standard header.
     const pdf = effectiveMode(paper, 'pdf') === print.mode ? print : buildReportSheets({ ...common, target: 'pdf' });
@@ -347,7 +375,7 @@ const ReportPreviewModal = ({
     // sit, so the doctor sees why those bands are empty. Never sent to the printer.
     const screen = print.mode === PAPER_MODES.LETTERHEAD && !assets?.letterhead ? buildReportSheets({ ...common, target: 'print', guides: true }) : print;
     setDocs({ print, pdf, screen });
-  }, [isOpen, rcKey, sigKey, paperBody, assets, savedMetadata, fullAppointment, appointmentServiceId, qrCodeDataUrl]);
+  }, [isOpen, rcKey, sigKey, paperBody, assets, savedMetadata, fullAppointment, appointmentServiceId, qrCodeDataUrl, pictures]);
 
   // Ctrl/Cmd+P while the preview is open → OUR A4 print, not the browser's
   // native print of the app chrome. Reached through a ref set each render.

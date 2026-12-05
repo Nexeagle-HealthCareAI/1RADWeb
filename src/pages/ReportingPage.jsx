@@ -65,7 +65,7 @@ const ReportingPage = () => {
   const [activeServiceId, setActiveServiceId] = useState(initialServiceIdFromUrl);
   // Key images, saved per study on the server (★ in the viewer / K).
   const keyNotify = useCallback((type, title, message) => notifyToast({ title, message }, type), []);
-  const { keyImages, keyImageSops, toggleKeyImage: toggleSavedKeyImage } = useKeyImages({
+  const { keyImages, keyImageSops, toggleKeyImage: toggleSavedKeyImage, updateKeyImage, removeKeyImage } = useKeyImages({
     appointmentId: studyId ? null : appointmentId, serviceId: activeServiceId, studyId, notify: keyNotify,
   });
   const [appointmentServices, setAppointmentServices] = useState([]);
@@ -4043,6 +4043,9 @@ const ReportingPage = () => {
             isPhone={isMobile}
             canSign={canSign}
             keyImageCount={keyImages.length}
+            keyPictures={keyImages}
+            onPictureUpdate={updateKeyImage}
+            onPictureRemove={removeKeyImage}
             visionEnabled={visionEnabled}
             visionDraft={visionDraft}
             onVisionDraft={runVisionDraft}
@@ -4208,6 +4211,7 @@ const ReportingPage = () => {
           // service tab's line on the patient banner + thank-you line
           // instead of the visit's primary scalar.
           appointmentServiceId={activeServiceId || null}
+          studyId={studyId || null}
           doctorId={activeAppointment?.doctorId || activeAppointment?.doctorUserId || activeAppointment?.doctor?.userId || sessionStorage.getItem('1rad_doctor_id')}
           patientData={activeAppointment}
           signature={{ ...(reportSignature || {}), status: reportStatus }}
