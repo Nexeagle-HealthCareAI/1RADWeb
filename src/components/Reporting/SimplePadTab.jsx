@@ -430,6 +430,14 @@ export default function SimplePadTab({
     return () => clearTimeout(id);
   }, [isPhone, loading, hasText, reportKey, settledKey]);
   const phoneWaiting = isPhone && settledKey !== reportKey;
+  // The caption a picture takes from its part: the part's name, with the picked finding when there is one.
+  const pictureCaption = (partKey) => {
+    const part = parts.find(p => p.key === partKey);
+    if (!part) return '';
+    const pk = picks[part.key];
+    const label = pk ? String(pk.label).replace(/\s*\[[^\]]*\]/g, '').trim() : '';
+    return label ? `${part.name}: ${label}` : part.name;
+  };
   // A picture kept while a part is open belongs to that part, and takes the finding as its caption.
   const openPartKey = isPhone ? (typeof phoneStep === 'number' ? parts[phoneStep]?.key : null) : (openPick || openFinding || null);
   const seenPictures = React.useRef(null);
@@ -442,9 +450,7 @@ export default function SimplePadTab({
     if (fresh.length !== 1 || ids.length !== before.length + 1) return;
     const part = parts.find(p => p.key === openPartKey);
     if (!part) return;
-    const pk = picks[part.key];
-    const label = pk ? String(pk.label).replace(/\s*\[[^\]]*\]/g, '').trim() : '';
-    onPictureUpdate(fresh[0].id, { partKey: part.key, ...(fresh[0].note ? {} : { note: label ? `${part.name}: ${label}` : part.name }) });
+    onPictureUpdate(fresh[0].id, { partKey: part.key, ...(fresh[0].note ? {} : { note: pictureCaption(part.key) }) });
   }, [keyPictures]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // After signing one test of a visit, the next unsigned test is one press away.
@@ -569,7 +575,7 @@ export default function SimplePadTab({
               )}
               {keyPictures.length > 0 && (
                 <section style={{ flex: 'none', background: 'white', border: `1px solid ${C.line}`, borderRadius: 14 }}>
-                  <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} parts={parts} defaultOpen />
+                  <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} parts={parts} captionFor={pictureCaption} defaultOpen />
                 </section>
               )}
               {leftBits.length > 0 && (
@@ -870,7 +876,7 @@ export default function SimplePadTab({
                 </div>
               </>
             )}
-            <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} parts={parts} />
+            <ReportPictures items={keyPictures} locked={isFinalized} onUpdate={onPictureUpdate} onRemove={onPictureRemove} t={t} parts={parts} captionFor={pictureCaption} />
             {/* The report layout in use — change it here */}
             <div style={{ borderTop: `1px solid ${C.line}`, padding: '8px 10px 10px' }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, marginBottom: 4 }}>{t('rp.layout')}</div>

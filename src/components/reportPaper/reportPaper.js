@@ -61,6 +61,7 @@ export function normalizePaper(body) {
       header: null, footer: null, logo: null, letterhead: null,
       accent: ACCENTS[0],
       showRegistration: true, showQr: true, pdfStandardHeader: true,
+      showPictures: true, picturesAcross: 2,
       overflow: 'REUSE',
       margins: { top: 45, left: 18, right: 18, bottom: 25 },
       fontSize: 11, fontFamily: 'Source Serif 4', fontColor: '#111827',
@@ -79,6 +80,8 @@ export function normalizePaper(body) {
     showRegistration: d.showRegistration !== false,
     showQr: d.showQr !== false,
     pdfStandardHeader: d.pdfStandardHeader !== false,
+    showPictures: d.showReportPictures !== false,
+    picturesAcross: +d.reportPicturesAcross === 3 ? 3 : 2,
     overflow: d.overflowBackgroundMode === 'BLANK' ? 'BLANK' : 'REUSE',
     margins: {
       top: num(d.headerMargin, 45), left: num(d.leftMargin, 18),
@@ -177,8 +180,8 @@ export function paperCss(paper) {
   .rp-pics-h { margin-top: 6mm; font: 800 10px ${ui}; letter-spacing: 2px; color: #0F2A5A; border-bottom: 0.3mm solid #0F2A5A; padding-bottom: 1mm; break-after: avoid; }
   .rp-pics-first { break-inside: avoid; }
   .rp-pic-row { display: flex; gap: ${PIC_GAP}mm; margin-top: 3mm; break-inside: avoid; }
-  .rp-pic { margin: 0; width: ${PIC_W}mm; flex: none; }
-  .rp-pic-box { width: ${PIC_W}mm; height: ${PIC_H}mm; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 1mm; }
+  .rp-pic { margin: 0; width: ${picBox(paper.picturesAcross).w}mm; flex: none; }
+  .rp-pic-box { width: ${picBox(paper.picturesAcross).w}mm; height: ${picBox(paper.picturesAcross).h}mm; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 1mm; }
   .rp-pic-in { position: relative; flex: none; }
   .rp-pic-in img { display: block; width: 100%; height: 100%; }
   .rp-pic-in svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -327,6 +330,8 @@ export const PIC_W = 80;
 export const PIC_H = 60;
 export const PIC_GAP = 6;
 export const MAX_REPORT_PICTURES = 6;
+/** The box each picture prints in: two across (80 × 60 mm) or three across (52 × 39 mm). */
+export const picBox = (across) => (across === 3 ? { w: 52, h: 39 } : { w: PIC_W, h: PIC_H });
 
 /** The marks saved with a picture, as a safe list. Positions run from 0 to 1 across and down. */
 export function parseMarks(marksJson) {
@@ -380,7 +385,7 @@ export function marksSvg(marksJson, width, height) {
  * have to be part of the image. The stored picture and its marks are not changed.
  * Resolves to { src, width, height }; the picture comes back as it was if anything fails.
  */
-export function pictureWithMarks(src, width, height, marksJson) {
+export function pictureWithMarks(src, width, height, marksJson, weight = 1.6) {
   const marks = parseMarks(marksJson);
   const same = { src, width, height };
   if (!marks.length || !src || !(width > 0) || !(height > 0) || typeof document === 'undefined') return Promise.resolve(same);
@@ -408,9 +413,9 @@ export function pictureWithMarks(src, width, height, marksJson) {
           }
         };
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.globalAlpha = 0.75; ctx.strokeStyle = '#111'; ctx.lineWidth = 11 * u; paths(ctx);
-        ctx.globalAlpha = 1; ctx.strokeStyle = '#FFE600'; ctx.lineWidth = 5 * u; paths(ctx);
-        ctx.font = `700 ${Math.round(38 * u)}px Inter, Arial, sans-serif`; ctx.textAlign = 'center';
+        ctx.globalAlpha = 0.75; ctx.strokeStyle = '#111'; ctx.lineWidth = 11 * u * weight; paths(ctx);
+        ctx.globalAlpha = 1; ctx.strokeStyle = '#FFE600'; ctx.lineWidth = 5 * u * weight; paths(ctx);
+        ctx.font = `700 ${Math.round(38 * u * Math.min(weight, 1.3))}px Inter, Arial, sans-serif`; ctx.textAlign = 'center';
         for (const m of marks) {
           if (m.t !== 'line' || !m.label) continue;
           const x1 = m.x1 * W, y1 = m.y1 * H, x2 = m.x2 * W, y2 = m.y2 * H; const ang = Math.atan2(y2 - y1, x2 - x1);
@@ -429,18 +434,20 @@ export function pictureWithMarks(src, width, height, marksJson) {
 /**
  * @param pictures [{ src, width, height, caption }] in print order; src is a data URL (marks already drawn in).
  */
-export function picturesHtml(pictures) {
+export function picturesHtml(pictures, across = 2) {
   const list = (pictures || []).filter(p => p && p.src).slice(0, MAX_REPORT_PICTURES);
   if (!list.length) return '';
+  const per = across === 3 ? 3 : 2;
+  const { w: BW, h: BH } = picBox(per);
   const fig = (p, i) => {
     const ratio = p.width > 0 && p.height > 0 ? p.width / p.height : 4 / 3;
-    const w = ratio >= PIC_W / PIC_H ? PIC_W : PIC_H * ratio;
-    const h = ratio >= PIC_W / PIC_H ? PIC_W / ratio : PIC_H;
+    const w = ratio >= BW / BH ? BW : BH * ratio;
+    const h = ratio >= BW / BH ? BW / ratio : BH;
     const cap = String(p.caption || '').trim();
     return `<figure class="rp-pic"><div class="rp-pic-box"><div class="rp-pic-in" style="width:${w.toFixed(2)}mm;height:${h.toFixed(2)}mm"><img src="${p.src}" alt=""></div></div><figcaption><b>Picture ${i + 1}</b>${cap ? ` · ${esc(cap)}` : ''}</figcaption></figure>`;
   };
   const rows = [];
-  for (let i = 0; i < list.length; i += 2) rows.push(`<div class="rp-pic-row">${fig(list[i], i)}${list[i + 1] ? fig(list[i + 1], i + 1) : ''}</div>`);
+  for (let i = 0; i < list.length; i += per) rows.push(`<div class="rp-pic-row">${list.slice(i, i + per).map((p, k) => fig(p, i + k)).join('')}</div>`);
   // The heading travels with the first row, so it is never left alone at the foot of a page.
   rows[0] = `<div class="rp-pics-first"><div class="rp-pics-h">PICTURES</div>${rows[0]}</div>`;
   return rows.join('');
@@ -752,7 +759,7 @@ export function buildReportSheets({ paper, target = 'print', assets = {}, facts,
   const mode = effectiveMode(paper, target);
   const geo = geometry(paper, mode, assets);
   const lead = patientGridHtml(facts) + studyTitleHtml(facts);
-  const tail = impressionHtml(impression) + adviceHtml(advice) + picturesHtml(pictures) + signoffHtml(facts, { qr, showQr: paper.showQr });
+  const tail = impressionHtml(impression) + adviceHtml(advice) + (paper.showPictures === false ? '' : picturesHtml(pictures, paper.picturesAcross)) + signoffHtml(facts, { qr, showQr: paper.showQr });
   const flow = chunks.length ? chunks.slice() : [''];
   flow[0] = lead + (flow[0] || '');
   flow[flow.length - 1] = (flow[flow.length - 1] || '') + tail;

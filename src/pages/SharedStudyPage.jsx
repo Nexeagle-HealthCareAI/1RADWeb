@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import apiClient from '../api/apiClient';
+import { marksSvg } from '../components/reportPaper/reportPaper';
 import AdvancedDicomViewer from '../components/AdvancedDicomViewer';
 import { sanitizeReportHtml } from '../utils/sanitizeHtml';
 
@@ -190,6 +191,44 @@ function Message({ title, text, children }) {
         {children}
       </div>
       <div style={{ color: '#6B7280', fontSize: 12, marginTop: 16 }}>Shared through NexEagle 1Rad</div>
+    </div>
+  );
+}
+
+// The pictures printed in the signed report, with the doctor's marks and captions.
+function SharedReportPicture({ token, code, picture, n }) {
+  const [src, setSrc] = useState(null);
+  const [size, setSize] = useState(null);
+  useEffect(() => {
+    let alive = true; let url = '';
+    apiClient.get(`/Study/shared/${token}/report-pictures/${picture.id}`, { params: { size: 1000 }, responseType: 'blob', suppressErrorToast: true, ...(code ? { headers: { 'X-Share-Pin': code } } : {}) })
+      .then((res) => { if (!alive || !res?.data?.size) return; url = URL.createObjectURL(res.data); setSrc(url); })
+      .catch(() => { if (alive) setSrc(''); });
+    return () => { alive = false; if (url) URL.revokeObjectURL(url); };
+  }, [token, code, picture.id]);
+  if (src === '') return null;
+  return (
+    <figure data-testid="shared-report-picture" style={{ margin: 0, flex: '1 1 240px', maxWidth: 420, minWidth: 0 }}>
+      <div style={{ background: '#000', borderRadius: 10, overflow: 'hidden', display: 'flex', justifyContent: 'center', minHeight: 120 }}>
+        {src && (
+          <span style={{ position: 'relative', display: 'block', width: '100%' }}>
+            <img src={src} alt={picture.caption || `Picture ${n}`} onLoad={e => setSize({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })} style={{ display: 'block', width: '100%', height: 'auto' }} />
+            {size && picture.marksJson && <span data-testid="shared-picture-marks" style={{ position: 'absolute', inset: 0 }} dangerouslySetInnerHTML={{ __html: marksSvg(picture.marksJson, size.width, size.height).replace('<svg ', '<svg style="position:absolute;inset:0;width:100%;height:100%" ') }} />}
+          </span>
+        )}
+      </div>
+      <figcaption style={{ fontSize: 14, marginTop: 6, lineHeight: 1.4 }}><b>Picture {n}</b>{picture.caption ? ` · ${picture.caption}` : ''}</figcaption>
+    </figure>
+  );
+}
+function SharedReportPictures({ token, code, pictures }) {
+  if (!Array.isArray(pictures) || !pictures.length) return null;
+  return (
+    <div data-testid="shared-report-pictures" style={{ marginTop: 12, borderTop: '1px solid #F3F4F6', paddingTop: 10 }}>
+      <h3 style={{ fontSize: 15, margin: '0 0 8px' }}>Pictures</h3>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        {pictures.map((p, i) => <SharedReportPicture key={p.id} token={token} code={code} picture={p} n={i + 1} />)}
+      </div>
     </div>
   );
 }
@@ -384,6 +423,7 @@ export default function SharedStudyPage() {
                 <p style={{ margin: '12px 0 0', fontSize: 14, color: '#374151' }}>{[report.signerName, report.signerCredentials].filter(Boolean).join(', ')}</p>
               </div>
             )}
+            <SharedReportPictures token={token} code={code} pictures={data.reportPictures} />
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <button type="button" onClick={() => setShowAll(v => !v)} style={{ flex: 1, minHeight: 46, borderRadius: 10, border: 0, background: '#3730A3', color: '#FFFFFF', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{showAll ? 'Show less' : 'Read full report'}</button>
               <button type="button" onClick={() => { setShowAll(true); setTimeout(() => window.print(), 150); }} style={{ flex: 1, minHeight: 46, borderRadius: 10, border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>Save as PDF</button>

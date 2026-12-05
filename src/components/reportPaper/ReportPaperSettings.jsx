@@ -194,6 +194,8 @@ export default function ReportPaperSettings({ currentUser }) {
       add('ShowRegistration', String(!!draft.showRegistration));
       add('ShowQr', String(!!draft.showQr));
       add('PdfStandardHeader', String(!!draft.pdfStandardHeader));
+      add('ShowReportPictures', String(draft.showPictures !== false));
+      add('ReportPicturesAcross', draft.picturesAcross === 3 ? 3 : 2);
       if (files.header) fd.append('HeaderImageFile', files.header);
       if (files.footer) fd.append('FooterImageFile', files.footer);
       if (files.logo) fd.append('LogoFile', files.logo);
@@ -317,6 +319,19 @@ export default function ReportPaperSettings({ currentUser }) {
             <Stepper label="Side margins" value={draft.margins.left} min={10} max={35} step={1} onChange={(v) => setM({ left: v, right: v })} />
           </div>
           <Tick on={draft.showQr} onClick={() => set({ showQr: !draft.showQr })}>Show a QR code so anyone can verify the report online</Tick>
+          <div data-testid="paper-pictures" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Tick on={draft.showPictures !== false} onClick={() => set({ showPictures: draft.showPictures === false })}>Print the pictures the doctor kept for the report</Tick>
+            {draft.showPictures !== false && (
+              <div role="group" aria-label="Pictures across the page" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', paddingLeft: 34 }}>
+                {[2, 3].map(n => (
+                  <button key={n} type="button" data-testid={`pictures-across-${n}`} aria-pressed={(draft.picturesAcross === 3 ? 3 : 2) === n} onClick={() => set({ picturesAcross: n })}
+                    style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, border: `2px solid ${(draft.picturesAcross === 3 ? 3 : 2) === n ? C.primary : '#D1D5DB'}`, background: (draft.picturesAcross === 3 ? 3 : 2) === n ? '#EEF2FF' : 'white', color: C.ink, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+                    {n === 2 ? 'Two across (bigger)' : 'Three across (smaller)'}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* This computer's printer */}

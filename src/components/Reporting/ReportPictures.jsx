@@ -48,7 +48,7 @@ function Caption({ item, locked, onSave, placeholder }) {
   );
 }
 
-export default function ReportPictures({ items = [], locked = false, onUpdate, onRemove, t, defaultOpen = false, parts = [] }) {
+export default function ReportPictures({ items = [], locked = false, onUpdate, onRemove, t, defaultOpen = false, parts = [], captionFor = null }) {
   const [marking, setMarking] = React.useState(null);   // id of the picture open on the mark screen
   // Beside the parts list the strip starts closed, as one line with small pictures, so it never crowds the parts out.
   const [open, setOpen] = React.useState(defaultOpen);
@@ -77,7 +77,7 @@ export default function ReportPictures({ items = [], locked = false, onUpdate, o
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <Caption item={k} locked={locked} placeholder={t('pic.caption')} onSave={(v) => onUpdate && onUpdate(k.id, { note: v })} />
                 {parts.length > 0 && (
-                  <select data-testid="picture-part" aria-label={t('pic.part')} value={k.partKey || ''} disabled={locked} onChange={e => onUpdate && onUpdate(k.id, { partKey: e.target.value })}
+                  <select data-testid="picture-part" aria-label={t('pic.part')} value={k.partKey || ''} disabled={locked} onChange={e => onUpdate && onUpdate(k.id, { partKey: e.target.value, ...(!String(k.note || '').trim() && e.target.value && captionFor ? { note: captionFor(e.target.value) } : {}) })}
                     style={{ width: '100%', minHeight: 40, padding: '0 8px', borderRadius: 8, border: `1px solid ${C.lineStrong}`, fontSize: 14, fontFamily: 'inherit', color: k.partKey ? C.ink : C.muted, background: locked ? '#F9FAFB' : 'white' }}>
                     <option value="">{t('pic.partNone')}</option>
                     {parts.map(p => <option key={p.key} value={p.key}>{p.name}</option>)}
