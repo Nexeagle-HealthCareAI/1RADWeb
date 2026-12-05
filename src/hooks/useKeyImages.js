@@ -11,7 +11,7 @@ export const MAX_REPORT_PICTURES = 6;
 /** The kept picture as the server draws it (a JPEG). Resolves to a Blob, or null when it cannot be read. */
 export async function fetchKeyPicture(id, size = 1200) {
   try {
-    const res = await apiClient.get(`/reporting/key-images/${id}/picture`, { params: { size }, responseType: 'blob' });
+    const res = await apiClient.get(`/reporting/key-images/${id}/picture`, { params: { size }, responseType: 'blob', suppressErrorToast: true });   // a picture that cannot be read shows as a dash, not as an error
     return res?.data && res.data.size > 0 && /^image\//.test(res.data.type || 'image/jpeg') ? res.data : null;
   } catch { return null; }
 }
