@@ -112,7 +112,10 @@ export function runChecks({ findingsHtml = '', impression = '', sex = null, abno
       body: `You picked a finding that adds "${missing[0]}" but the impression does not say it.` });
   } else if (abnormalParts.length && (!imp.trim() || SAYS_NORMAL.test(imp.trim()))) {
     out.push({ id: 'imp:normal', kind: 'missing', title: 'Impression says normal', where: 'impression',
-      body: `${abnormalParts.slice(0, 3).join(', ')} ${abnormalParts.length === 1 ? 'has' : 'have'} a finding, but the impression ${imp.trim() ? 'reads as normal' : 'is empty'}.` });
+      body: `${abnormalParts.slice(0, 3).join(', ')} ${abnormalParts.length === 1 ? 'has' : 'have'} a finding, but the impression ${imp.trim() ? 'reads as normal' : 'is empty'}.` });  } else if (!imp.trim()) {
+    // Every report needs its one-line answer, also when every part is normal.
+    out.push({ id: 'imp:empty', kind: 'missing', title: 'The impression is empty', where: 'impression',
+      body: 'The referring doctor reads the impression first. Write one line, or press "Write it from my findings".' });
   }
 
   // 6. Something the referring doctor should hear about now

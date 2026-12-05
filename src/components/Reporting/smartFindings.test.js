@@ -131,4 +131,11 @@ describe('checks before signing', () => {
     expect(ids({ findingsHtml: '<p>Free gas is seen under the diaphragm.</p>', impression: 'Pneumoperitoneum.' })).toEqual(['urgent']);
     expect(ids({ findingsHtml: '<p>No pneumothorax.</p>', impression: 'Normal chest radiograph.' })).toEqual([]);
   });
+  it('an empty impression, also when every part is normal', () => {
+    const c = runChecks({ findingsHtml: '<p><strong>Liver:</strong> Normal.</p>', impression: '  ' });
+    expect(c.map(x => x.id)).toEqual(['imp:empty']);
+    expect(c[0].where).toBe('impression');
+    // with a finding the older check already says the impression is empty, so it is not raised twice
+    expect(runChecks({ findingsHtml: '<p><strong>Liver:</strong> Enlarged.</p>', impression: '', abnormalParts: ['Liver'] }).map(x => x.id)).toEqual(['imp:normal']);
+  });
 });
