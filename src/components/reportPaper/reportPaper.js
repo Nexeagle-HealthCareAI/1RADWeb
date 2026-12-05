@@ -175,6 +175,7 @@ export function paperCss(paper) {
   .rp-doc .report-content [style*="line-height: 0."] { line-height: 1 !important; }
 
   .rp-pics-h { margin-top: 6mm; font: 800 10px ${ui}; letter-spacing: 2px; color: #0F2A5A; border-bottom: 0.3mm solid #0F2A5A; padding-bottom: 1mm; break-after: avoid; }
+  .rp-pics-first { break-inside: avoid; }
   .rp-pic-row { display: flex; gap: ${PIC_GAP}mm; margin-top: 3mm; break-inside: avoid; }
   .rp-pic { margin: 0; width: ${PIC_W}mm; flex: none; }
   .rp-pic-box { width: ${PIC_W}mm; height: ${PIC_H}mm; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 1mm; }
@@ -342,7 +343,9 @@ export function picturesHtml(pictures) {
   };
   const rows = [];
   for (let i = 0; i < list.length; i += 2) rows.push(`<div class="rp-pic-row">${fig(list[i], i)}${list[i + 1] ? fig(list[i + 1], i + 1) : ''}</div>`);
-  return `<div class="rp-pics-h">PICTURES</div>${rows.join('')}`;
+  // The heading travels with the first row, so it is never left alone at the foot of a page.
+  rows[0] = `<div class="rp-pics-first"><div class="rp-pics-h">PICTURES</div>${rows[0]}</div>`;
+  return rows.join('');
 }
 
 export function adviceHtml(advice) {
