@@ -2,6 +2,15 @@
 // have a native speaker check before a wide roll-out.
 
 export const en = {
+  'lg.pitch': 'Front desk, scans, reports and bills for a radiology centre, in one place.', 'lg.also': 'Also from NexEagle',
+  'lg.title': 'Sign in', 'lg.sub': 'Use the email or mobile number your centre registered for you.', 'lg.how': 'How to sign in',
+  'lg.m.password': 'Password', 'lg.m.otp': 'Code by SMS', 'lg.m.pin': 'PIN', 'lg.id': 'Email or mobile number', 'lg.password': 'Password',
+  'lg.forgot': 'Forgot password?', 'lg.show': 'Show', 'lg.hide': 'Hide', 'lg.signIn': 'Sign in', 'lg.signingIn': 'Signing in…',
+  'lg.sendCode': 'Send the code', 'lg.verify': 'Check the code and sign in', 'lg.code': 'The 6-digit code sent to you', 'lg.noCode': 'No code yet?',
+  'lg.resendIn': 'You can ask again in 0:{s}', 'lg.resend': 'Send it again', 'lg.pin': 'Your 4-digit PIN', 'lg.saved': 'Who is signing in?',
+  'lg.unlock': 'Unlock', 'lg.unlocking': 'Unlocking…', 'lg.usePassword': 'Use the password instead', 'lg.pinLocked': 'Too many wrong tries. Try again in {m}:{s}.',
+  'lg.new': 'Is your centre new here?', 'lg.register': 'Register it', 'lg.registerNew': 'Register a new centre',
+  'lg.status': 'This account is {status}. The administrator has to approve it first.',
   'ab.allTests': 'All test types', 'ab.allDoctors': 'All doctors', 'ab.reset': 'Clear filters', 'ab.found': '{n} visits found', 'ab.found.one': '1 visit found',
   'ab.search': 'Name, mobile, token, test or referrer…',
   'ab.cx.title': 'Cancel this visit?', 'ab.cx.ask': 'This cancels the visit of', 'ab.cx.what': 'An unpaid bill is marked cancelled and stays on record. A referring partner\'s share for this visit is removed. A visit with money taken needs the owner\'s approval.',
@@ -28,6 +37,15 @@ export const en = {
 };
 
 export const hi = {
+  'lg.pitch': 'रेडियोलॉजी सेंटर का फ़्रंट डेस्क, स्कैन, रिपोर्ट और बिल, सब एक जगह।', 'lg.also': 'NexEagle के और ऐप',
+  'lg.title': 'साइन इन करें', 'lg.sub': 'वही ईमेल या मोबाइल नंबर लिखें जो आपके सेंटर ने आपके लिए दर्ज किया है।', 'lg.how': 'साइन इन का तरीक़ा',
+  'lg.m.password': 'पासवर्ड', 'lg.m.otp': 'SMS कोड', 'lg.m.pin': 'पिन', 'lg.id': 'ईमेल या मोबाइल नंबर', 'lg.password': 'पासवर्ड',
+  'lg.forgot': 'पासवर्ड भूल गए?', 'lg.show': 'दिखाएँ', 'lg.hide': 'छिपाएँ', 'lg.signIn': 'साइन इन करें', 'lg.signingIn': 'साइन इन हो रहा है…',
+  'lg.sendCode': 'कोड भेजें', 'lg.verify': 'कोड जाँचें और साइन इन करें', 'lg.code': 'आपको भेजा गया 6 अंकों का कोड', 'lg.noCode': 'कोड नहीं आया?',
+  'lg.resendIn': '0:{s} बाद दोबारा माँग सकते हैं', 'lg.resend': 'दोबारा भेजें', 'lg.pin': 'आपका 4 अंकों का पिन', 'lg.saved': 'कौन साइन इन कर रहा है?',
+  'lg.unlock': 'खोलें', 'lg.unlocking': 'खुल रहा है…', 'lg.usePassword': 'पासवर्ड से साइन इन करें', 'lg.pinLocked': 'कई बार ग़लत पिन। {m}:{s} बाद फिर कोशिश करें।',
+  'lg.new': 'आपका सेंटर यहाँ नया है?', 'lg.register': 'रजिस्टर करें', 'lg.registerNew': 'नया सेंटर रजिस्टर करें',
+  'lg.status': 'यह खाता अभी {status} है। पहले एडमिन की मंज़ूरी ज़रूरी है।',
   'ab.allTests': 'सभी जाँचें', 'ab.allDoctors': 'सभी डॉक्टर', 'ab.reset': 'फ़िल्टर हटाएँ', 'ab.found': '{n} विज़िट मिलीं', 'ab.found.one': '1 विज़िट मिली',
   'ab.search': 'नाम, मोबाइल, टोकन, जाँच या भेजने वाला…',
   'ab.cx.title': 'यह विज़िट रद्द करें?', 'ab.cx.ask': 'इससे इनकी विज़िट रद्द होगी:', 'ab.cx.what': 'बिना भुगतान का बिल रद्द लिखा जाएगा और रिकॉर्ड में रहेगा। इस विज़िट पर पार्टनर का हिस्सा हट जाएगा। जिस विज़िट पर पैसा लिया गया है, उसके लिए मालिक की मंज़ूरी चाहिए।',
@@ -54,6 +72,15 @@ export const hi = {
 };
 
 export const bn = {
+  'lg.pitch': 'রেডিওলজি সেন্টারের ফ্রন্ট ডেস্ক, স্ক্যান, রিপোর্ট আর বিল, সব এক জায়গায়।', 'lg.also': 'NexEagle-এর আরও অ্যাপ',
+  'lg.title': 'সাইন ইন করুন', 'lg.sub': 'আপনার সেন্টার আপনার জন্য যে ইমেল বা মোবাইল নম্বর দিয়েছে সেটি লিখুন।', 'lg.how': 'সাইন ইনের উপায়',
+  'lg.m.password': 'পাসওয়ার্ড', 'lg.m.otp': 'SMS কোড', 'lg.m.pin': 'পিন', 'lg.id': 'ইমেল বা মোবাইল নম্বর', 'lg.password': 'পাসওয়ার্ড',
+  'lg.forgot': 'পাসওয়ার্ড ভুলে গেছেন?', 'lg.show': 'দেখান', 'lg.hide': 'লুকান', 'lg.signIn': 'সাইন ইন করুন', 'lg.signingIn': 'সাইন ইন হচ্ছে…',
+  'lg.sendCode': 'কোড পাঠান', 'lg.verify': 'কোড মিলিয়ে সাইন ইন করুন', 'lg.code': 'আপনাকে পাঠানো ৬ সংখ্যার কোড', 'lg.noCode': 'কোড আসেনি?',
+  'lg.resendIn': '0:{s} পরে আবার চাইতে পারবেন', 'lg.resend': 'আবার পাঠান', 'lg.pin': 'আপনার ৪ সংখ্যার পিন', 'lg.saved': 'কে সাইন ইন করছেন?',
+  'lg.unlock': 'খুলুন', 'lg.unlocking': 'খুলছে…', 'lg.usePassword': 'পাসওয়ার্ড দিয়ে সাইন ইন করুন', 'lg.pinLocked': 'অনেকবার ভুল পিন। {m}:{s} পরে আবার চেষ্টা করুন।',
+  'lg.new': 'আপনার সেন্টার এখানে নতুন?', 'lg.register': 'রেজিস্টার করুন', 'lg.registerNew': 'নতুন সেন্টার রেজিস্টার করুন',
+  'lg.status': 'এই অ্যাকাউন্ট এখন {status}। আগে অ্যাডমিনের অনুমোদন দরকার।',
   'ab.allTests': 'সব পরীক্ষা', 'ab.allDoctors': 'সব ডাক্তার', 'ab.reset': 'ফিল্টার সরান', 'ab.found': '{n}টি ভিজিট পাওয়া গেছে', 'ab.found.one': '১টি ভিজিট পাওয়া গেছে',
   'ab.search': 'নাম, মোবাইল, টোকেন, পরীক্ষা বা রেফারার…',
   'ab.cx.title': 'এই ভিজিট বাতিল করবেন?', 'ab.cx.ask': 'এতে এঁর ভিজিট বাতিল হবে:', 'ab.cx.what': 'টাকা না নেওয়া বিল বাতিল লেখা হবে এবং রেকর্ডে থাকবে। এই ভিজিটে পার্টনারের অংশ সরে যাবে। যে ভিজিটে টাকা নেওয়া হয়েছে তার জন্য মালিকের অনুমোদন লাগবে।',
