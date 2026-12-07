@@ -2,6 +2,10 @@
 // have a native speaker check before a wide roll-out.
 
 export const en = {
+  'lg.v.idEmpty': 'Type your email or mobile number.', 'lg.v.email': 'This email is not complete. It should look like name@centre.com.',
+  'lg.v.mobileLen': 'A mobile number has 10 digits. This has {n}.', 'lg.v.mobileStart': 'A mobile number starts with 6, 7, 8 or 9.',
+  'lg.v.smsNeedsMobile': 'A code can only go to a mobile number. Type your 10-digit mobile number here.', 'lg.v.pwEmpty': 'Type your password.',
+  'lg.v.code': 'The code has 6 digits. This has {n}.', 'lg.codeTo': 'The 6-digit code sent to {mobile}',
   'lg.pitch': 'Front desk, scans, reports and bills for a radiology centre, in one place.', 'lg.also': 'Also from NexEagle',
   'lg.title': 'Sign in', 'lg.sub': 'Use the email or mobile number your centre registered for you.', 'lg.how': 'How to sign in',
   'lg.m.password': 'Password', 'lg.m.otp': 'Code by SMS', 'lg.m.pin': 'PIN', 'lg.id': 'Email or mobile number', 'lg.password': 'Password',
@@ -37,6 +41,10 @@ export const en = {
 };
 
 export const hi = {
+  'lg.v.idEmpty': 'अपना ईमेल या मोबाइल नंबर लिखें।', 'lg.v.email': 'यह ईमेल अधूरा है। यह name@centre.com जैसा होना चाहिए।',
+  'lg.v.mobileLen': 'मोबाइल नंबर में 10 अंक होते हैं। इसमें {n} हैं।', 'lg.v.mobileStart': 'मोबाइल नंबर 6, 7, 8 या 9 से शुरू होता है।',
+  'lg.v.smsNeedsMobile': 'कोड सिर्फ़ मोबाइल नंबर पर जा सकता है। यहाँ अपना 10 अंकों का मोबाइल नंबर लिखें।', 'lg.v.pwEmpty': 'अपना पासवर्ड लिखें।',
+  'lg.v.code': 'कोड में 6 अंक होते हैं। इसमें {n} हैं।', 'lg.codeTo': '{mobile} पर भेजा गया 6 अंकों का कोड',
   'lg.pitch': 'रेडियोलॉजी सेंटर का फ़्रंट डेस्क, स्कैन, रिपोर्ट और बिल, सब एक जगह।', 'lg.also': 'NexEagle के और ऐप',
   'lg.title': 'साइन इन करें', 'lg.sub': 'वही ईमेल या मोबाइल नंबर लिखें जो आपके सेंटर ने आपके लिए दर्ज किया है।', 'lg.how': 'साइन इन का तरीक़ा',
   'lg.m.password': 'पासवर्ड', 'lg.m.otp': 'SMS कोड', 'lg.m.pin': 'पिन', 'lg.id': 'ईमेल या मोबाइल नंबर', 'lg.password': 'पासवर्ड',
@@ -72,6 +80,10 @@ export const hi = {
 };
 
 export const bn = {
+  'lg.v.idEmpty': 'আপনার ইমেল বা মোবাইল নম্বর লিখুন।', 'lg.v.email': 'এই ইমেল অসম্পূর্ণ। এটি name@centre.com-এর মতো হওয়া উচিত।',
+  'lg.v.mobileLen': 'মোবাইল নম্বরে ১০টি সংখ্যা থাকে। এতে {n}টি আছে।', 'lg.v.mobileStart': 'মোবাইল নম্বর 6, 7, 8 বা 9 দিয়ে শুরু হয়।',
+  'lg.v.smsNeedsMobile': 'কোড শুধু মোবাইল নম্বরে যেতে পারে। এখানে আপনার ১০ সংখ্যার মোবাইল নম্বর লিখুন।', 'lg.v.pwEmpty': 'আপনার পাসওয়ার্ড লিখুন।',
+  'lg.v.code': 'কোডে ৬টি সংখ্যা থাকে। এতে {n}টি আছে।', 'lg.codeTo': '{mobile}-এ পাঠানো ৬ সংখ্যার কোড',
   'lg.pitch': 'রেডিওলজি সেন্টারের ফ্রন্ট ডেস্ক, স্ক্যান, রিপোর্ট আর বিল, সব এক জায়গায়।', 'lg.also': 'NexEagle-এর আরও অ্যাপ',
   'lg.title': 'সাইন ইন করুন', 'lg.sub': 'আপনার সেন্টার আপনার জন্য যে ইমেল বা মোবাইল নম্বর দিয়েছে সেটি লিখুন।', 'lg.how': 'সাইন ইনের উপায়',
   'lg.m.password': 'পাসওয়ার্ড', 'lg.m.otp': 'SMS কোড', 'lg.m.pin': 'পিন', 'lg.id': 'ইমেল বা মোবাইল নম্বর', 'lg.password': 'পাসওয়ার্ড',

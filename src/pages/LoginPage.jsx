@@ -8,6 +8,7 @@ import { ROLE_HOME, ROLE_LABELS, NAV_ITEMS } from '../data/roles';
 import AuthErrorModal from '../components/AuthErrorModal';
 import '../styles/global.css';
 import './login.css';
+import { idProblem, cleanId, mobileDigits, looksLikeEmail } from '../auth/signInRules';
 
 // Sibling NexEagle platforms, cross-promoted on the login banner. prodUrl/devUrl are the real
 // URLs; features are grounded in each product's own repo (1HMS's feature-module list, DoctorDekho's
@@ -101,6 +102,10 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Which boxes have been left, and whether Sign in or Send code was pressed: a problem is
+  // shown only once the person has had a chance to finish typing.
+  const [touched, setTouched] = useState({});
+  const [tried, setTried] = useState('');   // '' | 'password' | 'code'
   const [countdown, setCountdown] = useState(0);
   const [timerId, setTimerId] = useState(null);
   const [errorCode, setErrorCode] = useState(null);
@@ -241,8 +246,10 @@ export default function LoginPage() {
     if (loginMode === 'otp' && otpStep === 'verify') {
       await handleVerifyOtp();
     } else {
-      if (!identifier.trim() || !password) return setError(t('lg.needBoth'));
-      await handleLogin(identifier, password);
+      setTried('password');
+      if (idProblem(identifier)) { document.getElementById('lg-id')?.focus(); return; }
+      if (!password) { document.getElementById('lg-pw')?.focus(); return; }
+      await handleLogin(cleanId(identifier), password);
     }
   };
 
@@ -352,9 +359,10 @@ export default function LoginPage() {
   };
 
   const handleRequestOtp = async () => {
-    if (!identifier.trim()) return setError(t('lg.needId'));
+    setTried('code');
+    if (idProblem(identifier, true)) { document.getElementById('lg-id')?.focus(); return false; }
     setLoading(true);
-    const result = await sendOtp(identifier);
+    const result = await sendOtp(cleanId(identifier));
     setLoading(false);
     if (result.success) {
       setOtpStep('verify');
@@ -367,9 +375,10 @@ export default function LoginPage() {
   };
 
   const handleVerifyOtp = async () => {
-    if (otp.length < 6) return setError(t('lg.needCode'));
+    setTouched(x => ({ ...x, otp: true }));
+    if (otp.length < 6) { document.getElementById('lg-otp')?.focus(); return; }
     setLoading(true);
-    const result = await verifyOtp(identifier, otp);
+    const result = await verifyOtp(cleanId(identifier), otp);
     setLoading(false);
     if (result.success) {
       if (result.isRegistered) {
@@ -391,7 +400,12 @@ export default function LoginPage() {
   // box for the code box; "Use the password instead" swaps it back.
   const codeSent = loginMode === 'otp' && otpStep === 'verify';
   const askForCode = async () => { setLoginMode('otp'); setError(null); await handleRequestOtp(); };
-  const backToPassword = () => { setLoginMode('password'); setOtpStep('request'); setOtp(''); setError(null); };
+  const backToPassword = () => { setLoginMode('password'); setOtpStep('request'); setOtp(''); setError(null); setTried(''); setTouched({}); };
+  // The words under each box, if any.
+  const idBad = (touched.id || tried) ? idProblem(identifier, tried === 'code') : null;
+  const pwBad = tried === 'password' && !password;
+  const otpBad = touched.otp && otp.length < 6;
+  const idGood = !idProblem(identifier) && !looksLikeEmail(identifier.trim()) ? mobileDigits(identifier) : '';
   const others = OTHER_PLATFORMS.filter(p => p.prodUrl);
 
   return (
@@ -467,29 +481,44 @@ export default function LoginPage() {
 
           {loginMode !== 'pin' && (
             <form onSubmit={handleSubmit} noValidate>
-              <div className="lg-field">
+              <div className="lg-field lg-field-slot">
                 <label className="lg-label" htmlFor="lg-id">{t('lg.id')}</label>
-                <input id="lg-id" type="text" className="lg-input" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
+                <input id="lg-id" type="text" className={idBad ? 'lg-input is-bad' : 'lg-input'} value={identifier}
+                  onChange={(e) => { setIdentifier(e.target.value.slice(0, 120)); setError(null); }}
+                  onBlur={() => setTouched(x => ({ ...x, id: true }))}
+                  inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  aria-invalid={idBad ? 'true' : undefined} aria-describedby={idBad ? 'lg-id-msg' : undefined}
                   autoComplete="username" disabled={codeSent} />
+                {/* The line under this box is always kept, so a message that appears as the person
+                    moves on to press Sign in does not push the button out from under the pointer. */}
+                <div className="lg-slot">
+                  {idBad && <p id="lg-id-msg" role="alert" className="lg-bad" data-testid="login-id-msg">{t(idBad[0], idBad[1])}</p>}
+                </div>
               </div>
 
               {!codeSent ? (
                 <div className="lg-field">
                   <label className="lg-label" htmlFor="lg-pw">{t('lg.password')}</label>
                   <div className="lg-pw">
-                    <input id="lg-pw" type={showPassword ? 'text' : 'password'} className="lg-input" value={password}
-                      onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+                    <input id="lg-pw" type={showPassword ? 'text' : 'password'} className={pwBad ? 'lg-input is-bad' : 'lg-input'} value={password}
+                      onChange={(e) => { setPassword(e.target.value.slice(0, 128)); setError(null); }}
+                      aria-invalid={pwBad ? 'true' : undefined} aria-describedby={pwBad ? 'lg-pw-msg' : undefined}
+                      autoComplete="current-password" />
                     <button type="button" className="lg-show" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
                       {showPassword ? t('lg.hide') : t('lg.show')}
                     </button>
                   </div>
+                  {pwBad && <p id="lg-pw-msg" role="alert" className="lg-bad" data-testid="login-pw-msg">{t('lg.v.pwEmpty')}</p>}
                   <p className="lg-under"><Link to="/forgot-password" className="lg-link">{t('lg.forgot')}</Link></p>
                 </div>
               ) : (
                 <div className="lg-field" data-testid="login-code">
-                  <label className="lg-label" htmlFor="lg-otp">{t('lg.code')}</label>
-                  <input id="lg-otp" type="text" inputMode="numeric" className="lg-input lg-input-code" maxLength="6" value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} autoComplete="one-time-code" autoFocus />
+                  <label className="lg-label" htmlFor="lg-otp">{t('lg.codeTo', { mobile: idGood })}</label>
+                  <input id="lg-otp" type="text" inputMode="numeric" className={otpBad ? 'lg-input lg-input-code is-bad' : 'lg-input lg-input-code'} maxLength="6" value={otp}
+                    onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(null); }}
+                    aria-invalid={otpBad ? 'true' : undefined} aria-describedby={otpBad ? 'lg-otp-msg' : undefined}
+                    autoComplete="one-time-code" autoFocus />
+                  {otpBad && <p id="lg-otp-msg" role="alert" className="lg-bad" data-testid="login-otp-msg">{t('lg.v.code', { n: otp.length })}</p>}
                   <p className="lg-hint">
                     {t('lg.noCode')}{' '}
                     {countdown > 0

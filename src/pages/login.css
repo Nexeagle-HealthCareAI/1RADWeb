@@ -65,6 +65,11 @@
   background: #fff; border: 1.5px solid var(--line); border-radius: 8px;
 }
 .lg-input:hover { border-color: #8794a0; }
+.lg-input.is-bad { border-color: var(--bad); border-width: 2px; }
+.lg-field-slot { margin-bottom: 0; }
+.lg-slot { box-sizing: border-box; min-height: 34px; padding-top: 6px; }
+.lg-slot .lg-bad { margin: 0; line-height: 22px; }
+.lg-bad { margin: 8px 0 0; font-size: 15px; font-weight: 600; color: var(--bad); }
 .lg-input:disabled { background: #f1f4f6; color: var(--quiet); }
 .lg-input-code { letter-spacing: 0.5em; text-align: center; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .lg-pw { position: relative; }
