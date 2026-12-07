@@ -136,3 +136,42 @@
   .lg-title { font-size: 28px; }
   .lg-sub { margin-bottom: 22px; }
 }
+
+/* ── Register a centre: the same page, with a list of steps on the name panel ── */
+.rg-product { font-size: clamp(40px, 5vw, 76px); }
+.rg-steps { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 14px; font-size: clamp(16px, 1.35vw, 19px); color: var(--film-quiet); }
+.rg-steps li { display: flex; align-items: center; gap: 14px; }
+.rg-steps b { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: 15px; font-weight: 600; }
+.rg-steps .is-now { color: #fff; font-weight: 600; }
+.rg-steps .is-now b { background: #fff; border-color: #fff; color: var(--film); }
+.rg-steps .is-done { color: var(--film-ink); }
+.rg-steps .is-done span { text-decoration: line-through; text-decoration-color: rgba(230, 238, 243, 0.45); }
+
+.rg-count { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--quiet); }
+.rg-hint { margin-top: 8px; font-size: 14px; }
+.rg-after { margin: -8px 0 20px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.rg-area { height: auto; min-height: 96px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
+
+.rg-choice { border: none; margin: 0 0 20px; padding: 0; min-width: 0; display: grid; gap: 10px; }
+.rg-choice legend { padding: 0; }
+.rg-pick { display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; font-weight: 600; }
+.rg-pick input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--act); }
+.rg-pick.is-on { border-color: var(--act); background: #f4f4fb; }
+.rg-choice:disabled .rg-pick { cursor: default; color: var(--quiet); background: #f1f4f6; }
+.rg-pack strong { display: block; font-weight: 650; }
+.rg-pack small { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; color: var(--quiet); line-height: 1.45; }
+.rg-pack .rg-price { color: var(--ink); font-weight: 600; }
+.rg-cycle { grid-template-columns: 1fr 1fr; }
+.rg-cycle legend { grid-column: 1 / -1; }
+.rg-free { margin: 0 0 20px; font-size: 15px; }
+.rg-more { display: block; margin: -4px 0 20px; min-height: 44px; text-align: left; }
+.rg-optional { padding-left: 14px; border-left: 3px solid #dfe4e8; margin-bottom: 4px; }
+
+.rg-actions { display: flex; gap: 12px; margin-top: 8px; }
+.rg-actions .lg-go { margin-top: 0; flex: 1; }
+.rg-back { width: auto; flex: none; padding: 0 22px; }
+
+@media (max-width: 860px) {
+  .rg-steps { display: none; }
+  .rg-product { font-size: 30px; }
+}
