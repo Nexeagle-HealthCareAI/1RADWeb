@@ -31,6 +31,7 @@ import { fetchApprovalMap, approvalForAppointment, approvalBadge } from '../util
 import { withDoctorPrefix } from '../utils/referrerFormat';
 import { celebrate } from '../utils/celebrate';
 import PatientSourceSelect from '../components/PatientSourceSelect';
+import NewVisitSheet from '../components/frontdesk/NewVisitSheet';
 import { snapshotPersonnel, watchPersonnel } from '../db/repos/personnelRepo';
 import { snapshotServiceCharges, watchServiceCharges } from '../db/repos/serviceChargesRepo';
 import { rankPatientDuplicates, rankReferrerDuplicates } from '../utils/duplicateMatch';
@@ -211,6 +212,12 @@ export default function AppointmentBoard() {
   // DoctorRequestsPanel) — carried through to the create-appointment payload so the server marks
   // that request SCHEDULED and links it to the new appointment. Cleared on any other booking.
   const [pendingBookingRequestId, setPendingBookingRequestId] = useState(null);
+  // New visit sheet (Dec 2026). The old three-step form stays reachable: add ?desk=old to
+  // the address, or use the link under "More" in the sheet.
+  const [newVisit, setNewVisit] = useState({ open: false, request: null });
+  const deskOld = useMemo(() => {
+    try { return new URLSearchParams(window.location.search).get('desk') === 'old'; } catch { return false; }
+  }, []);
   const [doctorRequestsOpen, setDoctorRequestsOpen] = useState(false);
   const [doctorRequestsPendingCount, setDoctorRequestsPendingCount] = useState(0);
   const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
@@ -1726,6 +1733,38 @@ export default function AppointmentBoard() {
     setPendingBookingRequestId(req.id);
     setDoctorRequestsOpen(false);
     setIsBookingOpen(true);
+  };
+
+  const openOldBooking = () => { resetBooking(); setIsBookingOpen(true); };
+  const openNewVisit = (req = null) => {
+    if (deskOld) { if (req) openBookingFromRequest(req); else openOldBooking(); return; }
+    setDoctorRequestsOpen(false);
+    setNewVisit({ open: true, request: req });
+  };
+  // The sheet has booked a visit: show it on the list at once and, when the patient is
+  // already here, bring up the same token pop-up as pressing Arrived.
+  const handleVisitBooked = async (done) => {
+    setNewVisit({ open: false, request: null });
+    celebrate();
+    let row = null;
+    if (done.appointmentId) {
+      try {
+        const full = await apiClient.get(`/appointments/${done.appointmentId}`);
+        if (full?.data?.appointmentId) { row = full.data; mergeRows([row]); }
+      } catch { /* the refresh below still brings it */ }
+    }
+    refreshAppointments();
+    if (done.requestId) loadDoctorRequestsCount();
+    if (done.arrived) {
+      const tok = done.token ?? row?.dailyTokenNumber ?? row?.tokenNo ?? null;
+      setArrivedModal({
+        open: true, tokenNo: tok, patientName: done.patientName, mobile: done.mobile,
+        app: row ? { ...row, id: row.displayId, ptid: row.patientIdentifier, tokenNo: tok, status: 'confirmed' } : null,
+        services: done.services,
+      });
+    } else if (done.wantedArrive) {
+      showNotif('warning', tr('nv.done.later', { name: done.patientName }), tr('nv.done.notArrived'));
+    }
   };
 
   // Reusable for the post-booking refresh (called from an event handler, not an effect — see the
@@ -8429,7 +8468,7 @@ export default function AppointmentBoard() {
               )}
               <button
                 className="mobile-fab-btn"
-                onClick={() => { resetBooking(); setIsBookingOpen(true); }}
+                onClick={() => openNewVisit()}
               >
                 <span>+</span> {tr('act.new')}
               </button>
@@ -8674,7 +8713,7 @@ export default function AppointmentBoard() {
                 📋 Doctor requests · {doctorRequestsPendingCount} pending
               </button>
             )}
-            <button className="appt-new-mission-btn" onClick={() => { resetBooking(); setIsBookingOpen(true); }}>
+            <button className="appt-new-mission-btn" onClick={() => openNewVisit()}>
               + {tr('act.new')}
             </button>
           </div>
@@ -9025,6 +9064,21 @@ export default function AppointmentBoard() {
       </div>
 
       {renderDrawer()}
+      <NewVisitSheet
+        open={newVisit.open}
+        request={newVisit.request}
+        onClose={() => setNewVisit({ open: false, request: null })}
+        onBooked={handleVisitBooked}
+        onOldForm={() => { const req = newVisit.request; setNewVisit({ open: false, request: null }); if (req) openBookingFromRequest(req); else openOldBooking(); }}
+        doctors={doctors}
+        referrers={referrers}
+        serviceRegistry={serviceRegistry}
+        usage={statsAppointments}
+        visits={appointments}
+        isOnline={isOnline}
+        today={TODAY}
+        startDate={pinnedDate && pinnedDate >= TODAY ? pinnedDate : TODAY}
+      />
       {renderEditDrawer()}
       {renderViewModal()}
       {renderTokenModal()}
@@ -9802,7 +9856,7 @@ export default function AppointmentBoard() {
       {doctorRequestsOpen && (
         <DoctorRequestsPanel
           onClose={() => setDoctorRequestsOpen(false)}
-          onBook={openBookingFromRequest}
+          onBook={openNewVisit}
           onPendingCountChange={setDoctorRequestsPendingCount}
         />
       )}
