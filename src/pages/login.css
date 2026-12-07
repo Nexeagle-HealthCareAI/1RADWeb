@@ -53,16 +53,9 @@
 /* ── the form ── */
 .lg-main { display: flex; flex-direction: column; padding: 28px clamp(24px, 3.2vw, 56px) 48px; }
 .lg-lang { align-self: flex-end; }
-.lg-form-col { width: 100%; max-width: 420px; margin: auto 0; padding: 32px 0; }
+.lg-form-col { width: 100%; max-width: 420px; margin: auto 0; padding: 20px 0; }
 .lg-title { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 650; letter-spacing: -0.02em; color: var(--ink); }
-.lg-sub { margin: 10px 0 28px; color: var(--quiet); }
-
-.lg-modes { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
-.lg-mode {
-  appearance: none; background: none; border: none; cursor: pointer; font: inherit; font-weight: 600;
-  color: var(--quiet); padding: 0 0 12px; min-height: 44px; border-bottom: 3px solid transparent; margin-bottom: -1px;
-}
-.lg-mode.is-on { color: var(--ink); border-bottom-color: var(--act); }
+.lg-sub { margin: 10px 0 30px; color: var(--quiet); }
 
 .lg-field { margin-bottom: 20px; }
 .lg-label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--ink); }
@@ -89,9 +82,19 @@
 .lg-go:hover { background: #2a2480; }
 .lg-go:disabled { background: #a9abc9; cursor: not-allowed; }
 
+.lg-or { display: flex; align-items: center; gap: 14px; margin: 20px 0; color: var(--quiet); font-size: 15px; }
+.lg-or::before, .lg-or::after { content: ''; flex: 1; height: 1px; background: #dfe4e8; }
+.lg-alt {
+  width: 100%; height: 54px; border: 1.5px solid var(--act); border-radius: 8px; background: #fff; color: var(--act);
+  font: inherit; font-size: 17px; font-weight: 650; cursor: pointer;
+}
+.lg-alt:hover { background: #f1f1fa; }
+.lg-alt:disabled { border-color: #a9abc9; color: #a9abc9; cursor: not-allowed; }
+.lg-hint-center { text-align: center; font-size: 14px; }
+
 .lg-link { appearance: none; background: none; border: none; padding: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; color: var(--act); text-decoration: underline; text-underline-offset: 3px; }
 .lg-link-block { display: block; margin: 18px auto 0; min-height: 44px; }
-.lg-new { margin: 28px 0 0; color: var(--quiet); }
+.lg-new { margin: 24px 0 0; color: var(--quiet); }
 
 .lg-note { display: grid; gap: 6px; margin: 0 0 20px; padding: 12px 14px; border-left: 4px solid var(--act); background: #f1f1fa; font-size: 15px; }
 .lg-note-bad { border-left-color: var(--bad); background: #fbefee; color: #6e1a14; }
@@ -99,13 +102,19 @@
 .lg-note-good { border-left-color: var(--good); background: #eaf5ee; color: #14502b; }
 .lg-note .lg-link { justify-self: start; }
 
-.lg-net { display: flex; gap: 10px; margin: 36px 0 0; padding-top: 18px; border-top: 1px solid #dfe4e8; font-size: 14px; color: var(--quiet); }
+.lg-net { display: flex; gap: 10px; margin: 28px 0 0; padding-top: 16px; border-top: 1px solid #dfe4e8; font-size: 14px; color: var(--quiet); }
 .lg-net i { flex: none; width: 9px; height: 9px; margin-top: 7px; border-radius: 50%; background: var(--good); }
 .lg-net.is-off i { background: #b25e09; }
 .lg-net strong { display: block; color: var(--ink); font-weight: 600; }
 
 .lg-page :focus-visible { outline: 3px solid #8f8ae0; outline-offset: 2px; }
 .lg-name :focus-visible { outline-color: #fff; }
+
+/* On a wide screen the name panel stays one screen tall, so the grey strip is always at the foot
+   even when the form runs longer than the window. */
+@media (min-width: 861px) {
+  .lg-name { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; box-sizing: border-box; }
+}
 
 /* ── tablets and phones: the name becomes a short band above the form ── */
 @media (max-width: 860px) {
@@ -120,5 +129,4 @@
   .lg-form-col { margin: 0; padding: 12px 0 0; max-width: 480px; }
   .lg-title { font-size: 28px; }
   .lg-sub { margin-bottom: 22px; }
-  .lg-modes { gap: 22px; }
 }

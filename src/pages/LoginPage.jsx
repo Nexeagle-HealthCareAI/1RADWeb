@@ -237,12 +237,12 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    if (loginMode === 'password') {
-      await handleLogin(identifier, password);
-    } else if (otpStep === 'request') {
-      await handleRequestOtp();
-    } else {
+    // One screen: the code box shows only after a code was sent; otherwise it is a password sign-in.
+    if (loginMode === 'otp' && otpStep === 'verify') {
       await handleVerifyOtp();
+    } else {
+      if (!identifier.trim() || !password) return setError(t('lg.needBoth'));
+      await handleLogin(identifier, password);
     }
   };
 
@@ -352,7 +352,7 @@ export default function LoginPage() {
   };
 
   const handleRequestOtp = async () => {
-    if (!identifier) return setError('Enter your ID (Mobile/Email) first');
+    if (!identifier.trim()) return setError(t('lg.needId'));
     setLoading(true);
     const result = await sendOtp(identifier);
     setLoading(false);
@@ -367,6 +367,7 @@ export default function LoginPage() {
   };
 
   const handleVerifyOtp = async () => {
+    if (otp.length < 6) return setError(t('lg.needCode'));
     setLoading(true);
     const result = await verifyOtp(identifier, otp);
     setLoading(false);
@@ -385,8 +386,12 @@ export default function LoginPage() {
   };
 
 
-  const modes = [...(pinUsers.length > 0 ? ['pin'] : []), 'password', 'otp'];
   const pickMode = (m) => { setLoginMode(m); setError(null); setPinError(''); };
+  // Password and the SMS code share one screen. Asking for a code swaps the password
+  // box for the code box; "Use the password instead" swaps it back.
+  const codeSent = loginMode === 'otp' && otpStep === 'verify';
+  const askForCode = async () => { setLoginMode('otp'); setError(null); await handleRequestOtp(); };
+  const backToPassword = () => { setLoginMode('password'); setOtpStep('request'); setOtp(''); setError(null); };
   const others = OTHER_PLATFORMS.filter(p => p.prodUrl);
 
   return (
@@ -423,13 +428,6 @@ export default function LoginPage() {
               <span>{sessionBanner.body}</span>
             </div>
           )}
-
-          <div className="lg-modes" role="tablist" aria-label={t('lg.how')}>
-            {modes.map(m => (
-              <button key={m} type="button" role="tab" aria-selected={loginMode === m} data-testid={`login-mode-${m}`}
-                className={loginMode === m ? 'lg-mode is-on' : 'lg-mode'} onClick={() => pickMode(m)}>{t(`lg.m.${m}`)}</button>
-            ))}
-          </div>
 
           {loginMode === 'pin' && (
             <form onSubmit={handlePinSubmit} autoComplete="off">
@@ -468,14 +466,14 @@ export default function LoginPage() {
           )}
 
           {loginMode !== 'pin' && (
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} noValidate>
               <div className="lg-field">
                 <label className="lg-label" htmlFor="lg-id">{t('lg.id')}</label>
                 <input id="lg-id" type="text" className="lg-input" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
-                  autoComplete="username" required disabled={loginMode === 'otp' && otpStep === 'verify'} />
+                  autoComplete="username" disabled={codeSent} />
               </div>
 
-              {loginMode === 'password' ? (
+              {!codeSent ? (
                 <div className="lg-field">
                   <div className="lg-label-row">
                     <label className="lg-label" htmlFor="lg-pw">{t('lg.password')}</label>
@@ -483,26 +481,24 @@ export default function LoginPage() {
                   </div>
                   <div className="lg-pw">
                     <input id="lg-pw" type={showPassword ? 'text' : 'password'} className="lg-input" value={password}
-                      onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+                      onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
                     <button type="button" className="lg-show" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
                       {showPassword ? t('lg.hide') : t('lg.show')}
                     </button>
                   </div>
                 </div>
               ) : (
-                otpStep === 'verify' && (
-                  <div className="lg-field">
-                    <label className="lg-label" htmlFor="lg-otp">{t('lg.code')}</label>
-                    <input id="lg-otp" type="text" inputMode="numeric" className="lg-input lg-input-code" maxLength="6" value={otp}
-                      onChange={(e) => setOtp(e.target.value)} autoComplete="one-time-code" required />
-                    <p className="lg-hint">
-                      {t('lg.noCode')}{' '}
-                      {countdown > 0
-                        ? <span>{t('lg.resendIn', { s: countdown < 10 ? `0${countdown}` : countdown })}</span>
-                        : <button type="button" className="lg-link" onClick={handleRequestOtp}>{t('lg.resend')}</button>}
-                    </p>
-                  </div>
-                )
+                <div className="lg-field" data-testid="login-code">
+                  <label className="lg-label" htmlFor="lg-otp">{t('lg.code')}</label>
+                  <input id="lg-otp" type="text" inputMode="numeric" className="lg-input lg-input-code" maxLength="6" value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} autoComplete="one-time-code" autoFocus />
+                  <p className="lg-hint">
+                    {t('lg.noCode')}{' '}
+                    {countdown > 0
+                      ? <span>{t('lg.resendIn', { s: countdown < 10 ? `0${countdown}` : countdown })}</span>
+                      : <button type="button" className="lg-link" onClick={handleRequestOtp}>{t('lg.resend')}</button>}
+                  </p>
+                </div>
               )}
 
               {error && (
@@ -520,8 +516,19 @@ export default function LoginPage() {
               {successMessage && <div role="status" className="lg-note lg-note-good"><span>{successMessage}</span></div>}
 
               <button type="submit" className="lg-go" disabled={loading}>
-                {loading ? t('lg.signingIn') : loginMode === 'password' ? t('lg.signIn') : otpStep === 'request' ? t('lg.sendCode') : t('lg.verify')}
+                {loading ? t('lg.signingIn') : codeSent ? t('lg.verify') : t('lg.signIn')}
               </button>
+
+              {!codeSent ? (
+                <>
+                  <div className="lg-or" role="separator"><span>{t('lg.or')}</span></div>
+                  <button type="button" className="lg-alt" data-testid="login-send-code" disabled={loading} onClick={askForCode}>{t('lg.sendCode')}</button>
+                  <p className="lg-hint lg-hint-center">{t('lg.codeHelp')}</p>
+                  {pinUsers.length > 0 && <button type="button" className="lg-link lg-link-block" onClick={() => pickMode('pin')}>{t('lg.usePin')}</button>}
+                </>
+              ) : (
+                <button type="button" className="lg-link lg-link-block" onClick={backToPassword}>{t('lg.usePassword')}</button>
+              )}
             </form>
           )}
 
