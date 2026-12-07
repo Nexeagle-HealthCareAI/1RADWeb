@@ -54,7 +54,9 @@ export function nextStep(app, money, isToday) {
 
 export function minutesSince(iso, now = Date.now()) {
   if (!iso) return null;
-  const t = new Date(iso).getTime();
+  // The server sends these times in UTC without saying so; a time with no zone is read as UTC.
+  const text = String(iso);
+  const t = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(text) ? text : `${text}Z`).getTime();
   if (!Number.isFinite(t)) return null;
   const m = Math.floor((now - t) / 60000);
   return m >= 0 && m < 60 * 24 ? m : null;

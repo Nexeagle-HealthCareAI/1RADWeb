@@ -50,5 +50,8 @@ describe('the one next step', () => {
     expect(waitText(minutesSince('2026-12-07T09:48:00Z', now))).toBe('12 min');
     expect(waitText(minutesSince('2026-12-07T08:20:00Z', now))).toBe('1 h 40 min');
     expect(minutesSince(null, now)).toBeNull();
+    // no zone on the time means UTC, as the server sends it
+    expect(minutesSince('2026-12-07T09:48:00.4776466', now)).toBe(11);
+    expect(minutesSince('2026-12-07T15:18:00+05:30', now)).toBe(12);
   });
 });

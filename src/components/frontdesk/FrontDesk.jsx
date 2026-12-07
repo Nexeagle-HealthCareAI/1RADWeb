@@ -58,6 +58,10 @@ export default function FrontDesk({
     return () => { clearTimeout(first); clearInterval(id); };
   }, [loadBills]);
 
+  // A visit that was just booked, marked arrived or cancelled changes its bill: read the bills again.
+  const rowsMark = useMemo(() => rows.map((r) => `${r.appointmentId}:${r.status}`).join('|'), [rows]);
+  useEffect(() => { if (!rowsMark) return undefined; const soon = setTimeout(loadBills, 600); return () => clearTimeout(soon); }, [rowsMark, loadBills]);
+
   const counts = useMemo(() => countStages(rows), [rows]);
   const list = useMemo(() => (stage === 'all' ? rows : rows.filter((r) => stageOf(r.status) === stage)), [rows, stage]);
   const visible = list.slice(0, shown);

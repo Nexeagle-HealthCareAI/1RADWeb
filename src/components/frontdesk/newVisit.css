@@ -116,6 +116,12 @@
 .nv-leave { display: grid; gap: 10px; }
 .nv-leave p { margin: 0; font-weight: 600; }
 
+/* A narrow window: the name takes its own line so age and sex are not squeezed. */
+@media (max-width: 1180px) {
+  .nv-row-who { grid-template-columns: 1fr 1.2fr; }
+  .nv-row-who > :first-child { grid-column: 1 / -1; }
+  .nv-sheet { grid-template-columns: minmax(0, 1fr) 300px; }
+}
 @media (max-width: 860px) {
   .nv-veil { padding: 0; place-items: stretch; }
   .nv-sheet { width: 100%; max-height: none; height: 100dvh; border-radius: 0; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
