@@ -83,7 +83,7 @@ export default function CheckArea({ vp }) {
             background: d.issues.length ? C.dangerSoft : C.okSoft, borderColor: d.issues.length ? '#FECACA' : '#BBF7D0' }}>
             <span style={{ fontSize: 26 }} aria-hidden="true">{d.issues.length ? '!' : '✓'}</span>
             <span style={{ fontSize: 17, fontWeight: 800, color: d.issues.length ? C.danger : C.ok }}>
-              {d.issues.length ? t('ck.problems', { n: d.issues.length }) : t('ck.allGood')}
+              {d.issues.length ? t('ck.problems', { n: d.issues.length }) : t(d.counts.closed ? 'ck.allGood' : 'ck.allGoodOpen')}
             </span>
           </div>
 
@@ -113,7 +113,9 @@ export default function CheckArea({ vp }) {
             <div style={{ ...card, padding: '10px 14px' }}>
               <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, color: C.faint, marginBottom: 6 }}>{t('ck.passed').toUpperCase()}</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {d.passed.map(k => <span key={k} style={{ fontSize: 13, fontWeight: 700, color: C.ok, background: C.okSoft, borderRadius: 999, padding: '3px 10px' }}>✓ {t(`ck.ok.${k}`)}</span>)}
+                {/* A drawer that has not been counted has passed nothing: say so instead. */}
+                {d.passed.filter(k => d.counts.closed || (k !== 'NOT_CLOSED' && k !== 'CASH_DIFFERENCE')).map(k => <span key={k} style={{ fontSize: 13, fontWeight: 700, color: C.ok, background: C.okSoft, borderRadius: 999, padding: '3px 10px' }}>✓ {t(`ck.ok.${k}`)}</span>)}
+                {!d.counts.closed && <span data-testid="check-drawer-open" style={{ fontSize: 13, fontWeight: 700, color: C.muted, background: '#F3F4F6', borderRadius: 999, padding: '3px 10px' }}>{t('ck.drawerOpen')}</span>}
               </div>
             </div>
           )}

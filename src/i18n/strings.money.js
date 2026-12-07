@@ -87,7 +87,7 @@ export const en = {
   'mn.pay.gave': 'Patient gave (cash)', 'mn.pay.change': 'Give back {amount}', 'mn.pay.keepAdvance': 'Keep {amount} as advance instead',
   'mn.pay.sum': 'Taking {amount}', 'mn.pay.leftAfter': '{amount} will still be due', 'mn.pay.tooMuch': 'That is more than the bill. Lower an amount, or keep the extra as advance.',
   'mn.pay.take': 'Take {amount}', 'mn.pay.done': 'Paid {amount}. Receipt {no}.', 'mn.pay.doneNoNo': 'Paid {amount}.', 'mn.pay.failed': 'Could not take the payment.',
-  'mn.pay.needReason': 'Pick why the discount is given.', 'mn.pay.printNow': 'Print receipt',
+  'mn.pay.needReason': 'Pick why the discount is given.', 'mn.pay.needRef': 'Type the reference for the part not paid in cash (UTR, or the last 4 digits).', 'mn.pay.printNow': 'Print receipt',
 
   'mn.fix.title': 'Correct bill {no}', 'mn.fix.help': 'Say how much should come off and why. The owner approves it, then a credit note is made and any money due back is returned the way they choose.',
   'mn.fix.amount': 'Lower the bill by', 'mn.fix.newTotal': 'New total {amount}', 'mn.fix.reason': 'What went wrong?', 'mn.fix.send': 'Send to owner',
@@ -191,7 +191,7 @@ export const hi = {
   'mn.pay.gave': 'मरीज़ ने दिए (नकद)', 'mn.pay.change': '{amount} वापस दें', 'mn.pay.keepAdvance': 'इसकी जगह {amount} एडवांस में रखें',
   'mn.pay.sum': '{amount} ले रहे हैं', 'mn.pay.leftAfter': '{amount} फिर भी बाकी रहेंगे', 'mn.pay.tooMuch': 'यह बिल से ज़्यादा है। रकम घटाएँ, या बाकी एडवांस में रखें।',
   'mn.pay.take': '{amount} लें', 'mn.pay.done': '{amount} मिले। रसीद {no}।', 'mn.pay.doneNoNo': '{amount} मिले।', 'mn.pay.failed': 'पैसा दर्ज नहीं हुआ।',
-  'mn.pay.needReason': 'छूट का कारण चुनें।', 'mn.pay.printNow': 'रसीद छापें',
+  'mn.pay.needReason': 'छूट का कारण चुनें।', 'mn.pay.needRef': 'जो हिस्सा नकद नहीं है उसका रेफ़रेंस लिखें (UTR, या आख़िरी 4 अंक)।', 'mn.pay.printNow': 'रसीद छापें',
 
   'mn.fix.title': 'बिल {no} में सुधार', 'mn.fix.help': 'कितना घटाना है और क्यों, लिखें। मालिक मंज़ूर करें तो क्रेडिट नोट बनेगा और लौटाने वाला पैसा उनके चुने तरीके से लौटेगा।',
   'mn.fix.amount': 'बिल इतना घटाएँ', 'mn.fix.newTotal': 'नया कुल {amount}', 'mn.fix.reason': 'क्या गलत हुआ?', 'mn.fix.send': 'मालिक को भेजें',
@@ -295,7 +295,7 @@ export const bn = {
   'mn.pay.gave': 'রোগী দিলেন (নগদ)', 'mn.pay.change': '{amount} ফেরত দিন', 'mn.pay.keepAdvance': 'বদলে {amount} অ্যাডভান্সে রাখুন',
   'mn.pay.sum': '{amount} নেওয়া হচ্ছে', 'mn.pay.leftAfter': 'তবুও {amount} বাকি থাকবে', 'mn.pay.tooMuch': 'এটি বিলের চেয়ে বেশি। পরিমাণ কমান, বা বাড়তিটা অ্যাডভান্সে রাখুন।',
   'mn.pay.take': '{amount} নিন', 'mn.pay.done': '{amount} পাওয়া গেছে। রসিদ {no}।', 'mn.pay.doneNoNo': '{amount} পাওয়া গেছে।', 'mn.pay.failed': 'টাকা নেওয়া গেল না।',
-  'mn.pay.needReason': 'ছাড়ের কারণ বাছুন।', 'mn.pay.printNow': 'রসিদ প্রিন্ট',
+  'mn.pay.needReason': 'ছাড়ের কারণ বাছুন।', 'mn.pay.needRef': 'যে অংশ নগদ নয় তার রেফারেন্স লিখুন (UTR, বা শেষ ৪ সংখ্যা)।', 'mn.pay.printNow': 'রসিদ প্রিন্ট',
 
   'mn.fix.title': 'বিল {no} সংশোধন', 'mn.fix.help': 'কত কমবে আর কেন, লিখুন। মালিক অনুমোদন করলে ক্রেডিট নোট তৈরি হবে আর ফেরতের টাকা তাঁর বাছা উপায়ে ফেরত যাবে।',
   'mn.fix.amount': 'বিল এতটা কমান', 'mn.fix.newTotal': 'নতুন মোট {amount}', 'mn.fix.reason': 'কী ভুল হয়েছিল?', 'mn.fix.send': 'মালিককে পাঠান',

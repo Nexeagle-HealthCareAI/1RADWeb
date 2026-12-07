@@ -70,7 +70,10 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
   const extraAdvance = keepAdvance ? change : 0;
   const over = taking > due + 0.009;
   const needReason = raised && !reason;
-  const canTake = !busy && !above && !over && !needReason && (taking > 0.009 || (due <= 0.009 && raised));
+  // Money that did not come as cash is matched later against the bank or the UPI app,
+  // so each such part needs its reference (UTR, or the card's last 4 digits).
+  const needRef = parts.some(p => p.mode !== 'CASH' && num(p.amount) > 0 && p.ref.trim().length < 4);
+  const canTake = !busy && !above && !over && !needReason && !needRef && (taking > 0.009 || (due <= 0.009 && raised));
 
   const setPart = (i, patch) => setParts(ps => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const addPart = () => setParts(ps => {
@@ -82,7 +85,7 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
   const removePart = (i) => setParts(ps => ps.filter((_, j) => j !== i));
 
   const take = async () => {
-    if (!canTake) { if (needReason) setErr(t('mn.pay.needReason')); return; }
+    if (!canTake) { if (needReason) setErr(t('mn.pay.needReason')); else if (needRef) setErr(t('mn.pay.needRef')); return; }
     setBusy(true); setErr('');
     try {
       const tenders = parts.filter(p => num(p.amount) > 0)
@@ -222,8 +225,8 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
               </div>
             )}
 
-            <div style={{ fontSize: 15, fontWeight: 700, color: over ? C.danger : C.muted }}>
-              {over ? t('mn.pay.tooMuch')
+            <div data-testid="pay-hint" style={{ fontSize: 15, fontWeight: 700, color: over || needRef ? C.danger : C.muted }}>
+              {over ? t('mn.pay.tooMuch') : needRef ? t('mn.pay.needRef')
                 : `${t('mn.pay.sum', { amount: inr(taking) })}${taking < due - 0.009 ? ' · ' + t('mn.pay.leftAfter', { amount: inr(due - taking) }) : ''}`}
             </div>
           </div>

@@ -22,6 +22,7 @@ import { useOverdue } from '../components/OverdueAppointments/OverdueContext';
 import { getTrackingUrl } from '../utils/trackingUrl';
 import { buildPatientAge, formatPatientAge, parsePatientAge } from '../utils/patientAge';
 import { formatToken } from '../utils/tokenFormat';
+import { addAppointmentComment } from '../api/appointments/appointmentServiceApi';
 import ChangeHistory from '../components/saral/ChangeHistory';
 import { getServiceLines, getUniqueModalities, matchesAnyModality, getReportProgressLabel, getStageElapsedMinutes, formatStageElapsed, getStageSlaBucket } from '../utils/appointmentServices';
 import useLiveAppointments from '../hooks/useLiveAppointments';
@@ -60,6 +61,21 @@ const INFORMATION_SOURCES = [
   'Community Outreach',
   'Other'
 ];
+
+// The search box also finds a visit by its token ("A-02", "a02", "2") or its visit
+// number ("APP-166"), since that is what the patient holds in their hand.
+const tokenMatches = (app, q) => {
+  if (!q) return false;
+  const squash = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const want = squash(q);
+  if (!want) return false;
+  const tok = app.tokenNo ?? app.dailyTokenNumber;
+  if (tok != null && (squash(formatToken(tok)) === want || String(tok) === want)) return true;
+  return squash(app.id).includes(want) && /\d/.test(want) && want.length >= 3;
+};
+
+// Why a visit is cancelled: one tap for the common reasons, or a typed one.
+const CANCEL_REASONS = ['left', 'later', 'mistake', 'machine', 'cost'];
 
 const STATUS_META = {
   future:      { get label() { return tr('stage.future'); }, color: '#6366f1', bg: '#eef2ff', glow: 'rgba(99,102,241,0.1)', icon: '🕒' },
@@ -297,6 +313,8 @@ export default function AppointmentBoard() {
   const [expandedRowId, setExpandedRowId] = useState(null);
   const [errorModal, setErrorModal] = useState({ isOpen: false, title: '', message: '' });
   const [cancelConfirmModal, setCancelConfirmModal] = useState({ isOpen: false, appointmentId: null, patientName: '' });
+  const [cancelWhy, setCancelWhy] = useState({ key: '', text: '' });
+  const cancelWhyText = cancelWhy.key === 'other' ? cancelWhy.text.trim() : cancelWhy.key ? tr(`ab.cx.r.${cancelWhy.key}`) : '';
   // Scenario 04 — cancelling a PAID appointment needs admin sign-off; this modal
   // captures the reason and submits a CANCEL_APPOINTMENT request to Approvals.
   const [cancelApprovalModal, setCancelApprovalModal] = useState({ isOpen: false, appointmentId: null, patientName: '', referredBy: '', reason: '', submitting: false });
@@ -972,6 +990,7 @@ export default function AppointmentBoard() {
                             (app.patientName?.toLowerCase() || '').includes(q) ||
                             (app.mobile || '').includes(searchQuery) ||
                             (app.id || '').includes(searchQuery) ||
+                            tokenMatches(app, q) ||
                             (app.referredBy?.toLowerCase() || '').includes(q) ||
                             serviceText.includes(q);
       const matchesStatus = filters.status === 'ALL' || app.status === filters.status;
@@ -1127,7 +1146,7 @@ export default function AppointmentBoard() {
   const completionRate = activeCount > 0 ? Math.round(((stats.finalized + stats.delivered) / activeCount) * 100) : 0;
 
   // --- HANDLERS ---
-  const handleAction = async (id, actionOrStatus) => {
+  const handleAction = async (id, actionOrStatus, cancelReason) => {
     const app = appointments.find(a => a.id === id || a.appointmentId === id);
     if (!app) return;
 
@@ -1193,6 +1212,10 @@ export default function AppointmentBoard() {
             services: lines.map(l => ({ modality: l.modality, serviceName: l.serviceName })),
           });
           celebrate();
+        }
+        // Why it was cancelled goes on the visit's notes, so it can be read later.
+        if (actionOrStatus === 'CANCEL' && cancelReason) {
+          addAppointmentComment(app.appointmentId, `${tr('ab.cx.note')}: ${cancelReason}`).catch(() => {});
         }
         refreshAppointments();
       }
@@ -2141,6 +2164,8 @@ export default function AppointmentBoard() {
         || (typeof error?.response?.data === 'string' ? error.response.data : null)
         || error?.message;
       if (error?.response?.status === 409) {
+        // Moving a visit onto a day where the patient already has the same test.
+        if (/already has a visit/i.test(String(detail || ''))) { showNotif('error', 'SAME TEST THAT DAY', detail); return; }
         showNotif('error', 'VISIT CHANGED', detail
           || 'Someone else changed this visit after you opened it. Close and reopen it to see their changes, then make yours again.');
         return;
@@ -2602,7 +2627,7 @@ export default function AppointmentBoard() {
       <div className="filter-search-group">
         <input
           type="text"
-          placeholder="Search patient, referrer, service, mobile…"
+          placeholder={tr('ab.search')}
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
         />
@@ -8628,19 +8653,19 @@ export default function AppointmentBoard() {
                 className={`appt-tab-btn ${activeTab === 'TODAY' ? 'active' : ''}`}
                 onClick={() => setActiveTab('TODAY')}
               >
-                Today
+                {tr('filter.today')}
               </button>
               <button 
                 className={`appt-tab-btn ${activeTab === 'PAST' ? 'active' : ''}`}
                 onClick={() => setActiveTab('PAST')}
               >
-                Past
+                {tr('filter.past')}
               </button>
               <button 
                 className={`appt-tab-btn ${activeTab === 'FUTURE' ? 'active' : ''}`}
                 onClick={() => setActiveTab('FUTURE')}
               >
-                Future
+                {tr('filter.future')}
               </button>
             </div>
             
@@ -8650,7 +8675,7 @@ export default function AppointmentBoard() {
               </button>
             )}
             <button className="appt-new-mission-btn" onClick={() => { resetBooking(); setIsBookingOpen(true); }}>
-              + Add Appointment
+              + {tr('act.new')}
             </button>
           </div>
         </div>
@@ -8791,7 +8816,7 @@ export default function AppointmentBoard() {
         <div className="filter-search-group">
           <input
             type="text"
-            placeholder="Search patient, referrer, service, mobile…"
+            placeholder={tr('ab.search')}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
@@ -8841,7 +8866,7 @@ export default function AppointmentBoard() {
             value={filters.modality}
             onChange={e => setFilters({...filters, modality: e.target.value})}
           >
-            <option value="ALL">All test types</option>
+            <option value="ALL">{tr('ab.allTests')}</option>
             {offeredModalities.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
 
@@ -8850,7 +8875,7 @@ export default function AppointmentBoard() {
             value={filters.doctor}
             onChange={e => setFilters({...filters, doctor: e.target.value})}
           >
-            <option value="ALL">All Specialists</option>
+            <option value="ALL">{tr('ab.allDoctors')}</option>
             {doctors.map(d => <option key={d} value={d}>{d}</option>)}
           </select>
 
@@ -8881,7 +8906,7 @@ export default function AppointmentBoard() {
                 }}
               >
                 <span style={{ fontSize: '16px' }}>🕒</span>
-                Not Arrived
+                {tr('stage.notArrived')}
                 <span style={{
                   fontSize: '12px', fontWeight: 950, padding: '2px 9px', borderRadius: '999px',
                   background: on ? 'rgba(255,255,255,0.3)' : (waiting ? '#f59e0b' : '#eef2f6'),
@@ -8897,7 +8922,7 @@ export default function AppointmentBoard() {
           setSearchQuery('');
           setFilters({ date: TODAY, status: 'ALL', modality: 'ALL', doctor: 'ALL', notArrived: false });
         }}>
-          Reset Filters
+          {tr('ab.reset')}
         </button>
       </div>
         </>
@@ -8906,7 +8931,7 @@ export default function AppointmentBoard() {
       <div style={{ marginBottom: '20px' }}>
         <div ref={listTopRef} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
           <span style={{ fontSize: '11px', fontWeight: 800, color: '#888', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            {filteredAppointments.length} Record{filteredAppointments.length !== 1 ? 's' : ''} Found
+            {tr(filteredAppointments.length === 1 ? 'ab.found.one' : 'ab.found', { n: filteredAppointments.length })}
             {totalPages > 1 && <span style={{ marginLeft: '10px', color: '#0f52ba' }}>— Page {currentPage} of {totalPages}</span>}
           </span>
           {!isMobile && (
@@ -9619,7 +9644,7 @@ export default function AppointmentBoard() {
               margin: '0 0 10px 0',
               letterSpacing: '-0.025em'
             }}>
-              Cancel Appointment
+              {tr('ab.cx.title')}
             </h3>
             
             <p style={{
@@ -9629,15 +9654,34 @@ export default function AppointmentBoard() {
               margin: '0 0 24px 0',
               fontWeight: 600
             }}>
-              Are you sure you want to cancel the appointment for <strong style={{ color: '#0f172a', fontWeight: 800 }}>{(cancelConfirmModal.patientName || '').toUpperCase()}</strong>? 
+              {tr('ab.cx.ask')} <strong style={{ color: '#0f172a', fontWeight: 800 }}>{(cancelConfirmModal.patientName || '').toUpperCase()}</strong>?
               <span style={{ display: 'block', marginTop: '8px', fontSize: '12px', color: '#64748b' }}>
-                This action will automatically delete any associated unpaid invoices, collected payment entries, and referral commissions.
+                {tr('ab.cx.what')}
               </span>
             </p>
+
+            <div data-testid="cancel-why" style={{ textAlign: 'left', margin: '0 0 20px 0' }}>
+              <div style={{ fontSize: '12px', fontWeight: 800, color: '#475569', marginBottom: '8px' }}>{tr('ab.cx.why')}</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {[...CANCEL_REASONS, 'other'].map(k => (
+                  <button key={k} type="button" aria-pressed={cancelWhy.key === k}
+                    onClick={() => setCancelWhy(w => ({ ...w, key: k }))}
+                    style={{ minHeight: '40px', padding: '0 14px', borderRadius: '999px', cursor: 'pointer', fontSize: '13px', fontWeight: 700,
+                      border: `1.5px solid ${cancelWhy.key === k ? '#0f172a' : '#cbd5e1'}`, background: cancelWhy.key === k ? '#0f172a' : '#ffffff', color: cancelWhy.key === k ? '#ffffff' : '#334155' }}>
+                    {tr(`ab.cx.r.${k}`)}
+                  </button>
+                ))}
+              </div>
+              {cancelWhy.key === 'other' && (
+                <input type="text" autoFocus aria-label={tr('ab.cx.why')} placeholder={tr('ab.cx.type')} value={cancelWhy.text}
+                  onChange={e => setCancelWhy(w => ({ ...w, text: e.target.value.slice(0, 120) }))}
+                  style={{ marginTop: '10px', width: '100%', boxSizing: 'border-box', height: '44px', borderRadius: '12px', border: '1.5px solid #cbd5e1', padding: '0 12px', fontSize: '14px' }} />
+              )}
+            </div>
             
             <div style={{ display: 'flex', gap: '12px' }}>
               <button
-                onClick={() => setCancelConfirmModal({ isOpen: false, appointmentId: null, patientName: '' })}
+                onClick={() => { setCancelConfirmModal({ isOpen: false, appointmentId: null, patientName: '' }); setCancelWhy({ key: '', text: '' }); }}
                 style={{
                   flex: 1,
                   padding: '14px 20px',
@@ -9657,13 +9701,17 @@ export default function AppointmentBoard() {
                   e.target.style.background = '#ffffff';
                 }}
               >
-                No, Keep It
+                {tr('ab.cx.no')}
               </button>
               
               <button
+                data-testid="cancel-yes"
+                disabled={cancelWhyText.length < 3}
                 onClick={() => {
-                  handleAction(cancelConfirmModal.appointmentId, 'CANCEL');
+                  if (cancelWhyText.length < 3) return;
+                  handleAction(cancelConfirmModal.appointmentId, 'CANCEL', cancelWhyText);
                   setCancelConfirmModal({ isOpen: false, appointmentId: null, patientName: '' });
+                  setCancelWhy({ key: '', text: '' });
                 }}
                 style={{
                   flex: 1,
@@ -9671,10 +9719,11 @@ export default function AppointmentBoard() {
                   borderRadius: '14px',
                   border: 'none',
                   background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                  opacity: cancelWhyText.length < 3 ? 0.45 : 1,
                   color: '#ffffff',
                   fontWeight: 800,
                   fontSize: '13px',
-                  cursor: 'pointer',
+                  cursor: cancelWhyText.length < 3 ? 'not-allowed' : 'pointer',
                   boxShadow: '0 10px 15px -3px rgba(220, 38, 38, 0.3)',
                   transition: 'all 0.2s ease',
                 }}
@@ -9687,7 +9736,7 @@ export default function AppointmentBoard() {
                   e.target.style.boxShadow = '0 10px 15px -3px rgba(220, 38, 38, 0.3)';
                 }}
               >
-                Yes, Cancel
+                {tr('ab.cx.yes')}
               </button>
             </div>
           </div>

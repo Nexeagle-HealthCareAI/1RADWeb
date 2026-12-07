@@ -2,10 +2,15 @@
 // have a native speaker check before a wide roll-out.
 
 export const en = {
+  'ab.allTests': 'All test types', 'ab.allDoctors': 'All doctors', 'ab.reset': 'Clear filters', 'ab.found': '{n} visits found', 'ab.found.one': '1 visit found',
+  'ab.search': 'Name, mobile, token, test or referrer…',
+  'ab.cx.title': 'Cancel this visit?', 'ab.cx.ask': 'This cancels the visit of', 'ab.cx.what': 'An unpaid bill is marked cancelled and stays on record. A referring partner\'s share for this visit is removed. A visit with money taken needs the owner\'s approval.',
+  'ab.cx.why': 'Why is it cancelled?', 'ab.cx.type': 'Type the reason', 'ab.cx.no': 'No, keep it', 'ab.cx.yes': 'Yes, cancel the visit', 'ab.cx.note': 'Cancelled',
+  'ab.cx.r.left': 'Patient left', 'ab.cx.r.later': 'Will come another day', 'ab.cx.r.mistake': 'Booked by mistake', 'ab.cx.r.machine': 'Machine not working', 'ab.cx.r.cost': 'Could not pay', 'ab.cx.r.other': 'Other',
   'mn.nav.check': 'Daily check', 'ck.title': 'Daily check', 'ck.help': 'Does the day add up? Visits, bills, money and the cash drawer, checked against each other.',
   'ck.pick': 'Pick a day', 'ck.failed': 'Could not run the check.', 'ck.visits': 'Visits', 'ck.bills': 'Bills', 'ck.billed': 'Billed', 'ck.moneyIn': 'Money in',
   'ck.cash': 'Cash', 'ck.drawer': 'Drawer', 'ck.closed': 'Closed', 'ck.open': 'Not closed', 'ck.cancelledN': '{n} cancelled',
-  'ck.problems': '{n} things to fix', 'ck.allGood': 'Everything adds up for this day.', 'ck.passed': 'Checks that passed',
+  'ck.problems': '{n} things to fix', 'ck.allGood': 'Everything adds up for this day.', 'ck.passed': 'Checks that passed', 'ck.drawerOpen': 'Drawer not counted yet', 'ck.allGoodOpen': 'Everything adds up so far. The drawer is not counted yet.',
   'ck.k.NO_BILL': 'Visits with no bill', 'ck.k.CANCELLED_VISIT': 'Bills on cancelled visits', 'ck.k.PAID_MISMATCH': 'Paid figure does not match payments',
   'ck.k.TOTAL_MISMATCH': 'Total does not match price − discount', 'ck.k.SHARE_ON_CANCELLED': 'Partner share on cancelled visits', 'ck.k.DUPLICATE': 'Possible duplicates',
   'ck.k.NOT_CLOSED': 'Cash drawer not closed', 'ck.k.CASH_DIFFERENCE': 'Cash count different',
@@ -23,10 +28,15 @@ export const en = {
 };
 
 export const hi = {
+  'ab.allTests': 'सभी जाँचें', 'ab.allDoctors': 'सभी डॉक्टर', 'ab.reset': 'फ़िल्टर हटाएँ', 'ab.found': '{n} विज़िट मिलीं', 'ab.found.one': '1 विज़िट मिली',
+  'ab.search': 'नाम, मोबाइल, टोकन, जाँच या भेजने वाला…',
+  'ab.cx.title': 'यह विज़िट रद्द करें?', 'ab.cx.ask': 'इससे इनकी विज़िट रद्द होगी:', 'ab.cx.what': 'बिना भुगतान का बिल रद्द लिखा जाएगा और रिकॉर्ड में रहेगा। इस विज़िट पर पार्टनर का हिस्सा हट जाएगा। जिस विज़िट पर पैसा लिया गया है, उसके लिए मालिक की मंज़ूरी चाहिए।',
+  'ab.cx.why': 'क्यों रद्द हो रही है?', 'ab.cx.type': 'कारण लिखें', 'ab.cx.no': 'नहीं, रहने दें', 'ab.cx.yes': 'हाँ, विज़िट रद्द करें', 'ab.cx.note': 'रद्द',
+  'ab.cx.r.left': 'मरीज़ चला गया', 'ab.cx.r.later': 'किसी और दिन आएगा', 'ab.cx.r.mistake': 'ग़लती से बुक हुआ', 'ab.cx.r.machine': 'मशीन ख़राब है', 'ab.cx.r.cost': 'भुगतान नहीं कर सका', 'ab.cx.r.other': 'अन्य',
   'mn.nav.check': 'रोज़ की जाँच', 'ck.title': 'रोज़ की जाँच', 'ck.help': 'क्या दिन का हिसाब मिलता है? मरीज़, बिल, पैसा और नकद दराज़ आपस में मिलाए गए।',
   'ck.pick': 'दिन चुनें', 'ck.failed': 'जाँच नहीं हो सकी।', 'ck.visits': 'मरीज़', 'ck.bills': 'बिल', 'ck.billed': 'बिल हुआ', 'ck.moneyIn': 'आया पैसा',
   'ck.cash': 'नकद', 'ck.drawer': 'दराज़', 'ck.closed': 'बंद', 'ck.open': 'बंद नहीं', 'ck.cancelledN': '{n} रद्द',
-  'ck.problems': '{n} चीज़ें ठीक करनी हैं', 'ck.allGood': 'इस दिन का सारा हिसाब मिलता है।', 'ck.passed': 'जो जाँचें ठीक रहीं',
+  'ck.problems': '{n} चीज़ें ठीक करनी हैं', 'ck.allGood': 'इस दिन का सारा हिसाब मिलता है।', 'ck.passed': 'जो जाँचें ठीक रहीं', 'ck.drawerOpen': 'दराज़ अभी गिना नहीं गया', 'ck.allGoodOpen': 'अब तक सब ठीक है। दराज़ अभी गिना नहीं गया।',
   'ck.k.NO_BILL': 'बिना बिल वाले मरीज़', 'ck.k.CANCELLED_VISIT': 'रद्द मरीज़ों के बिल', 'ck.k.PAID_MISMATCH': 'मिला पैसा भुगतान से नहीं मिलता',
   'ck.k.TOTAL_MISMATCH': 'कुल, रेट − छूट से नहीं मिलता', 'ck.k.SHARE_ON_CANCELLED': 'रद्द मरीज़ों पर पार्टनर हिस्सा', 'ck.k.DUPLICATE': 'शायद दो बार दर्ज',
   'ck.k.NOT_CLOSED': 'नकद दराज़ बंद नहीं', 'ck.k.CASH_DIFFERENCE': 'नकद गिनती में अंतर',
@@ -44,10 +54,15 @@ export const hi = {
 };
 
 export const bn = {
+  'ab.allTests': 'সব পরীক্ষা', 'ab.allDoctors': 'সব ডাক্তার', 'ab.reset': 'ফিল্টার সরান', 'ab.found': '{n}টি ভিজিট পাওয়া গেছে', 'ab.found.one': '১টি ভিজিট পাওয়া গেছে',
+  'ab.search': 'নাম, মোবাইল, টোকেন, পরীক্ষা বা রেফারার…',
+  'ab.cx.title': 'এই ভিজিট বাতিল করবেন?', 'ab.cx.ask': 'এতে এঁর ভিজিট বাতিল হবে:', 'ab.cx.what': 'টাকা না নেওয়া বিল বাতিল লেখা হবে এবং রেকর্ডে থাকবে। এই ভিজিটে পার্টনারের অংশ সরে যাবে। যে ভিজিটে টাকা নেওয়া হয়েছে তার জন্য মালিকের অনুমোদন লাগবে।',
+  'ab.cx.why': 'কেন বাতিল হচ্ছে?', 'ab.cx.type': 'কারণ লিখুন', 'ab.cx.no': 'না, থাক', 'ab.cx.yes': 'হ্যাঁ, ভিজিট বাতিল করুন', 'ab.cx.note': 'বাতিল',
+  'ab.cx.r.left': 'রোগী চলে গেছেন', 'ab.cx.r.later': 'অন্য দিন আসবেন', 'ab.cx.r.mistake': 'ভুল করে বুক হয়েছে', 'ab.cx.r.machine': 'মেশিন খারাপ', 'ab.cx.r.cost': 'টাকা দিতে পারেননি', 'ab.cx.r.other': 'অন্য',
   'mn.nav.check': 'রোজের যাচাই', 'ck.title': 'রোজের যাচাই', 'ck.help': 'দিনের হিসাব কি মিলছে? রোগী, বিল, টাকা আর নগদ ড্রয়ার একে অপরের সঙ্গে মেলানো হয়েছে।',
   'ck.pick': 'দিন বাছুন', 'ck.failed': 'যাচাই করা গেল না।', 'ck.visits': 'রোগী', 'ck.bills': 'বিল', 'ck.billed': 'বিল হয়েছে', 'ck.moneyIn': 'টাকা এসেছে',
   'ck.cash': 'নগদ', 'ck.drawer': 'ড্রয়ার', 'ck.closed': 'বন্ধ', 'ck.open': 'বন্ধ হয়নি', 'ck.cancelledN': '{n}টি বাতিল',
-  'ck.problems': '{n}টি জিনিস ঠিক করতে হবে', 'ck.allGood': 'এই দিনের সব হিসাব মিলছে।', 'ck.passed': 'যে যাচাই ঠিক আছে',
+  'ck.problems': '{n}টি জিনিস ঠিক করতে হবে', 'ck.allGood': 'এই দিনের সব হিসাব মিলছে।', 'ck.passed': 'যে যাচাই ঠিক আছে', 'ck.drawerOpen': 'ড্রয়ার এখনও গোনা হয়নি', 'ck.allGoodOpen': 'এখন পর্যন্ত সব ঠিক আছে। ড্রয়ার এখনও গোনা হয়নি।',
   'ck.k.NO_BILL': 'বিল ছাড়া রোগী', 'ck.k.CANCELLED_VISIT': 'বাতিল রোগীর বিল', 'ck.k.PAID_MISMATCH': 'পাওয়া টাকা পেমেন্টের সঙ্গে মিলছে না',
   'ck.k.TOTAL_MISMATCH': 'মোট, রেট − ছাড়ের সঙ্গে মিলছে না', 'ck.k.SHARE_ON_CANCELLED': 'বাতিল রোগীতে পার্টনারের ভাগ', 'ck.k.DUPLICATE': 'হয়তো দু’বার লেখা',
   'ck.k.NOT_CLOSED': 'নগদ ড্রয়ার বন্ধ হয়নি', 'ck.k.CASH_DIFFERENCE': 'নগদ গোনায় পার্থক্য',
