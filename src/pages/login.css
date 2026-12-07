@@ -31,7 +31,8 @@
 }
 .lg-brand { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; }
 .lg-brand img { display: block; object-fit: contain; }
-.lg-name-body { margin-top: auto; padding-top: 48px; }
+/* The name sits in the middle of the panel's height; the links stay at the foot. */
+.lg-name-body { margin: auto 0; padding: 32px 0; }
 .lg-product {
   margin: 0;
   font-size: clamp(48px, 7vw, 112px);
@@ -41,7 +42,7 @@
   color: #fff;
 }
 .lg-pitch { margin: 24px 0 0; max-width: 22em; font-size: clamp(18px, 1.8vw, 26px); line-height: 1.45; color: var(--film-ink); }
-.lg-also { margin: 56px 0 36px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; font-size: 15px; color: var(--film-quiet); }
+.lg-also { margin: 0 0 36px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; font-size: 15px; color: var(--film-quiet); }
 .lg-also > span { flex-basis: 100%; }
 .lg-also a { margin: 0; padding: 0; color: #fff; text-decoration: none; }
 .lg-also b { font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 4px; }
@@ -120,7 +121,7 @@
 @media (max-width: 860px) {
   .lg-page { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .lg-name { padding: 18px 20px 0; }
-  .lg-name-body { margin-top: 18px; padding-top: 0; }
+  .lg-name-body { margin: 18px 0 0; padding: 0; }
   .lg-product { font-size: 34px; }
   .lg-pitch { margin-top: 8px; font-size: 16px; }
   .lg-also { display: none; }
