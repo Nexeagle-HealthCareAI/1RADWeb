@@ -99,3 +99,20 @@
   .fd-stages { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
   .fd-stages button { flex: 0 0 auto; }
 }
+
+/* Bookings to check */
+.fd-veil { position: fixed; inset: 0; z-index: 2600; background: rgba(22, 33, 43, .5); display: grid; place-items: start center; padding: 24px 16px; overflow-y: auto; }
+.fd.fd-sheet { display: flex; flex-direction: column; align-items: stretch; gap: 14px; width: min(980px, 100%); min-height: 0; background: var(--paper); border-radius: 12px; padding: 22px 24px 26px; }
+.bc-lead { max-width: 62ch; font-size: 15px; }
+.bc-list { display: grid; gap: 12px; }
+.bc-card { background: #fff; border: 1px solid var(--soft); border-radius: 10px; padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
+.bc-what { flex: 1 1 320px; min-width: 0; display: grid; gap: 2px; }
+.bc-from { font-size: 14px; font-weight: 600; color: var(--act); }
+.bc-name { font-size: 19px; font-weight: 650; }
+.bc-why { margin-top: 4px; font-size: 15px; font-weight: 600; color: #8a5a00; }
+.bc-acts { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.bc-acts .fd-btn { min-height: 48px; padding: 0 18px; }
+.bc-no { flex: 1 1 280px; display: grid; gap: 8px; }
+.fd-btn-bad { background: #fff; color: var(--bad); border-color: var(--bad); }
+.fd-btn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 860px) { .fd-veil { padding: 0; } .fd.fd-sheet { border-radius: 0; min-height: 100dvh; padding: 16px; } }

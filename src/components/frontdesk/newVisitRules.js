@@ -180,3 +180,29 @@ export const addDays = (ymd, n) => {
   return dt.toISOString().slice(0, 10);
 };
 export const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+
+// ── Bookings sent from a sender's own board ──
+
+/** The price-list row a request names, or null when it names none or more than one. */
+export function testFor(req, registry) {
+  const name = lc(req?.serviceName);
+  if (!name) return null;
+  const kind = lc(req?.modality);
+  const same = (registry || []).filter((r) => lc(r.serviceName) === name);
+  const exact = kind ? same.filter((r) => lc(r.modality) === kind) : same;
+  const pick = exact.length ? exact : same;
+  return pick.length === 1 ? pick[0] : null;
+}
+
+/** Why a request cannot be accepted in one press: a key, or '' when it can. */
+export function needsLook(req, registry, referrers, doctors, today) {
+  if (!testFor(req, registry)) return 'bc.why.test';
+  if (!String(req.patientName || '').trim() || !digits(req.age)) return 'bc.why.patient';
+  const m = digits(req.mobile);
+  if (m && m.length !== 10) return 'bc.why.mobile';
+  if (req.preferredDate && req.preferredDate < today) return 'bc.why.date';
+  if (!doctors?.length) return 'bc.why.doctor';
+  const ref = (referrers || []).find((r) => (r.referrerId || r.id) === req.referrerId);
+  if (ref && ref.isDoctor === false && !String(ref.supportedByDoctor || '').trim()) return 'bc.why.slip';
+  return '';
+}

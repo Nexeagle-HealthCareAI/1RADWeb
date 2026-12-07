@@ -35,9 +35,11 @@ export const fetchBillHistory = async (invoiceId) => {
  * Take money: tenders = [{ mode: 'CASH'|'UPI'|'CARD'|'BANK', amount, reference }].
  * centreDiscount is the whole centre discount on the bill (not just the new part).
  */
-export const takePayment = async ({ invoiceId, tenders, centreDiscount, discountReason, rowVersion }, idempotencyKey) => {
+export const takePayment = async ({ invoiceId, tenders, centreDiscount, referrerDiscount, discountReason, rowVersion }, idempotencyKey) => {
   const body = { invoiceId, amount: 0, tenders, rowVersion };
   if (centreDiscount != null) body.centreDiscount = centreDiscount;
+  // A discount from the sender's share. Anything above the share is borne by the centre.
+  if (referrerDiscount != null) { body.referrerDiscount = referrerDiscount; body.absorbExcessToCentre = true; }
   if (discountReason) body.discountReason = discountReason;
   const res = await apiClient.post('/finance/payments', body,
     { headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}, suppressErrorToast: true });
@@ -49,14 +51,14 @@ export const takePayment = async ({ invoiceId, tenders, centreDiscount, discount
  * correction to a bill that already has money on it. Approving it applies the new
  * discount; on a paid bill the server then issues a credit note.
  */
-export const askOwner = async ({ bill, centreDiscount, reason, title }) => {
+export const askOwner = async ({ bill, centreDiscount, referrerDiscount, reason, title }) => {
   const res = await apiClient.post('/approvals', {
     type: 'EDIT_PAYMENT',
     invoiceId: bill.invoiceId || bill.id,
     title: title || `${bill.displayId || bill.number || ''} · ${bill.patientName || ''}`.trim(),
     payload: JSON.stringify({
       centreDiscount: Math.max(0, Math.round(Number(centreDiscount) || 0)),
-      referrerDiscount: Number(bill.referrerDiscount) || 0,
+      referrerDiscount: referrerDiscount != null ? Math.max(0, Math.round(Number(referrerDiscount) || 0)) : (Number(bill.referrerDiscount) || 0),
       deduction: Number(bill.institutionalDeduction ?? bill.deduction) || 0,
     }),
     reason,

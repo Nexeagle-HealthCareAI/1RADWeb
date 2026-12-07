@@ -3,6 +3,7 @@
 // have a native speaker check before a wide roll-out.
 
 export const en = {
+  "mn.pay.who": "Who gives it?", "mn.pay.who.centre": "The centre", "mn.pay.who.sender": "{name}, from their share", "mn.pay.who.keeps": "{off} comes off the share of {name}, who keeps {keeps} on this visit.", "mn.pay.who.extra": "{amount} is more than the share. The centre bears that part.",
   'mn.rp.title': 'Reports', 'mn.rp.help': 'Pick the month, then what you need. The numbers match the rest of Money.',
   'mn.rp.thisMonth': 'This month', 'mn.rp.lastMonth': 'Last month', 'mn.rp.pick': 'Pick a month', 'mn.rp.who.acc': 'ACCOUNTANT', 'mn.rp.who.owner': 'OWNER',
   'mn.rp.pack': 'Month pack for your CA', 'mn.rp.packSub': 'One Excel: summary, sales register, receipts, credit notes, expenses, partner payouts, day closes, still to collect.',
@@ -107,6 +108,7 @@ export const en = {
 };
 
 export const hi = {
+  "mn.pay.who": "कौन दे रहा है?", "mn.pay.who.centre": "सेंटर", "mn.pay.who.sender": "{name}, अपने हिस्से से", "mn.pay.who.keeps": "{name} के हिस्से से {off} कटेगा; इस विज़िट पर उनके पास {keeps} बचेगा।", "mn.pay.who.extra": "{amount} हिस्से से ज़्यादा है। यह भाग सेंटर देगा।",
   'mn.rp.title': 'रिपोर्ट', 'mn.rp.help': 'महीना चुनें, फिर जो चाहिए। आँकड़े पैसे के बाकी हिस्सों से मिलते हैं।',
   'mn.rp.thisMonth': 'इस महीने', 'mn.rp.lastMonth': 'पिछले महीने', 'mn.rp.pick': 'महीना चुनें', 'mn.rp.who.acc': 'अकाउंटेंट', 'mn.rp.who.owner': 'मालिक',
   'mn.rp.pack': 'CA के लिए महीने का पैक', 'mn.rp.packSub': 'एक Excel: सारांश, बिक्री रजिस्टर, रसीदें, क्रेडिट नोट, खर्च, पार्टनर भुगतान, दिन बंदी, बाकी वसूली।',
@@ -211,6 +213,7 @@ export const hi = {
 };
 
 export const bn = {
+  "mn.pay.who": "কে দিচ্ছেন?", "mn.pay.who.centre": "সেন্টার", "mn.pay.who.sender": "{name}, নিজের ভাগ থেকে", "mn.pay.who.keeps": "{name}-এর ভাগ থেকে {off} কাটা হবে; এই ভিজিটে তাঁর থাকবে {keeps}।", "mn.pay.who.extra": "{amount} ভাগের চেয়ে বেশি। এই অংশ সেন্টার বহন করবে।",
   'mn.rp.title': 'রিপোর্ট', 'mn.rp.help': 'মাস বাছুন, তারপর যা দরকার। সংখ্যাগুলি টাকার বাকি অংশের সঙ্গে মেলে।',
   'mn.rp.thisMonth': 'এই মাস', 'mn.rp.lastMonth': 'গত মাস', 'mn.rp.pick': 'মাস বাছুন', 'mn.rp.who.acc': 'অ্যাকাউন্ট্যান্ট', 'mn.rp.who.owner': 'মালিক',
   'mn.rp.pack': 'CA-র জন্য মাসের প্যাক', 'mn.rp.packSub': 'একটি Excel: সারাংশ, বিক্রির খাতা, রসিদ, ক্রেডিট নোট, খরচ, পার্টনারের পেমেন্ট, দিন বন্ধ, বাকি আদায়।',

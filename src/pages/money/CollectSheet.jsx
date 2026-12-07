@@ -14,6 +14,8 @@ import { balanceOf, discountLimitPercent, newKey } from './mnUtil';
  *  • Paid with: one or more parts (cash + UPI …), each with a reference for non-cash.
  *  • Cash: "Patient gave" works out the change, or keeps the extra as advance.
  * One request to the server, so the parts share one receipt number.
+ *  • Who gives the discount (only when the caller names the sender and their share):
+ *    the centre, or the sender from their share. Above the share the centre bears the rest.
  */
 const MODES = ['CASH', 'UPI', 'CARD', 'BANK'];
 const modeWord = (m) => t(`mn.pay.${m.toLowerCase()}`);
@@ -21,10 +23,14 @@ const REASONS = ['senior', 'staff', 'regular', 'camp', 'doctor', 'other'];
 const PCTS = [0, 5, 10, 15, 20];
 const num = (v) => Math.max(0, Math.round((Number(String(v).replace(/[^\d.]/g, '')) || 0) * 100) / 100);
 
-export default function CollectSheet({ open, bill, role, settings, onClose, onDone }) {
+export default function CollectSheet({ open, bill, role, settings, sender, onClose, onDone }) {
   const gross = Number(bill?.grossAmount) || 0;
   const already = Number(bill?.centreDiscount) || 0;
-  const otherOff = (Number(bill?.referrerDiscount) || 0) + (Number(bill?.institutionalDeduction) || 0);
+  const share = Math.max(0, Math.round(Number(sender?.share) || 0));
+  const canSender = !!sender?.name && share > 0;
+  const billSender = Number(bill?.referrerDiscount) || 0;
+  // Without a named sender the sheet works as before: their discount is left as it is.
+  const otherOff = (canSender ? 0 : billSender) + (Number(bill?.institutionalDeduction) || 0);
   const paid = Number(bill?.paidAmount) || 0;
   const hasMoney = paid > 0.009;
   const limitPct = discountLimitPercent(role, settings);
@@ -32,7 +38,8 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
   // A discount always needs a reason here (Money ▸ Setup rule); the server enforces it
   // only when the centre switches DiscountReasonRequired on, so older screens keep working.
 
-  const [disc, setDisc] = React.useState(already);
+  const [off, setOff] = React.useState(already);           // everything taken off: centre and sender together
+  const [who, setWho] = React.useState('centre');
   const [reasonKey, setReasonKey] = React.useState('');
   const [reasonText, setReasonText] = React.useState('');
   const [parts, setParts] = React.useState([]);
@@ -42,13 +49,17 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
   const [err, setErr] = React.useState('');
   const key = React.useRef(newKey());
 
-  const total = Math.max(0, Math.round((gross - disc - otherOff) * 100) / 100);
+  const senderOff = canSender && who === 'sender' ? Math.min(off, share) : 0;
+  const disc = Math.max(0, Math.round((off - senderOff) * 100) / 100);   // the centre's part
+  const setDisc = setOff;
+  const total = Math.max(0, Math.round((gross - off - otherOff) * 100) / 100);
   const due = Math.max(0, Math.round((total - paid) * 100) / 100);
 
   // Fresh form each time a bill is opened: one cash part for what is due.
   React.useEffect(() => {
     if (!open || !bill) return;
-    setDisc(Number(bill.centreDiscount) || 0);
+    setOff((Number(bill.centreDiscount) || 0) + (canSender ? (Number(bill.referrerDiscount) || 0) : 0));
+    setWho(canSender && (Number(bill.referrerDiscount) || 0) > 0 ? 'sender' : 'centre');
     setReasonKey(''); setReasonText(''); setGave(''); setKeepAdvance(false); setErr('');
     setParts([{ mode: 'CASH', amount: String(balanceOf(bill)), ref: '' }]);
     key.current = newKey();
@@ -73,7 +84,8 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
   // Money that did not come as cash is matched later against the bank or the UPI app,
   // so each such part needs its reference (UTR, or the card's last 4 digits).
   const needRef = parts.some(p => p.mode !== 'CASH' && num(p.amount) > 0 && p.ref.trim().length < 4);
-  const canTake = !busy && !above && !over && !needReason && !needRef && (taking > 0.009 || (due <= 0.009 && raised));
+  const senderChanged = canSender && Math.abs(senderOff - billSender) > 0.009;
+  const canTake = !busy && !above && !over && !needReason && !needRef && (taking > 0.009 || (due <= 0.009 && (raised || senderChanged)));
 
   const setPart = (i, patch) => setParts(ps => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const addPart = () => setParts(ps => {
@@ -98,6 +110,7 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
         invoiceId: bill.invoiceId,
         tenders,
         centreDiscount: raised || disc !== already ? disc : null,
+        referrerDiscount: senderChanged ? senderOff : null,
         discountReason: raised ? reason : null,
         rowVersion: bill.rowVersion,
       }, key.current);
@@ -112,13 +125,13 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
     if (!reason) { setErr(t('mn.pay.needReason')); return; }
     setBusy(true); setErr('');
     try {
-      await askOwner({ bill, centreDiscount: disc, reason });
+      await askOwner({ bill, centreDiscount: disc, referrerDiscount: canSender ? senderOff : null, reason });
       onDone?.({ asked: true });
     } catch (e) { setErr(apiError(e) || t('mn.fix.failed')); } finally { setBusy(false); }
   };
 
   const lab = { fontSize: 13, fontWeight: 800, letterSpacing: 1, color: C.faint, textTransform: 'uppercase' };
-  const pctOf = gross > 0 ? Math.round((disc / gross) * 1000) / 10 : 0;
+  const pctOf = gross > 0 ? Math.round((off / gross) * 1000) / 10 : 0;
 
   return (
     <Sheet open={open} onClose={busy ? undefined : onClose} title={`${t('mn.pay.title')} · ${bill.displayId}`} wide
@@ -128,7 +141,7 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
           {above ? (
             <>
               <Button kind="primary" size="lg" onClick={sendToOwner} disabled={busy}>{t('mn.pay.ask', { amount: inr(disc) })}</Button>
-              <Button kind="quiet" onClick={() => setDisc(already)} disabled={busy}>{t('mn.pay.take', { amount: inr(Math.max(0, gross - already - otherOff - paid)) })}</Button>
+              <Button kind="quiet" onClick={() => setDisc(already + senderOff)} disabled={busy}>{t('mn.pay.take', { amount: inr(Math.max(0, gross - already - senderOff - otherOff - paid)) })}</Button>
             </>
           ) : (
             <Button kind="ok" size="lg" onClick={take} disabled={!canTake}>
@@ -164,9 +177,24 @@ export default function CollectSheet({ open, bill, role, settings, onClose, onDo
                 </Chip>
               ))}
               <input inputMode="decimal" aria-label={t('mn.pay.rupees')} placeholder={t('mn.pay.rupees')}
-                value={disc ? String(disc) : ''} onChange={e => setDisc(Math.min(gross, num(e.target.value)))}
+                value={off ? String(off) : ''} onChange={e => setDisc(Math.min(gross, num(e.target.value)))} data-testid="pay-off"
                 style={{ ...fieldStyle, width: 130, height: 44 }} />
             </div>
+            {canSender && off > 0 && (
+              <div style={{ display: 'grid', gap: 8 }} data-testid="pay-who">
+                <div style={lab}>{t('mn.pay.who')}</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Chip on={who === 'centre'} onClick={() => setWho('centre')}>{t('mn.pay.who.centre')}</Chip>
+                  <Chip on={who === 'sender'} onClick={() => setWho('sender')}>{t('mn.pay.who.sender', { name: sender.name })}</Chip>
+                </div>
+                {who === 'sender' && (
+                  <div style={{ fontSize: 15, color: C.muted }} data-testid="pay-who-line">
+                    {t('mn.pay.who.keeps', { name: sender.name, off: inr(senderOff), keeps: inr(share - senderOff) })}
+                    {off > share + 0.009 && <b style={{ display: 'block', color: C.ink || '#16212b' }}>{t('mn.pay.who.extra', { amount: inr(off - share) })}</b>}
+                  </div>
+                )}
+              </div>
+            )}
             <div style={{ fontSize: 14, color: above ? C.danger : C.faint, fontWeight: above ? 700 : 500 }}>
               {above ? t('mn.pay.above', { pct: limitPct }) : limitPct != null ? t('mn.pay.limit', { pct: limitPct, amount: inr(limitRs) }) : ''}
             </div>

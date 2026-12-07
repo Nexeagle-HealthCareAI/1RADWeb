@@ -33,6 +33,7 @@ import { celebrate } from '../utils/celebrate';
 import PatientSourceSelect from '../components/PatientSourceSelect';
 import NewVisitSheet from '../components/frontdesk/NewVisitSheet';
 import FrontDesk from '../components/frontdesk/FrontDesk';
+import BookingsToCheck from '../components/frontdesk/BookingsToCheck';
 import { snapshotPersonnel, watchPersonnel } from '../db/repos/personnelRepo';
 import { snapshotServiceCharges, watchServiceCharges } from '../db/repos/serviceChargesRepo';
 import { rankPatientDuplicates, rankReferrerDuplicates } from '../utils/duplicateMatch';
@@ -9888,13 +9889,24 @@ export default function AppointmentBoard() {
         @keyframes apptNoticePop  { from { transform: scale(0.88) translateY(20px); opacity: 0 } to { transform: scale(1) translateY(0); opacity: 1 } }
       `}</style>
 
-      {doctorRequestsOpen && (
+      {doctorRequestsOpen && deskOld && (
         <DoctorRequestsPanel
           onClose={() => setDoctorRequestsOpen(false)}
           onBook={openNewVisit}
           onPendingCountChange={setDoctorRequestsPendingCount}
         />
       )}
+      <BookingsToCheck
+        open={doctorRequestsOpen && !deskOld}
+        onClose={() => setDoctorRequestsOpen(false)}
+        onChange={openNewVisit}
+        onBooked={handleVisitBooked}
+        onCount={setDoctorRequestsPendingCount}
+        serviceRegistry={serviceRegistry}
+        referrers={referrers}
+        doctors={doctors}
+        today={TODAY}
+      />
     </div>
   );
 }

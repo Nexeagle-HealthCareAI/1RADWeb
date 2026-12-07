@@ -69,7 +69,13 @@ export default function FrontDesk({
     const money = moneyOf(app, bill, paidIds);
     return { bill, money, step: nextStep(app, money, isToday), stage: stageOf(app.status) };
   };
-  const take = (app, bill) => { if (bill) setCollect(bill); else onDetails(app); };
+  const senderOf = (app) => {
+    const name = String(app.referredBy || '').trim();
+    if (!name || name.toLowerCase() === 'self') return null;
+    const share = getServiceLines(app).reduce((s, l) => s + (Number(l.referralCutValue) || 0), 0);
+    return share > 0 ? { name, share } : null;
+  };
+  const take = (app, bill) => { if (bill) setCollect({ bill, sender: senderOf(app) }); else onDetails(app); };
   const afterPay = (res) => {
     setCollect(null);
     setNotice(res?.asked ? t('mn.pay.asked') : t('mn.pay.doneNoNo', { amount: rupees(res?.amount || 0) }));
@@ -247,7 +253,7 @@ export default function FrontDesk({
         <p className="fd-foot">{t('fd.hint')} {oldListHref && <a className="fd-link fd-quiet" href={oldListHref} data-testid="fd-old">{t('fd.oldList')}</a>}</p>
       </div>
       {panel}
-      <CollectSheet open={!!collect} bill={collect} role={role} settings={settings} centre={activeCenter} onClose={() => setCollect(null)} onDone={afterPay} />
+      <CollectSheet open={!!collect} bill={collect?.bill || null} sender={collect?.sender || null} role={role} settings={settings} centre={activeCenter} onClose={() => setCollect(null)} onDone={afterPay} />
     </div>
   );
 }

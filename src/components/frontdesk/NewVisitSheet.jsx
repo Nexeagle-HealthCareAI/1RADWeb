@@ -7,7 +7,7 @@ import { parsePatientAge, formatPatientAge } from '../../utils/patientAge';
 import PatientSourceSelect from '../PatientSourceSelect';
 import {
   digits, bareName, findTests, lineFrom, sameLine, totalOf, shareOf, mostBooked, sendersOfKind, findSenders,
-  visitProblems, patientBody, visitBody, sameVisitToday, addDays, rupees,
+  visitProblems, patientBody, visitBody, sameVisitToday, addDays, rupees, testFor,
 } from './newVisitRules';
 import './newVisit.css';
 
@@ -22,16 +22,20 @@ const blank = (date, doctor) => ({
   priority: 'ROUTINE', doctor: doctor || '', notes: '', requestId: null,
 });
 
-function startFrom(request, today, startDate, doctor) {
+function startFrom(request, today, startDate, doctor, registry, referrers) {
   const start = blank(startDate || today, doctor);
   if (!request) return start;
+  const row = testFor(request, registry);
+  const ref = (referrers || []).find((r) => (r.referrerId || r.id) === request.referrerId);
+  const person = ref?.isDoctor === false;
   return {
     ...start,
     name: request.patientName || '', mobile: digits(request.mobile).slice(-10), age: String(request.age || '').replace(/\D/g, ''),
     sex: ['Male', 'Female', 'Other'].includes(request.gender) ? request.gender : 'Female',
-    sender: request.referrerName ? 'doctor' : 'self', senderName: request.referrerName || '', senderMobile: digits(request.referrerContact).slice(-10),
+    lines: row ? [lineFrom(row)] : [],
+    sender: request.referrerName ? (person ? 'person' : 'doctor') : 'self', slipDoctor: person ? (ref.supportedByDoctor || '') : '', senderName: request.referrerName || '', senderMobile: digits(request.referrerContact).slice(-10),
     date: request.preferredDate && request.preferredDate >= today ? request.preferredDate : start.date,
-    notes: [request.serviceName ? `Requested: ${request.serviceName}` : '', request.notes].filter(Boolean).join(' — '),
+    notes: [!row && request.serviceName ? `Requested: ${request.serviceName}` : '', request.notes].filter(Boolean).join(' — '),
     requestId: request.id,
   };
 }
@@ -47,7 +51,7 @@ function Sheet({
   doctors = [], referrers: givenReferrers = [], serviceRegistry = [], usage = [], visits = [],
   isOnline = true, today, startDate, request = null,
 }) {
-  const [f0, setF] = useState(() => startFrom(request, today, startDate, doctors[0]));
+  const [f0, setF] = useState(() => startFrom(request, today, startDate, doctors[0], serviceRegistry, givenReferrers));
   const [patient, setPatient] = useState(null);          // someone who came before, once chosen
   const [lookup, setLookup] = useState({ key: '', list: [] });
   const [notThem, setNotThem] = useState('');             // the number and name the desk said "someone else" to
