@@ -32,6 +32,7 @@ import { withDoctorPrefix } from '../utils/referrerFormat';
 import { celebrate } from '../utils/celebrate';
 import PatientSourceSelect from '../components/PatientSourceSelect';
 import NewVisitSheet from '../components/frontdesk/NewVisitSheet';
+import FrontDesk from '../components/frontdesk/FrontDesk';
 import { snapshotPersonnel, watchPersonnel } from '../db/repos/personnelRepo';
 import { snapshotServiceCharges, watchServiceCharges } from '../db/repos/serviceChargesRepo';
 import { rankPatientDuplicates, rankReferrerDuplicates } from '../utils/duplicateMatch';
@@ -8414,6 +8415,39 @@ export default function AppointmentBoard() {
   // ============================================================
   return (
     <div className="appointment-board-container">
+      {!deskOld ? (
+        <FrontDesk
+          rows={filteredAppointments}
+          loading={loading || listLoading}
+          today={TODAY}
+          tab={activeTab}
+          onTab={setActiveTab}
+          filters={filters}
+          onFilters={setFilters}
+          search={searchQuery}
+          onSearch={setSearchQuery}
+          archive={{ mode: archiveFilterMode, onMode: setArchiveFilterMode, range: pastDateRange, onRange: setPastDateRange }}
+          modalities={offeredModalities}
+          doctors={doctors}
+          requestsCount={doctorRequestsPendingCount}
+          onRequests={() => setDoctorRequestsOpen(true)}
+          onNew={() => openNewVisit()}
+          isOverdue={isOverdue}
+          paidIds={paidApptIds}
+          billsFrom={paidWindowStart}
+          onArrive={(app) => handleAction(app.appointmentId, 'CONFIRM')}
+          onGive={(app) => handleAction(app.appointmentId, 'DELIVER')}
+          onGiveLine={(app, line) => handleDeliverService(app, line)}
+          onEdit={(app) => startEditingAppointment(app)}
+          onToken={(app) => handlePrintToken(app)}
+          onDetails={(app) => setViewAppointment(app)}
+          onChangeSender={(app) => openChangeRef(app)}
+          onCancel={(app) => setCancelConfirmModal({ isOpen: true, appointmentId: app.appointmentId || app.id, patientName: app.patientName })}
+          onReport={(app, lineId) => handlePreviewPrint(app, lineId)}
+          onMoneyChanged={() => { fetchPaidApptIds(); refreshAppointments(); }}
+          oldListHref={`${window.location.pathname}?desk=old`}
+        />
+      ) : (<>
       {isMobile ? (
         /* ==========================================================================
            PREMIUM MOBILE ANDROID APP VIEW (ONLY FOR PHONES < 768px)
@@ -9062,6 +9096,7 @@ export default function AppointmentBoard() {
         {/* Pagination */}
         {renderPagination()}
       </div>
+      </>)}
 
       {renderDrawer()}
       <NewVisitSheet
