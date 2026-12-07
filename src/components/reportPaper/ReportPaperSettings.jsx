@@ -325,7 +325,7 @@ export default function ReportPaperSettings({ currentUser }) {
               <div role="group" aria-label="Pictures across the page" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', paddingLeft: 34 }}>
                 {[2, 3].map(n => (
                   <button key={n} type="button" data-testid={`pictures-across-${n}`} aria-pressed={(draft.picturesAcross === 3 ? 3 : 2) === n} onClick={() => set({ picturesAcross: n })}
-                    style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, border: `2px solid ${(draft.picturesAcross === 3 ? 3 : 2) === n ? C.primary : '#D1D5DB'}`, background: (draft.picturesAcross === 3 ? 3 : 2) === n ? '#EEF2FF' : 'white', color: C.ink, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+                    style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, border: `2px solid ${(draft.picturesAcross === 3 ? 3 : 2) === n ? C.primary : '#D1D5DB'}`, background: (draft.picturesAcross === 3 ? 3 : 2) === n ? '#EDF3FC' : 'white', color: C.ink, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
                     {n === 2 ? 'Two across (bigger)' : 'Three across (smaller)'}
                   </button>
                 ))}

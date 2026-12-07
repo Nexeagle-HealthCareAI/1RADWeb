@@ -1,0 +1,49 @@
+/*
+ * The 1Rad style, decided 7 Dec 2026. Every screen reads its colours, sizes and
+ * corners from here, so a change is made once. The same values are mirrored for
+ * JavaScript in src/components/saral/tokens.js.
+ *
+ * Rules that go with these values:
+ *   One font. Six sizes, 14 the smallest. Three weights: 400, 600, 700. Sentence case.
+ *   One filled button per screen; a second choice is an outline; the rest are links.
+ *   Green only for money taken or arrival confirmed. A colour never carries a meaning
+ *   without its word. No gradients, no shadows except under a pop-up, no emoji.
+ */
+:root {
+  /* text and surfaces */
+  --c-ink: #16212B;        /* all main text, and a chosen option */
+  --c-quiet: #55626E;      /* second lines, hints */
+  --c-box-line: #B9C3CC;   /* edge of every box to type in */
+  --c-line: #DFE4E8;       /* between rows and panels */
+  --c-page: #F6F7F9;       /* behind everything */
+  --c-paper: #FFFFFF;      /* lists, panels, sheets */
+  --c-menu: #1F2A44;       /* the menu on the left only */
+
+  /* the main colour: the blue the app and the NexEagle mark have always used */
+  --c-main: #0F52BA;
+  --c-main-dark: #0B3F91;  /* pressed, hover on a link */
+  --c-main-soft: #EDF3FC;  /* the selected row, a hovered option */
+  --c-main-ring: #C9DCF6;  /* glow round the box being typed in */
+  --c-main-focus: #6FA0E6; /* keyboard focus outline */
+
+  /* meaning */
+  --c-good: #1B6B3A;  --c-good-soft: #EAF5EE;  --c-good-line: #B9DCC6;   /* money taken, paid, patient is here */
+  --c-due: #B0410A;   --c-note-soft: #FDF3E4;  --c-note-line: #ECD2A8;  --c-note-ink: #6B3905; /* still to pay, a notice */
+  --c-bad: #A3261D;   --c-bad-soft: #FBECEB;   /* cancel, a wrong entry, emergency */
+
+  /* type */
+  --font: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --t-number: 40px;   /* a token, the amount to take */
+  --t-page: 28px;     /* the name of the page */
+  --t-head: 22px;     /* a panel or sheet heading */
+  --t-strong: 18px;   /* totals, what you type */
+  --t-body: 16px;     /* everything else */
+  --t-small: 14px;    /* the smallest allowed */
+  --w-regular: 400; --w-semi: 600; --w-bold: 700;
+
+  /* shape and space */
+  --r-control: 8px;   /* buttons and boxes */
+  --r-panel: 10px;    /* lists, panels, sheets */
+  --h-control: 48px;  /* buttons and boxes; 40 inside a list row */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+}

@@ -901,7 +901,7 @@ const ReferralHub = ({
                       onMouseLeave={(e) => { if (!referrerFilter.includes('ALL')) e.currentTarget.style.background = 'transparent'; }}
                       style={{
                         padding: '10px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '10px', fontWeight: 800,
-                        background: referrerFilter.includes('ALL') ? 'linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%)' : 'transparent',
+                        background: referrerFilter.includes('ALL') ? 'linear-gradient(135deg, #eff6ff 0%, #DCE8F9 100%)' : 'transparent',
                         color: referrerFilter.includes('ALL') ? '#1d4ed8' : '#475569',
                         transition: 'all 0.2s ease', display: 'flex', alignItems: 'center', gap: '10px'
                       }}
@@ -926,7 +926,7 @@ const ReferralHub = ({
                         onMouseLeave={(e) => { if (!referrerFilter.includes(ref.referrerId)) e.currentTarget.style.background = 'transparent'; }}
                         style={{
                           padding: '10px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '10px', fontWeight: 800,
-                          background: referrerFilter.includes(ref.referrerId) ? 'linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%)' : 'transparent',
+                          background: referrerFilter.includes(ref.referrerId) ? 'linear-gradient(135deg, #eff6ff 0%, #DCE8F9 100%)' : 'transparent',
                           color: referrerFilter.includes(ref.referrerId) ? '#1d4ed8' : '#475569',
                           display: 'flex', alignItems: 'center', gap: '10px',
                           transition: 'all 0.2s ease'
@@ -1893,7 +1893,7 @@ const ReferralHub = ({
                           onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
                           onMouseLeave={e => e.currentTarget.style.background = 'white'}
                         >
-                          <span style={{ background: '#e0e7ff', color: '#4f46e5', padding: '2px 6px', borderRadius: '6px', fontSize: '9px', marginRight: '8px', fontWeight: 900 }}>REF</span>
+                          <span style={{ background: '#DCE8F9', color: '#0F52BA', padding: '2px 6px', borderRadius: '6px', fontSize: '9px', marginRight: '8px', fontWeight: 900 }}>REF</span>
                           {r.name} {(r.contact || r.mobile) ? `· ${r.contact || r.mobile}` : ''}
                         </div>
                       ))}

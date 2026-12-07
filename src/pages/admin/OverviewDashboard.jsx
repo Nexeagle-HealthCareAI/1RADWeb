@@ -261,7 +261,7 @@ export default function OverviewDashboard({ outlook, matrix, partners, timeframe
           {n0(channels.totalCollected) > 0 && (
             <ShareBar label="How patients paid" parts={[
               { label: 'Cash', value: n0(channels.cashAmount), colour: '#16A34A', show: inr },
-              { label: 'UPI', value: n0(channels.upiAmount), colour: '#4F46E5', show: inr },
+              { label: 'UPI', value: n0(channels.upiAmount), colour: '#0F52BA', show: inr },
               { label: 'Card', value: n0(channels.cardAmount), colour: '#7C3AED', show: inr },
               ...(n0(channels.advanceAmount) > 0 ? [{ label: 'Advance', value: n0(channels.advanceAmount), colour: '#0891B2', show: inr }] : []),
             ]} />

@@ -59,7 +59,7 @@ export function RadAIButton({ compact = false }) {
         position: 'relative', flexShrink: 0, height: compact ? 34 : 38,
         padding: compact ? 0 : '0 14px 0 4px', width: compact ? 34 : 'auto',
         borderRadius: 999, border: 'none', cursor: 'pointer',
-        background: 'linear-gradient(135deg,#7c3aed,#4f46e5)',
+        background: 'linear-gradient(135deg,#7c3aed,#0F52BA)',
         boxShadow: open ? '0 0 0 3px rgba(124,58,237,0.25)' : '0 4px 12px -4px rgba(79,70,229,0.55)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
       }}
@@ -450,7 +450,7 @@ export default function RadAI() {
           animation: 'radaiDrawerIn 0.24s cubic-bezier(0.16,1,0.3,1)',
         }}>
           {/* Header */}
-          <div style={{ position: 'relative', padding: '15px 16px', background: 'linear-gradient(135deg,#7c3aed 0%,#5b21b6 55%,#4f46e5 100%)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' }}>
+          <div style={{ position: 'relative', padding: '15px 16px', background: 'linear-gradient(135deg,#7c3aed 0%,#5b21b6 55%,#0F52BA 100%)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' }}>
             <div style={{ position: 'absolute', top: '-40px', right: '-30px', width: '120px', height: '120px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,255,0.18), transparent 70%)', pointerEvents: 'none' }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', position: 'relative' }}>
               <span style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, boxShadow: '0 0 0 3px rgba(255,255,255,0.18)' }}>
@@ -491,7 +491,7 @@ export default function RadAI() {
               return (
                 <div key={m.id} style={{ display: 'flex', flexDirection: isUser ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: '7px', animation: 'radaiMsgIn 0.25s ease-out' }}>
                   {!isUser && (
-                    <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: 'linear-gradient(135deg,#7c3aed,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', boxShadow: '0 2px 6px rgba(79,70,229,0.35)' }}>
+                    <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: 'linear-gradient(135deg,#7c3aed,#0F52BA)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', boxShadow: '0 2px 6px rgba(79,70,229,0.35)' }}>
                       <img src={LOGO} alt="" style={{ width: '18px', height: '18px', objectFit: 'contain' }} />
                     </span>
                   )}
@@ -499,7 +499,7 @@ export default function RadAI() {
                     <div style={{
                       maxWidth: '100%', padding: '10px 13px',
                       borderRadius: isUser ? '16px 16px 5px 16px' : '16px 16px 16px 5px',
-                      background: isUser ? 'linear-gradient(135deg,#7c3aed,#4f46e5)' : 'white',
+                      background: isUser ? 'linear-gradient(135deg,#7c3aed,#0F52BA)' : 'white',
                       color: isUser ? 'white' : '#1e293b', border: isUser ? 'none' : '1px solid #eef2f7',
                       fontSize: '12.5px', fontWeight: 500, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
                       boxShadow: isUser ? '0 6px 16px -5px rgba(79,70,229,0.5)' : '0 2px 10px rgba(15,23,42,0.06)',
@@ -518,7 +518,7 @@ export default function RadAI() {
 
             {busy && (
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: '7px', animation: 'radaiMsgIn 0.25s ease-out' }}>
-                <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: 'linear-gradient(135deg,#7c3aed,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' }}>
+                <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: 'linear-gradient(135deg,#7c3aed,#0F52BA)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' }}>
                   <img src={LOGO} alt="" style={{ width: '18px', height: '18px', objectFit: 'contain' }} />
                 </span>
                 <div style={{ padding: '13px 14px', borderRadius: '16px 16px 16px 5px', background: 'white', border: '1px solid #eef2f7', display: 'flex', gap: '4px', alignItems: 'center', boxShadow: '0 2px 10px rgba(15,23,42,0.06)' }}>
@@ -565,7 +565,7 @@ export default function RadAI() {
                 onClick={sendText}
                 disabled={busy || recording || !input.trim()}
                 title="Send"
-                style={{ flexShrink: 0, width: '36px', height: '36px', borderRadius: '50%', border: 'none', cursor: (busy || !input.trim()) ? 'not-allowed' : 'pointer', background: (busy || recording || !input.trim()) ? '#cbd5e1' : 'linear-gradient(135deg,#7c3aed,#4f46e5)', color: 'white', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: (busy || !input.trim()) ? 'none' : '0 4px 12px -3px rgba(79,70,229,0.5)' }}
+                style={{ flexShrink: 0, width: '36px', height: '36px', borderRadius: '50%', border: 'none', cursor: (busy || !input.trim()) ? 'not-allowed' : 'pointer', background: (busy || recording || !input.trim()) ? '#cbd5e1' : 'linear-gradient(135deg,#7c3aed,#0F52BA)', color: 'white', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: (busy || !input.trim()) ? 'none' : '0 4px 12px -3px rgba(79,70,229,0.5)' }}
               >➤</button>
             </div>
             <div style={{ textAlign: 'center', fontSize: '8.5px', fontWeight: 700, color: '#cbd5e1', marginTop: '7px', letterSpacing: '0.3px' }}>Powered by NexEagle · answers may be imperfect</div>

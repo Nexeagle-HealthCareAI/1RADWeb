@@ -119,9 +119,9 @@ export default function ServicePerformancePanel({
               title={comparisonLabel || 'Compare to the prior period'}
               style={{
                 display: 'flex', alignItems: 'center', gap: '6px',
-                background: compareEnabled ? '#eef2ff' : 'transparent',
-                color: compareEnabled ? '#4f46e5' : '#64748b',
-                border: `1px solid ${compareEnabled ? '#c7d2fe' : '#e2e8f0'}`,
+                background: compareEnabled ? '#EDF3FC' : 'transparent',
+                color: compareEnabled ? '#0F52BA' : '#64748b',
+                border: `1px solid ${compareEnabled ? '#BCD2F2' : '#e2e8f0'}`,
                 padding: '8px 14px', borderRadius: '10px', fontSize: '9px', fontWeight: 950,
                 cursor: 'pointer', letterSpacing: '0.3px',
               }}
@@ -167,7 +167,7 @@ export default function ServicePerformancePanel({
       {/* Summary KPI strip */}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '16px' }}>
         {[{
-          label: 'TOTAL SERVICES', value: allServicesData.length, color: '#4f46e5', bg: '#eef2ff', prior: kpiPrior.totalServices,
+          label: 'TOTAL SERVICES', value: allServicesData.length, color: '#0F52BA', bg: '#EDF3FC', prior: kpiPrior.totalServices,
           title: 'Number of distinct service names billed in this range (a multi-service visit counts once per service, not once per visit).'
         }, {
           label: 'TOTAL SCANS', value: allServicesData.reduce((s, x) => s + (x.scanCount || 0), 0), color: '#0891b2', bg: '#e0f2fe', prior: kpiPrior.totalScans,
@@ -205,7 +205,7 @@ export default function ServicePerformancePanel({
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {visibleGroups.map((modGroup, mIdx) => {
-            const modalityColor = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0f766e'][mIdx % 7];
+            const modalityColor = ['#0F52BA', '#0891b2', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0f766e'][mIdx % 7];
             const modalityGross = (modGroup.services || []).reduce((s, x) => s + (x.grossRevenue || 0), 0);
             const modalityNet = (modGroup.services || []).reduce((s, x) => s + (x.netRevenue || 0), 0);
             const modalityScans = (modGroup.services || []).reduce((s, x) => s + (x.scanCount || 0), 0);

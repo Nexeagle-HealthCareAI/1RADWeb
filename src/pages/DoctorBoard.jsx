@@ -470,13 +470,13 @@ export default function DoctorBoard() {
     if (s === 'reported' || s === 'completed') return { text: tr('stage.reportReady'), fg: '#166534', bg: '#DCFCE7' };
     if (s === 'delivered') return { text: tr('stage.given'), fg: '#065F46', bg: '#D1FAE5' };
     if (s === 'in_progress') return { text: tr('stage.inScan'), fg: '#1E40AF', bg: '#DBEAFE' };
-    if (s === 'confirmed' || isPatientArrived(c)) return { text: tr('stage.arrived'), fg: '#3730A3', bg: '#EEF2FF' };
+    if (s === 'confirmed' || isPatientArrived(c)) return { text: tr('stage.arrived'), fg: '#0F52BA', bg: '#EDF3FC' };
     return { text: tr('stage.notArrived'), fg: '#4B5563', bg: '#F3F4F6' };
   };
   const MOD_TINT = (m) => ({
     'X-RAY': '#047857', XRAY: '#047857', CT: '#1D4ED8', MRI: '#6D28D9', ULTRASOUND: '#0E7490', USG: '#0E7490',
     MAMMOGRAPHY: '#BE185D', MG: '#BE185D', DEXA: '#B45309', PET: '#C2410C', ECG: '#B91C1C',
-  }[String(m || '').toUpperCase()] || '#3730A3');
+  }[String(m || '').toUpperCase()] || '#0F52BA');
   const LINE_WORD = (s) => ({ DELIVERED: 'given', REPORTED: 'signed', SCANNED: 'to report', IN_MID: 'half way', IN_PROGRESS: 'in scan', CANCELLED: 'cancelled' }[String(s || '').toUpperCase()] || '');
   const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true }) : '—');
   const dateOf = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' }) : '');
@@ -557,9 +557,9 @@ export default function DoctorBoard() {
           title={!act.enabled ? 'Mark the patient as arrived at the front desk first' : undefined}
           style={{ height: 40, flex: vp.phone ? 1 : '0 0 auto', minWidth: 124, padding: '0 16px', borderRadius: 10, fontSize: 14, fontWeight: 800, fontFamily: 'inherit',
             cursor: act.enabled ? 'pointer' : 'not-allowed', whiteSpace: 'nowrap',
-            border: act.enabled && !act.primary ? '1.5px solid #3730A3' : 'none',
-            background: !act.enabled ? '#E5E7EB' : act.primary ? '#3730A3' : 'white',
-            color: !act.enabled ? '#6B7280' : act.primary ? 'white' : '#3730A3' }}>
+            border: act.enabled && !act.primary ? '1.5px solid #0F52BA' : 'none',
+            background: !act.enabled ? '#E5E7EB' : act.primary ? '#0F52BA' : 'white',
+            color: !act.enabled ? '#6B7280' : act.primary ? 'white' : '#0F52BA' }}>
           {act.label}
         </button>
       </div>
@@ -569,7 +569,7 @@ export default function DoctorBoard() {
       return (
         <div key={c.appointmentId} style={{ background: 'white', border: '1.5px solid #E5E7EB', borderLeft: `5px solid ${stripe === 'transparent' ? '#E5E7EB' : stripe}`, borderRadius: 14, padding: 12, display: 'grid', gap: 10 }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: '#EEF2FF', color: '#3730A3', fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{c.tokenNo || '–'}</div>
+            <div style={{ width: 40, height: 40, borderRadius: 10, background: '#EDF3FC', color: '#0F52BA', fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{c.tokenNo || '–'}</div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 17, fontWeight: 800, color: '#111827', lineHeight: 1.2 }}>{titleCase(c.patientName)}</div>
               <div style={{ fontSize: 13, color: '#6B7280' }}>{[c.id, c.patientGender, formatPatientAge(c.patientAge, '')].filter(Boolean).join(' · ')}</div>
@@ -602,8 +602,8 @@ export default function DoctorBoard() {
       <div key={c.appointmentId} role="row" data-testid="report-row" aria-selected={selected} onClick={() => setSelectedId(c.appointmentId)}
         tabIndex={0} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedId(c.appointmentId); } }}
         style={{ display: 'grid', gridTemplateColumns: GRID, gap: 12, alignItems: 'center', padding: '10px 16px', borderTop: '1px solid #F3F4F6', cursor: 'pointer',
-          background: selected ? '#EEF2FF' : 'white', boxShadow: selected ? 'inset 3px 0 0 #3730A3' : stripe !== 'transparent' ? `inset 3px 0 0 ${stripe}` : 'none' }}>
-        <div role="cell"><span style={{ display: 'inline-flex', width: 36, height: 36, borderRadius: 9, background: selected ? 'white' : '#EEF2FF', color: '#3730A3', fontWeight: 700, alignItems: 'center', justifyContent: 'center' }} title="Token">{c.tokenNo || '–'}</span></div>
+          background: selected ? '#EDF3FC' : 'white', boxShadow: selected ? 'inset 3px 0 0 #0F52BA' : stripe !== 'transparent' ? `inset 3px 0 0 ${stripe}` : 'none' }}>
+        <div role="cell"><span style={{ display: 'inline-flex', width: 36, height: 36, borderRadius: 9, background: selected ? 'white' : '#EDF3FC', color: '#0F52BA', fontWeight: 700, alignItems: 'center', justifyContent: 'center' }} title="Token">{c.tokenNo || '–'}</span></div>
         <div role="cell" style={{ minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titleCase(c.patientName)}</div>
           <div style={{ fontSize: 13, color: '#4B5563', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -630,9 +630,9 @@ export default function DoctorBoard() {
             title={!act.enabled ? 'Mark the patient as arrived at the front desk first' : undefined}
             style={{ minHeight: 40, padding: '0 14px', borderRadius: 9, fontSize: 14, fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap',
               cursor: act.enabled ? 'pointer' : 'not-allowed',
-              background: !act.enabled ? '#E5E7EB' : selected && act.primary ? '#3730A3' : 'white',
-              color: !act.enabled ? '#6B7280' : selected && act.primary ? 'white' : '#3730A3',
-              border: `1px solid ${!act.enabled ? '#E5E7EB' : selected && act.primary ? '#3730A3' : '#C7D2FE'}` }}>
+              background: !act.enabled ? '#E5E7EB' : selected && act.primary ? '#0F52BA' : 'white',
+              color: !act.enabled ? '#6B7280' : selected && act.primary ? 'white' : '#0F52BA',
+              border: `1px solid ${!act.enabled ? '#E5E7EB' : selected && act.primary ? '#0F52BA' : '#BCD2F2'}` }}>
             {act.label}
           </button>
         </div>
@@ -677,19 +677,19 @@ export default function DoctorBoard() {
 
       {/* The one thing to do next */}
       {view === 'QUEUE' && nextCase && (
-        <div data-testid="next-patient" style={{ background: '#1E1B4B', color: 'white', borderRadius: 14, padding: vp.phone ? '12px 14px' : '14px 18px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <div data-testid="next-patient" style={{ background: '#0B3F91', color: 'white', borderRadius: 14, padding: vp.phone ? '12px 14px' : '14px 18px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-            <div style={{ fontSize: 13, color: '#C7D2FE' }}>{tr('rp.nextPatient')}</div>
+            <div style={{ fontSize: 13, color: '#BCD2F2' }}>{tr('rp.nextPatient')}</div>
             <div style={{ fontSize: vp.phone ? 16 : 18, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {titleCase(nextCase.patientName)}
-              <span style={{ fontWeight: 600, color: '#E0E7FF' }}> · {getServiceLines(nextCase).map(l => l.serviceName).filter(Boolean).join(', ') || '—'}</span>
+              <span style={{ fontWeight: 600, color: '#DCE8F9' }}> · {getServiceLines(nextCase).map(l => l.serviceName).filter(Boolean).join(', ') || '—'}</span>
             </div>
             {nextCase.priority && nextCase.priority !== 'ROUTINE' && (
               <div style={{ fontSize: 13, fontWeight: 800, color: '#FDBA74' }}>{nextCase.priority === 'STAT' ? 'STAT' : 'Urgent'}</div>
             )}
           </div>
           <button type="button" onClick={() => handleOpenWorkspace(nextCase)}
-            style={{ height: 48, padding: '0 22px', borderRadius: 12, border: 'none', background: 'white', color: '#1E1B4B', fontSize: 16, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', flex: vp.phone ? '1 1 100%' : '0 0 auto' }}>
+            style={{ height: 48, padding: '0 22px', borderRadius: 12, border: 'none', background: 'white', color: '#0B3F91', fontSize: 16, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', flex: vp.phone ? '1 1 100%' : '0 0 auto' }}>
             {tr('rp.startThis')}
           </button>
         </div>
@@ -718,7 +718,7 @@ export default function DoctorBoard() {
             return (
               <button key={k.key} type="button" role="tab" aria-selected={on}
                 onClick={() => setFilters(f => ({ ...f, clinicalStatus: f.clinicalStatus === k.key ? 'ALL' : k.key }))}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: on ? '7px 15px' : '8px 16px', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', background: 'white', border: on ? '2px solid #3730A3' : '1px solid #E5E7EB' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: on ? '7px 15px' : '8px 16px', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', background: 'white', border: on ? '2px solid #0F52BA' : '1px solid #E5E7EB' }}>
                 <span style={{ fontSize: 22, fontWeight: 700, color: k.tone, fontVariantNumeric: 'tabular-nums' }}>{k.value}</span>
                 <span style={{ fontSize: 13, color: '#374151', fontWeight: 500, textAlign: 'left', lineHeight: 1.25 }}>{k.label}</span>
               </button>
@@ -732,11 +732,11 @@ export default function DoctorBoard() {
         <div style={{ position: 'relative', flex: '1 1 260px', minWidth: 0 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" aria-label="Search by patient name or ID" placeholder={tr('rb.search')} value={search} onChange={e => setSearch(e.target.value)}
-            style={{ width: '100%', height: 44, padding: '0 14px 0 42px', borderRadius: 10, border: search.startsWith('ID:') ? '2px solid #3730A3' : '1.5px solid #D1D5DB', fontSize: 15, outline: 'none', background: search.startsWith('ID:') ? '#EEF2FF' : 'white', boxSizing: 'border-box', fontFamily: 'inherit' }} />
+            style={{ width: '100%', height: 44, padding: '0 14px 0 42px', borderRadius: 10, border: search.startsWith('ID:') ? '2px solid #0F52BA' : '1.5px solid #D1D5DB', fontSize: 15, outline: 'none', background: search.startsWith('ID:') ? '#EDF3FC' : 'white', boxSizing: 'border-box', fontFamily: 'inherit' }} />
         </div>
         {vp.phone && (
           <button type="button" onClick={() => setFiltersOpen(o => !o)} aria-expanded={filtersOpen}
-            style={{ ...selectStyle, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', background: filtersOpen || activeFilters ? '#EEF2FF' : 'white', borderColor: filtersOpen || activeFilters ? '#A5B4FC' : '#D1D5DB', color: '#3730A3', fontWeight: 800 }}>
+            style={{ ...selectStyle, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', background: filtersOpen || activeFilters ? '#EDF3FC' : 'white', borderColor: filtersOpen || activeFilters ? '#A5B4FC' : '#D1D5DB', color: '#0F52BA', fontWeight: 800 }}>
             Filters{activeFilters ? ` · ${activeFilters}` : ''}
           </button>
         )}
@@ -766,7 +766,7 @@ export default function DoctorBoard() {
                     const on = String(filters.modality).toUpperCase() === m.k;
                     return (
                       <button key={m.k} type="button" aria-pressed={on} onClick={() => setFilters(f => ({ ...f, modality: m.k }))}
-                        style={{ height: 42, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', background: on ? '#1E1B4B' : 'white', color: on ? 'white' : '#374151', border: `1px solid ${on ? '#1E1B4B' : '#D1D5DB'}` }}>
+                        style={{ height: 42, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', background: on ? '#0B3F91' : 'white', color: on ? 'white' : '#374151', border: `1px solid ${on ? '#0B3F91' : '#D1D5DB'}` }}>
                         {m.k === 'ALL' ? tr('rb.allTypes') : m.k === 'X-RAY' || m.k === 'XRAY' ? 'X-ray' : m.k} <span style={{ opacity: 0.75 }}>{m.n}</span>
                       </button>
                     );

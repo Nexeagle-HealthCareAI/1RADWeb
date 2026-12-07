@@ -14,7 +14,7 @@ import {
 const FONT = "Inter, system-ui, 'Helvetica Neue', Arial, sans-serif";
 const sq = { width: 48, height: 48, borderRadius: 12, border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: 22, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flex: 'none' };
 const card = { background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 };
-const num = (on, done) => ({ width: 36, height: 36, borderRadius: '50%', background: done ? '#166534' : on ? '#3730A3' : '#E5E7EB', color: done || on ? '#FFFFFF' : '#374151', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, flex: 'none' });
+const num = (on, done) => ({ width: 36, height: 36, borderRadius: '50%', background: done ? '#166534' : on ? '#0F52BA' : '#E5E7EB', color: done || on ? '#FFFFFF' : '#374151', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, flex: 'none' });
 const Arrow = () => (
   <div aria-hidden="true" className="pc-arrow" style={{ flex: '0 0 40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF' }}>
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -88,7 +88,7 @@ export default function PrinterCheck({ onClose, css = '' }) {
         <section aria-label="Step 1" style={{ ...card, flex: '1 1 300px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span aria-hidden="true" style={num(!printedAt, !!printedAt)}>1</span><h2 style={{ margin: 0, fontSize: 18 }}>Print the ruler page</h2></div>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: '#374151' }}>Put plain A4 paper in the printer. The page has three marks, named A, B and C.</p>
-          <button type="button" onClick={() => printRuler(false)} style={{ minHeight: 56, borderRadius: 14, border: 0, background: '#3730A3', color: '#FFFFFF', fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: 'inherit' }}><PrinterIcon />Print the ruler page</button>
+          <button type="button" onClick={() => printRuler(false)} style={{ minHeight: 56, borderRadius: 14, border: 0, background: '#0F52BA', color: '#FFFFFF', fontSize: 17, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: 'inherit' }}><PrinterIcon />Print the ruler page</button>
           <div style={{ background: '#F6F7FB', borderRadius: 12, padding: '12px 14px', fontSize: 15, lineHeight: 1.5 }}>
             <div style={{ fontWeight: 700, marginBottom: 4 }}>In the print window, keep these</div>
             <div>Paper size: <b>A4</b></div>
@@ -98,7 +98,7 @@ export default function PrinterCheck({ onClose, css = '' }) {
           {printedAt && <div style={{ marginTop: 'auto', fontSize: 14, color: '#166534', fontWeight: 600 }}>Sent to the printer at {printedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</div>}
         </section>
         <Arrow />
-        <section aria-label="Step 2" style={{ ...card, flex: '1.5 1 440px', border: '2px solid #3730A3' }}>
+        <section aria-label="Step 2" style={{ ...card, flex: '1.5 1 440px', border: '2px solid #0F52BA' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span aria-hidden="true" style={num(true, false)}>2</span><h2 style={{ margin: 0, fontSize: 18 }}>Measure the three marks with a ruler</h2></div>
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <div role="img" aria-label="The ruler page: line A across the top, line B down the left, bar C in the middle" style={{ flex: '0 0 190px', height: 268, background: '#FFFFFF', border: '1px solid #9CA3AF', boxShadow: '0 6px 16px rgba(17,24,39,.12)', position: 'relative' }}>

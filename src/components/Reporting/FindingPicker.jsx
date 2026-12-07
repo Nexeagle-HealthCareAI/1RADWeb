@@ -22,11 +22,11 @@ export default function FindingPicker({ line, group, picked, ans, sentence, impL
   };
   const choice = (on) => ({
     minHeight: 48, padding: '6px 8px', borderRadius: 12, fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', lineHeight: 1.2,
-    ...(on ? { background: '#3730A3', color: 'white', border: '2px solid #3730A3' } : { background: 'white', color: '#111827', border: '1px solid #D1D5DB' }),
+    ...(on ? { background: '#0F52BA', color: 'white', border: '2px solid #0F52BA' } : { background: 'white', color: '#111827', border: '1px solid #D1D5DB' }),
   });
   const small = { minHeight: 44, padding: '0 14px', borderRadius: 10, fontSize: 14, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' };
   return (
-    <div data-testid="finding-picker" style={{ border: '2px solid #3730A3', borderRadius: 12, padding: 10, background: 'white', display: 'flex', flexDirection: 'column', gap: 10, flex: 'none' }}>
+    <div data-testid="finding-picker" style={{ border: '2px solid #0F52BA', borderRadius: 12, padding: 10, background: 'white', display: 'flex', flexDirection: 'column', gap: 10, flex: 'none' }}>
       <div style={{ fontSize: 13, fontWeight: 600, color: '#4B5563' }}>{t('fp.what')}</div>
       <div role="radiogroup" aria-label={line.name} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
         {line.findings.map(f => (
@@ -36,13 +36,13 @@ export default function FindingPicker({ line, group, picked, ans, sentence, impL
       </div>
 
       {asks.length > 0 && (
-        <div data-testid="finding-asks" style={{ background: '#EEF2FF', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div data-testid="finding-asks" style={{ background: '#EDF3FC', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {asks.map(a => a.kind === 'number' ? (
             <label key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 700 }}>
               <span style={{ flex: 1 }}>{t('fp.howBig')}</span>
               <input data-testid={`ask-${a.id}`} inputMode="decimal" value={ans?.[a.id] ?? ''} onFocus={() => setActive(a.id)}
                 onChange={e => onAnswer(a.id, e.target.value.replace(/[^0-9.]/g, '').slice(0, 5))}
-                style={{ width: 84, minHeight: 48, boxSizing: 'border-box', borderRadius: 10, border: `2px solid ${activeId === a.id ? '#3730A3' : '#C7D2FE'}`, fontSize: 24, fontWeight: 700, textAlign: 'right', padding: '0 10px', fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums' }} />
+                style={{ width: 84, minHeight: 48, boxSizing: 'border-box', borderRadius: 10, border: `2px solid ${activeId === a.id ? '#0F52BA' : '#BCD2F2'}`, fontSize: 24, fontWeight: 700, textAlign: 'right', padding: '0 10px', fontFamily: 'inherit', fontVariantNumeric: 'tabular-nums' }} />
               <span style={{ fontSize: 16, fontWeight: 600, color: '#374151', minWidth: 28 }}>{a.unit}</span>
             </label>
           ) : a.kind === 'side' ? (
@@ -66,7 +66,7 @@ export default function FindingPicker({ line, group, picked, ans, sentence, impL
             <div aria-label={t('fp.pad')} data-testid="finding-pad" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6 }}>
               {PAD.map(k => (
                 <button key={k} type="button" aria-label={k === 'del' ? t('fp.del') : k} onMouseDown={e => e.preventDefault()} onClick={() => press(k)}
-                  style={{ minHeight: 44, borderRadius: 10, border: '1px solid #C7D2FE', background: 'white', fontSize: 18, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', color: '#111827' }}>{k === 'del' ? '←' : k}</button>
+                  style={{ minHeight: 44, borderRadius: 10, border: '1px solid #BCD2F2', background: 'white', fontSize: 18, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', color: '#111827' }}>{k === 'del' ? '←' : k}</button>
               ))}
             </div>
           )}
@@ -83,7 +83,7 @@ export default function FindingPicker({ line, group, picked, ans, sentence, impL
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {finding && <button type="button" data-testid="finding-words" onMouseDown={e => e.preventDefault()} onClick={onWords} style={{ ...small, border: '1px solid #D1D5DB', background: 'white', color: '#111827' }}>{t('fp.words')}</button>}
-        {!hideNext && <button type="button" data-testid="finding-next" onMouseDown={e => e.preventDefault()} onClick={onNext} style={{ ...small, flex: 1, border: 0, background: '#3730A3', color: 'white', fontWeight: 700 }}>{nextName ? t('fp.next', { name: nextName }) : t('fp.done')}</button>}
+        {!hideNext && <button type="button" data-testid="finding-next" onMouseDown={e => e.preventDefault()} onClick={onNext} style={{ ...small, flex: 1, border: 0, background: '#0F52BA', color: 'white', fontWeight: 700 }}>{nextName ? t('fp.next', { name: nextName }) : t('fp.done')}</button>}
       </div>
     </div>
   );

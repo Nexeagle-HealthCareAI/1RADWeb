@@ -369,28 +369,28 @@ export const InvoiceDrawer = ({
               {/* Patient advance (overpayment held). Shown bold; refund button lives
                   here in the first/left panel only. */}
               {walletBalance > 0 && (
-                <div style={{ marginBottom: '16px', padding: '12px 14px', borderRadius: '14px', background: 'linear-gradient(135deg,#eef2ff,#f5f3ff)', border: '1px solid #c7d2fe' }}>
+                <div style={{ marginBottom: '16px', padding: '12px 14px', borderRadius: '14px', background: 'linear-gradient(135deg,#EDF3FC,#f5f3ff)', border: '1px solid #BCD2F2' }}>
                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
                       <div>
-                         <div style={{ fontSize: '8.5px', fontWeight: 950, color: '#4338ca', letterSpacing: '1px' }}>💳 PATIENT ADVANCE</div>
+                         <div style={{ fontSize: '8.5px', fontWeight: 950, color: '#0F52BA', letterSpacing: '1px' }}>💳 PATIENT ADVANCE</div>
                          <div style={{ fontSize: '22px', fontWeight: 950, color: '#312e81', lineHeight: 1.1, marginTop: '2px' }}>₹{Number(walletBalance).toLocaleString()}</div>
                       </div>
                       {!confirmRefund && (
                         <button onClick={() => setConfirmRefund(true)} disabled={!isOnline}
                           title={!isOnline ? 'Internet connection required' : undefined}
-                          style={{ padding: '9px 15px', borderRadius: '10px', border: 'none', background: !isOnline ? '#94a3b8' : 'linear-gradient(135deg,#4f46e5,#4338ca)', color: 'white', fontSize: '11px', fontWeight: 950, cursor: !isOnline ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', boxShadow: '0 4px 12px -3px rgba(67,56,202,0.5)' }}>↩ Refund</button>
+                          style={{ padding: '9px 15px', borderRadius: '10px', border: 'none', background: !isOnline ? '#94a3b8' : 'linear-gradient(135deg,#0F52BA,#0F52BA)', color: 'white', fontSize: '11px', fontWeight: 950, cursor: !isOnline ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', boxShadow: '0 4px 12px -3px rgba(67,56,202,0.5)' }}>↩ Refund</button>
                       )}
                    </div>
                    {confirmRefund && (
                      <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ fontSize: '10px', fontWeight: 700, color: '#3730a3', lineHeight: 1.4 }}>
+                        <div style={{ fontSize: '10px', fontWeight: 700, color: '#0F52BA', lineHeight: 1.4 }}>
                            Refund <b>₹{Number(walletBalance).toLocaleString()}</b> to the patient as cash? This empties their advance.
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>
                            <button onClick={refundAdvance} disabled={refunding}
                              style={{ flex: 1, padding: '9px 0', borderRadius: '9px', border: 'none', background: refunding ? '#cbd5e1' : '#16a34a', color: 'white', fontSize: '11px', fontWeight: 950, cursor: refunding ? 'not-allowed' : 'pointer' }}>{refunding ? 'Refunding…' : 'Confirm refund'}</button>
                            <button onClick={() => setConfirmRefund(false)} disabled={refunding}
-                             style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #c7d2fe', background: 'white', color: '#4338ca', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}>Cancel</button>
+                             style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #BCD2F2', background: 'white', color: '#0F52BA', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}>Cancel</button>
                         </div>
                      </div>
                    )}
@@ -1056,7 +1056,7 @@ export const InvoiceDrawer = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                   <div style={{ fontSize: '9px', fontWeight: 950, color: '#0f52ba', letterSpacing: '1px' }}>EXTRA CHARGES</div>
                   <button type="button" onClick={() => setEditExtraCharges([...editExtraCharges, { reason: '', amount: 0 }])}
-                    style={{ background: '#e0e7ff', color: '#4338ca', border: 'none', borderRadius: '8px', padding: '5px 10px', fontSize: '9px', fontWeight: 900, cursor: 'pointer' }}>+ ADD CHARGE</button>
+                    style={{ background: '#DCE8F9', color: '#0F52BA', border: 'none', borderRadius: '8px', padding: '5px 10px', fontSize: '9px', fontWeight: 900, cursor: 'pointer' }}>+ ADD CHARGE</button>
                 </div>
                 
                 {editExtraCharges.length === 0 ? (

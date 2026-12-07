@@ -24,7 +24,7 @@ const fire = (name) => window.dispatchEvent(new CustomEvent(name));
 function buildSets({ editor, on }) {
   const run = (fn) => () => { try { fn(editor.chain().focus()).run(); } catch { /* command not available in this build */ } };
   return [
-    { id: 'text', label: t('et.text'), tint: '#EEF2FF', ink: '#3730A3', groups: [
+    { id: 'text', label: t('et.text'), tint: '#EDF3FC', ink: '#0F52BA', groups: [
       { name: t('et.letters'), items: [
         { label: t('et.font'), icon: G('Aa', { fontFamily: 'Georgia, serif' }), act: () => fire('narrative-editor:open-font-dialog') },
         { label: t('et.bold'), icon: G('B', { fontWeight: 800 }), act: run(c => c.toggleBold()), on: editor.isActive('bold') },
@@ -92,9 +92,9 @@ function buildSets({ editor, on }) {
 const bigBtn = (kind) => ({
   minHeight: 44, padding: '0 12px', borderRadius: 12, fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer',
   display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap',
-  border: kind === 'soft' ? '1.5px solid #C7D2FE' : kind === 'live' ? 'none' : `1.5px solid #D1D5DB`,
-  background: kind === 'soft' ? '#EEF2FF' : kind === 'live' ? '#B91C1C' : 'white',
-  color: kind === 'soft' ? '#3730A3' : kind === 'live' ? 'white' : INK,
+  border: kind === 'soft' ? '1.5px solid #BCD2F2' : kind === 'live' ? 'none' : `1.5px solid #D1D5DB`,
+  background: kind === 'soft' ? '#EDF3FC' : kind === 'live' ? '#B91C1C' : 'white',
+  color: kind === 'soft' ? '#0F52BA' : kind === 'live' ? 'white' : INK,
 });
 
 export default function SimpleTools({ editor, start, voice, on, disabled }) {

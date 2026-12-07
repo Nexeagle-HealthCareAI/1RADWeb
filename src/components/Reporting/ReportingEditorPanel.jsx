@@ -165,7 +165,7 @@ export default function ReportingEditorPanel({
         {aiReview?.open && overlayHost && createPortal(
           <div onClick={() => setAiReview((s) => ({ ...s, open: false }))} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000, padding: '12px' }}>
             <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: '500px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: 'white', borderRadius: '20px', overflow: 'hidden', boxShadow: '0 30px 70px -15px rgba(0,0,0,0.5)' }}>
-              <div style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #7c3aed, #4f46e5)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #7c3aed, #0F52BA)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <div style={{ fontSize: '16px', fontWeight: 950 }}>✨ RadAI {aiReview.mode === 'format' ? 'Formatting' : aiReview.mode === 'polish' ? 'Polish & Clean' : 'Grammar Review'}</div>
                   <div style={{ fontSize: '11px', opacity: 0.9, marginTop: '2px' }}>Review before applying to your report.</div>

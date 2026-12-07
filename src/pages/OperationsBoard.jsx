@@ -1321,7 +1321,7 @@ export default function OperationsBoard() {
                         )}
                       </div>
                       {appt.patientIdentifier && (
-                        <div style={{ fontSize: '12px', color: '#3730A3', fontWeight: 700, marginTop: '2px' }}>ID: {appt.patientIdentifier}</div>
+                        <div style={{ fontSize: '12px', color: '#0F52BA', fontWeight: 700, marginTop: '2px' }}>ID: {appt.patientIdentifier}</div>
                       )}
                       <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 700, marginTop: '2px' }}>
                         {appt.patientAge}y · {appt.patientGender} · {appt.mobile}

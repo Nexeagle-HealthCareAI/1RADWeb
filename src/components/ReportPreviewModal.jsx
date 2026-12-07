@@ -507,9 +507,9 @@ const ReportPreviewModal = ({
             <div style={{ fontSize: 13, fontWeight: 700, color: '#4B5563' }}>{pageCount} pages</div>
             {shown.sheets.map((_, i) => (
               <button key={i} type="button" aria-pressed={page === i} aria-label={`Page ${i + 1}`} onClick={() => goPage(i)}
-                style={{ flex: 'none', width: 92, height: 130, borderRadius: 6, border: page === i ? '3px solid #3730A3' : '1px solid #D1D5DB', background: '#FFFFFF', padding: 8, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5, boxSizing: 'border-box', position: 'relative' }}>
+                style={{ flex: 'none', width: 92, height: 130, borderRadius: 6, border: page === i ? '3px solid #0F52BA' : '1px solid #D1D5DB', background: '#FFFFFF', padding: 8, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5, boxSizing: 'border-box', position: 'relative' }}>
                 {[100, 100, 70, 100, 85, 60].map((w, k) => <span key={k} style={{ height: 4, background: '#D1D5DB', borderRadius: 2, width: `${w}%` }} />)}
-                <span style={{ position: 'absolute', bottom: 6, left: 0, right: 0, textAlign: 'center', fontSize: 14, fontWeight: 700, color: page === i ? '#3730A3' : '#4B5563' }}>{i + 1}</span>
+                <span style={{ position: 'absolute', bottom: 6, left: 0, right: 0, textAlign: 'center', fontSize: 14, fontWeight: 700, color: page === i ? '#0F52BA' : '#4B5563' }}>{i + 1}</span>
               </button>
             ))}
           </nav>
@@ -520,7 +520,7 @@ const ReportPreviewModal = ({
             {hasPdfCopy && (
               <div role="group" aria-label="Show it" style={{ display: 'flex', background: '#FFFFFF', border: '1px solid #D1D5DB', borderRadius: 999, padding: 3 }}>
                 {[['print', 'On your paper'], ['pdf', 'As a PDF']].map(([k, label]) => (
-                  <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} style={{ minHeight: 40, padding: '0 16px', borderRadius: 999, border: 0, background: view === k ? '#1E1B4B' : 'transparent', color: view === k ? '#FFFFFF' : '#374151', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{label}</button>
+                  <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} style={{ minHeight: 40, padding: '0 16px', borderRadius: 999, border: 0, background: view === k ? '#0B3F91' : 'transparent', color: view === k ? '#FFFFFF' : '#374151', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{label}</button>
                 ))}
               </div>
             )}
@@ -555,7 +555,7 @@ const ReportPreviewModal = ({
 
         <aside aria-label="Print and send" style={{ flex: isNarrowPreview ? 'none' : '0 1 360px', minWidth: isNarrowPreview ? 0 : 300, display: 'flex', flexDirection: 'column', gap: 12, overflowY: isNarrowPreview ? 'visible' : 'auto' }}>
           <div style={{ ...cardBox, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <button type="button" data-testid="print-btn" onClick={handlePrint} disabled={!ready} style={{ minHeight: 60, borderRadius: 14, border: 0, background: '#3730A3', color: '#FFFFFF', fontSize: 19, fontWeight: 700, cursor: ready ? 'pointer' : 'wait', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: 'inherit', opacity: ready ? 1 : 0.6 }}>
+            <button type="button" data-testid="print-btn" onClick={handlePrint} disabled={!ready} style={{ minHeight: 60, borderRadius: 14, border: 0, background: '#0F52BA', color: '#FFFFFF', fontSize: 19, fontWeight: 700, cursor: ready ? 'pointer' : 'wait', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: 'inherit', opacity: ready ? 1 : 0.6 }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></svg>Print
             </button>
             <div style={{ fontSize: 14, color: '#4B5563', textAlign: 'center' }}>{ready ? `${pageCount === 1 ? '1 page' : `${pageCount} pages`} · ${printLabel}` : 'Getting the page ready…'}</div>

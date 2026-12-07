@@ -2888,8 +2888,8 @@ const ReportingPage = () => {
         }
 
         .modality-badge {
-          background: #e0e7ff;
-          color: #4338ca;
+          background: #DCE8F9;
+          color: #0F52BA;
           font-weight: 700;
           padding: 3px 8px;
           border-radius: 4px;
@@ -3167,17 +3167,17 @@ const ReportingPage = () => {
 
         .keyword-chip {
           display: inline-block;
-          background: #eef2ff;
-          color: #4f46e5;
+          background: #EDF3FC;
+          color: #0F52BA;
           padding: 4px 8px;
           border-radius: 4px;
           font-size: 11px;
           font-weight: 600;
           margin: 0 6px 6px 0;
           cursor: pointer;
-          border: 1px solid #c7d2fe;
+          border: 1px solid #BCD2F2;
         }
-        .keyword-chip:hover { background: #e0e7ff; }
+        .keyword-chip:hover { background: #DCE8F9; }
 
         /* CENTER VIEWER */
         .viewer-header {

@@ -1,9 +1,9 @@
 /* Front desk list and visit panel. Same plain look as the New visit sheet. */
 .fd {
-  --ink: #16212b; --quiet: #55626e; --line: #b9c3cc; --soft: #dfe4e8; --paper: #f6f7f9;
-  --act: #3730a3; --good: #1b6b3a; --bad: #a3261d; --warn: #b0410a;
+  --ink: var(--c-ink); --quiet: var(--c-quiet); --line: var(--c-box-line); --soft: var(--c-line); --paper: var(--c-page);
+  --act: var(--c-main); --good: var(--c-good); --bad: var(--c-bad); --warn: var(--c-due);
   display: flex; align-items: flex-start; gap: 0; min-height: calc(100dvh - 40px);
-  font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.45; color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.45; color: var(--ink);
 }
 .fd *, .fd *::before, .fd *::after { box-sizing: border-box; }
 .fd-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 4px 4px 24px; }
@@ -17,7 +17,7 @@
 .fd-seg button.is-on { background: var(--ink); color: #fff; }
 .fd-range { display: flex; flex-wrap: wrap; gap: 8px; }
 .fd-in { height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 8px; outline: none; }
-.fd-in:focus { border-color: var(--act); box-shadow: 0 0 0 3px #d9d7f3; }
+.fd-in:focus { border-color: var(--act); box-shadow: 0 0 0 3px var(--c-main-ring); }
 .fd-find { display: flex; flex-wrap: wrap; gap: 10px; }
 .fd-search { flex: 1 1 300px; font-size: 17px; }
 
@@ -28,7 +28,7 @@
 .fd-btn-line { background: #fff; color: var(--act); border-color: var(--act); }
 .fd-top .fd-btn { min-height: 48px; padding: 0 22px; font-size: 16px; }
 .fd-link { appearance: none; border: 0; background: none; padding: 6px 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--act); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
-.fd-btn:focus-visible, .fd-link:focus-visible, .fd-seg button:focus-visible, .fd-stages button:focus-visible, .fd-row:focus-visible { outline: 3px solid #8f8be0; outline-offset: 2px; }
+.fd-btn:focus-visible, .fd-link:focus-visible, .fd-seg button:focus-visible, .fd-stages button:focus-visible, .fd-row:focus-visible { outline: 3px solid var(--c-main-focus); outline-offset: 2px; }
 .fd-quiet { color: var(--quiet); }
 .fd-small { font-size: 14px; }
 .fd-bad { color: var(--bad); }
@@ -46,7 +46,7 @@
 .fd-row:first-child { border-top: 0; }
 .fd-head { cursor: default; padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--quiet); border-bottom: 1px solid var(--soft); }
 .fd-row:not(.fd-head):hover { background: #f8f9fb; }
-.fd-row.is-open { background: #f1f1fa; box-shadow: inset 3px 0 0 var(--act); }
+.fd-row.is-open { background: var(--c-main-soft); box-shadow: inset 3px 0 0 var(--act); }
 .fd-row.is-cancelled .fd-who b, .fd-row.is-cancelled .fd-tests { text-decoration: line-through; color: var(--quiet); }
 .fd-row small { display: block; font-size: 14px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fd-tok { font-weight: 700; font-variant-numeric: tabular-nums; }

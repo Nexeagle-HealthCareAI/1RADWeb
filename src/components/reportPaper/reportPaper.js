@@ -211,7 +211,7 @@ export function paperCss(paper) {
   .rp-chip.prelim { background: #FEF3C7; color: #92400E; }
   .rp-chip.draft { background: #F3F4F6; color: #4B5563; }
 
-  .rp-guide { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; font: 400 11px ${ui}; color: #4F46E5; background: repeating-linear-gradient(135deg, #EEF2FF, #EEF2FF 10px, #E0E7FF 10px, #E0E7FF 20px); }
+  .rp-guide { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; font: 400 11px ${ui}; color: #0F52BA; background: repeating-linear-gradient(135deg, #EDF3FC, #EDF3FC 10px, #DCE8F9 10px, #DCE8F9 20px); }
   `;
 }
 

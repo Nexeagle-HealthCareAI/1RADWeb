@@ -1,6 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+// The one font, bundled with the app so it shows the same on every computer, with or without the internet.
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import './styles/tokens.css';
 import './styles/global.css';
 import './styles/saral.css';
 

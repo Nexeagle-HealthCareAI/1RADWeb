@@ -34,7 +34,7 @@ const ICONS = {
 
 const ROUTE_THEMES = {
   '/operations-board': { bg: '#ffedd5', color: '#ea580c' }, // Orange
-  '/dicom-bridge': { bg: '#e0e7ff', color: '#4f46e5' },     // Indigo
+  '/dicom-bridge': { bg: '#DCE8F9', color: '#0F52BA' },     // Indigo
   '/studies': { bg: '#dbeafe', color: '#2563eb' },          // Blue
   '/admin-board': { bg: '#f3e8ff', color: '#9333ea' },      // Purple
   '/approvals': { bg: '#fef3c7', color: '#d97706' },        // Amber
@@ -46,8 +46,8 @@ const ROUTE_THEMES = {
   '/appointment-board': { bg: '#dbeafe', color: '#1d4ed8' },// Blue
   '/billing': { bg: '#dcfce7', color: '#16a34a' },
   '/money': { bg: '#dcfce7', color: '#16a34a' },          // Green
-  '/owner': { bg: '#eef2ff', color: '#3730a3' },          // Indigo (owner board)
-  '/doctor-board': { bg: '#e0e7ff', color: '#4338ca' }      // Indigo
+  '/owner': { bg: '#EDF3FC', color: '#0F52BA' },          // Indigo (owner board)
+  '/doctor-board': { bg: '#DCE8F9', color: '#0F52BA' }      // Indigo
 };
 
 const PACS_ONLY_ROUTES = new Set(['/admin-board', '/configuration', '/studies', '/dicom-bridge']);

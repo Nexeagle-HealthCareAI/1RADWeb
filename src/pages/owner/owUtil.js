@@ -27,7 +27,7 @@ export function linkWord(centre, all) {
 }
 
 export const LINK_COLOURS = {
-  main: { bg: '#EEF2FF', fg: '#3730A3' },
+  main: { bg: '#EDF3FC', fg: '#0F52BA' },
   linked: { bg: '#DCFCE7', fg: '#166534' },
   own: { bg: '#F3F4F6', fg: '#374151' },
 };

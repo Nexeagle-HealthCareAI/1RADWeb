@@ -10,7 +10,7 @@ import { marksSvg, parseMarks } from '../reportPaper/reportPaper';
  * beside it and drawn on top, on screen and on paper, so they can be changed
  * until the report is signed.
  */
-const C = { ink: '#111827', muted: '#4B5563', line: '#E5E7EB', lineStrong: '#D1D5DB', primary: '#3730A3', primarySoft: '#EEF2FF', ok: '#166534' };
+const C = { ink: '#111827', muted: '#4B5563', line: '#E5E7EB', lineStrong: '#D1D5DB', primary: '#0F52BA', primarySoft: '#EDF3FC', ok: '#166534' };
 const TOOLS = [
   { key: 'arrow', icon: <path d="M5 19 19 5M9 5h10v10" /> },
   { key: 'circle', icon: <circle cx="12" cy="12" r="8" /> },

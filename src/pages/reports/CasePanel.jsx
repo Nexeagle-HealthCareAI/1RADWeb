@@ -115,7 +115,7 @@ export default function CasePanel({ c, status, action, hasPics, studies, earlier
         {earlier.length === 0 && <div style={{ fontSize: 14, color: '#6B7280', marginTop: 4 }}>None from the visits loaded here.</div>}
         {earlier.slice(0, 4).map(e => (
           <button key={e.appointmentId || e.id} type="button" onClick={() => onOpenEarlier(e)}
-            style={{ display: 'flex', justifyContent: 'space-between', gap: 10, width: '100%', textAlign: 'left', fontSize: 14, padding: '8px 0', border: 'none', borderBottom: '1px solid #F3F4F6', background: 'transparent', color: '#3730A3', cursor: 'pointer', fontFamily: 'inherit' }}>
+            style={{ display: 'flex', justifyContent: 'space-between', gap: 10, width: '100%', textAlign: 'left', fontSize: 14, padding: '8px 0', border: 'none', borderBottom: '1px solid #F3F4F6', background: 'transparent', color: '#0F52BA', cursor: 'pointer', fontFamily: 'inherit' }}>
             <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getServiceLines(e).map(l => l.serviceName).filter(Boolean).join(', ') || e.service || 'Report'}</span>
             <span style={{ color: '#4B5563', flex: 'none' }}>{dateOf(e.dateTime)}</span>
           </button>
@@ -125,7 +125,7 @@ export default function CasePanel({ c, status, action, hasPics, studies, earlier
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button type="button" disabled={!action.enabled} onClick={onOpen} data-testid="case-open"
           title={!action.enabled ? 'Mark the patient as arrived at the front desk first' : undefined}
-          style={{ flex: 1, minHeight: 46, border: 'none', background: action.enabled ? '#3730A3' : '#E5E7EB', color: action.enabled ? 'white' : '#6B7280', fontWeight: 600, fontSize: 15, borderRadius: 10, padding: '0 16px', cursor: action.enabled ? 'pointer' : 'not-allowed', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+          style={{ flex: 1, minHeight: 46, border: 'none', background: action.enabled ? '#0F52BA' : '#E5E7EB', color: action.enabled ? 'white' : '#6B7280', fontWeight: 600, fontSize: 15, borderRadius: 10, padding: '0 16px', cursor: action.enabled ? 'pointer' : 'not-allowed', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
           {action.label}
         </button>
         {hasPics && readyStudy ? (

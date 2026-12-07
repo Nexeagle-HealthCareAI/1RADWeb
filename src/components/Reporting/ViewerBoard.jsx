@@ -15,7 +15,7 @@ import AdvancedDicomViewer from '../AdvancedDicomViewer';
 
 const T = {
   ink: '#E5E7EB', bright: '#F9FAFB', dim: '#9CA3AF', line: '#1F2937', panel: 'rgba(11,15,25,.94)', soft: '#111827',
-  on: '#4F46E5', accent: '#A5B4FC', yellow: '#FACC15', green: '#86EFAC',
+  on: '#0F52BA', accent: '#A5B4FC', yellow: '#FACC15', green: '#86EFAC',
 };
 const FONT = "'Inter', system-ui, sans-serif";
 
@@ -254,7 +254,7 @@ export default function ViewerBoard({
   const menuBtn = (label, onClick, opts = {}) => (
     <button key={label} type="button" role="menuitem" aria-pressed={opts.on} onClick={() => { onClick(); if (!opts.stay) setMoreOpen(false); }}
       style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', minHeight: 40, padding: '0 10px', borderRadius: 10, border: 'none', background: opts.on ? T.on : 'transparent', color: opts.on ? 'white' : T.ink, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-      <span style={{ flex: 1 }}>{label}</span>{opts.k && <kbd style={{ fontFamily: 'inherit', fontSize: 12, color: opts.on ? '#E0E7FF' : T.dim }}>{opts.k}</kbd>}
+      <span style={{ flex: 1 }}>{label}</span>{opts.k && <kbd style={{ fontFamily: 'inherit', fontSize: 12, color: opts.on ? '#DCE8F9' : T.dim }}>{opts.k}</kbd>}
     </button>
   );
 
@@ -277,7 +277,7 @@ export default function ViewerBoard({
           return (
             <button key={i} type="button" data-testid="set-tile" aria-pressed={on} title={f.name}
               onClick={() => { setActiveAssetIndex(i); if (f.needsHydration && !(f.rawFiles?.length) && hydrateZipAsset) hydrateZipAsset(i); }}
-              style={{ ...railBtn, background: on ? '#1E1B4B' : '#0F1420', border: on ? '2px solid #818CF8' : '1px solid #161B26', flex: 'none' }}>
+              style={{ ...railBtn, background: on ? '#0B3F91' : '#0F1420', border: on ? '2px solid #818CF8' : '1px solid #161B26', flex: 'none' }}>
               <span style={{ display: 'block', position: 'relative', aspectRatio: '1', borderRadius: 8, background: '#000', overflow: 'hidden' }}>
                 {f.thumbnailUrl ? <img src={f.thumbnailUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ position: 'absolute', inset: '16% 22%', borderRadius: '48%', background: '#2A303D' }} />}
                 {n > 0 && <span style={{ position: 'absolute', right: 4, bottom: 4, fontSize: 11, fontWeight: 700, color: T.bright, background: 'rgba(0,0,0,.7)', borderRadius: 6, padding: '1px 5px' }}>{n}</span>}

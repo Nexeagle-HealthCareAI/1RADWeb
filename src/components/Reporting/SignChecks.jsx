@@ -23,7 +23,7 @@ export default function SignChecks({ checks, onCorrect, onAdd, onGo, onBack, onS
               <div style={{ fontSize: 16, fontWeight: 700, color: ink }}>{c.title}</div>
               <div style={{ fontSize: 15, lineHeight: 1.45, marginTop: 2 }}>{c.body}</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
-                {c.fix?.addLine && <button type="button" data-testid="check-add" onClick={() => onAdd(c)} style={{ ...btn, border: 0, background: '#3730A3', color: 'white', fontWeight: 700 }}>{t('sc.add')}</button>}
+                {c.fix?.addLine && <button type="button" data-testid="check-add" onClick={() => onAdd(c)} style={{ ...btn, border: 0, background: '#0F52BA', color: 'white', fontWeight: 700 }}>{t('sc.add')}</button>}
                 <button type="button" data-testid="check-go" onClick={() => onGo(c)} style={{ ...btn, border: '1px solid #D1D5DB', background: 'white', color: '#111827' }}>{t('sc.go')}</button>
                 <button type="button" data-testid="check-ok" onClick={() => onCorrect(c)} style={{ ...btn, border: '1px solid #D1D5DB', background: 'white', color: '#111827' }}>{t('sc.correct')}</button>
               </div>

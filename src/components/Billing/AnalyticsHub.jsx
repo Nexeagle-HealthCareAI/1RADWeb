@@ -485,7 +485,7 @@ const AnalyticsHub = ({
 
 
   // Curated color pallets
-  const paymentColors = { CASH: '#64748b', UPI: '#06b6d4', CARD: '#4f46e5', INSURANCE: '#d97706', TPA: '#e11d48' };
+  const paymentColors = { CASH: '#64748b', UPI: '#06b6d4', CARD: '#0F52BA', INSURANCE: '#d97706', TPA: '#e11d48' };
   const discountColors = { CENTRE: '#0f52ba', REFERRER: '#d97706', INSTITUTIONAL: '#8b5cf6', OTHER: '#64748b' };
 
   return (

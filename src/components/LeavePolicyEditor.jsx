@@ -399,8 +399,8 @@ export default function LeavePolicyEditor({ hospitalId, currentUserName, embedde
                       )}
                       <button type="button" onClick={() => !embedded && update(i, { accrual: t.accrual === 'monthly' ? 'yearly' : 'monthly' })}
                         title={t.accrual === 'monthly' ? 'Earned month by month (1/12 of the year each month)' : 'Whole year given on 1 January'}
-                        style={{ height: '36px', padding: '0 10px', borderRadius: '999px', border: `1px solid ${t.accrual === 'monthly' ? '#c7d2fe' : '#e2e8f0'}`,
-                          background: t.accrual === 'monthly' ? '#eef2ff' : '#f8fafc', color: t.accrual === 'monthly' ? '#3730a3' : '#64748b',
+                        style={{ height: '36px', padding: '0 10px', borderRadius: '999px', border: `1px solid ${t.accrual === 'monthly' ? '#BCD2F2' : '#e2e8f0'}`,
+                          background: t.accrual === 'monthly' ? '#EDF3FC' : '#f8fafc', color: t.accrual === 'monthly' ? '#0F52BA' : '#64748b',
                           fontSize: '10px', fontWeight: 800, letterSpacing: '0.5px', cursor: embedded ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
                         {t.accrual === 'monthly' ? 'MONTHLY' : 'YEARLY'}
                       </button>

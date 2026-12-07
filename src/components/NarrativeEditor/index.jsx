@@ -2754,9 +2754,9 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
         />
       )}
       {!previewMode && !isMobile && simpleTools && classicTools && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', background: '#EEF2FF', borderBottom: '1px solid #C7D2FE', fontSize: 14, color: '#3730A3' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', background: '#EDF3FC', borderBottom: '1px solid #BCD2F2', fontSize: 14, color: '#0F52BA' }}>
           <button type="button" onClick={() => setClassicTools(false)}
-            style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #3730A3', background: 'white', color: '#3730A3', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+            style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1.5px solid #0F52BA', background: 'white', color: '#0F52BA', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
             ← Simple tools
           </button>
           All tools
@@ -3306,11 +3306,11 @@ const NarrativeEditor = React.forwardRef(function NarrativeEditor({
         </div>
         <div className="statusbar-right">
           {autoFix && (
-            <span role="status" data-testid="autocorrect-note" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#3730A3', fontWeight: 600 }}>
+            <span role="status" data-testid="autocorrect-note" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#0F52BA', fontWeight: 600 }}>
               Changed {autoFix.original} to {autoFix.replacement}
               <button type="button" onMouseDown={(e) => e.preventDefault()}
                 onClick={() => { undoLastAutoCorrect(latestEditorRef.current); setAutoFix(null); try { latestEditorRef.current?.commands.focus(); } catch { /* not ready */ } }}
-                style={{ border: '1px solid #C7D2FE', background: '#EEF2FF', color: '#3730A3', borderRadius: 6, padding: '2px 8px', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}>Undo</button>
+                style={{ border: '1px solid #BCD2F2', background: '#EDF3FC', color: '#0F52BA', borderRadius: 6, padding: '2px 8px', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}>Undo</button>
               <button type="button" onMouseDown={(e) => e.preventDefault()}
                 onClick={() => { neverAutoCorrect(autoFix.offKey); undoLastAutoCorrect(latestEditorRef.current); setAutoFix(null); try { latestEditorRef.current?.commands.focus(); } catch { /* not ready */ } }}
                 style={{ border: 'none', background: 'transparent', color: '#4B5563', textDecoration: 'underline', cursor: 'pointer', padding: '2px 4px', font: 'inherit' }}>Never change this</button>

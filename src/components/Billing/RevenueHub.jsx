@@ -731,7 +731,7 @@ const RevenueHub = ({
 
       {timeFilter !== 'FUTURE' && (
         <details style={{ margin: '-10px 0 15px', fontSize: '14px', color: '#475569' }}>
-          <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#3730A3', minHeight: '32px', display: 'flex', alignItems: 'center' }}>{tr('money.help')}</summary>
+          <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#0F52BA', minHeight: '32px', display: 'flex', alignItems: 'center' }}>{tr('money.help')}</summary>
           <p style={{ margin: '6px 0 0', lineHeight: 1.6 }}>{tr('money.helpText')}</p>
         </details>
       )}
@@ -1072,7 +1072,7 @@ const RevenueHub = ({
                           {/* Patient holds an advance (overpayment). Shown bold next to the
                               status; refund it from the view drawer's left panel. */}
                           {(Number(advanceByPatient[String(inv?.patientId)]) || 0) > 0 && (
-                            <span style={{ padding: '4px 9px', borderRadius: '7px', fontSize: '9px', fontWeight: 950, letterSpacing: '0.3px', background: '#eef2ff', color: '#4338ca', border: '1px solid #c7d2fe' }}>
+                            <span style={{ padding: '4px 9px', borderRadius: '7px', fontSize: '9px', fontWeight: 950, letterSpacing: '0.3px', background: '#EDF3FC', color: '#0F52BA', border: '1px solid #BCD2F2' }}>
                               💳 Advance <b style={{ fontWeight: 950 }}>₹{(Number(advanceByPatient[String(inv?.patientId)]) || 0).toLocaleString()}</b>
                             </span>
                           )}
@@ -1515,7 +1515,7 @@ const RevenueHub = ({
                               <span style={{ padding: '4px 9px', borderRadius: '7px', fontSize: '9px', fontWeight: 950, letterSpacing: '0.5px', background: '#f0fdfa', color: '#0d9488', border: '1px solid #99f6e4', display: 'inline-block' }}>🎁 FREE</span>
                             )}
                             {(Number(advanceByPatient[String(inv?.patientId)]) || 0) > 0 && (
-                              <span style={{ padding: '4px 9px', borderRadius: '7px', fontSize: '9px', fontWeight: 950, letterSpacing: '0.3px', background: '#eef2ff', color: '#4338ca', border: '1px solid #c7d2fe', display: 'inline-block' }}>
+                              <span style={{ padding: '4px 9px', borderRadius: '7px', fontSize: '9px', fontWeight: 950, letterSpacing: '0.3px', background: '#EDF3FC', color: '#0F52BA', border: '1px solid #BCD2F2', display: 'inline-block' }}>
                                 💳 Adv <b style={{ fontWeight: 950 }}>₹{(Number(advanceByPatient[String(inv?.patientId)]) || 0).toLocaleString()}</b>
                               </span>
                             )}

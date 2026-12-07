@@ -19,7 +19,7 @@ import useEscape from '../../hooks/useEscape';
 import { MOD, modKey, isReady, isFailed, noPatient, stageOf, whenOf, titleCase, asUtc, fmtArrived, fmtWhen, fmtBytes, modLabel } from './studyText';
 
 const chip = (ink, bg) => ({ display: 'inline-block', fontSize: 12, fontWeight: 700, borderRadius: 999, padding: '3px 9px', color: ink, background: bg, whiteSpace: 'nowrap' });
-const GREEN = ['#166534', '#DCFCE7'], BLUE = ['#3730A3', '#EEF2FF'], ORANGE = ['#9A3412', '#FFEDD5'], AMBER = ['#92400E', '#FEF3C7'], RED = ['#B91C1C', '#FEE2E2'];
+const GREEN = ['#166534', '#DCFCE7'], BLUE = ['#0F52BA', '#EDF3FC'], ORANGE = ['#9A3412', '#FFEDD5'], AMBER = ['#92400E', '#FEF3C7'], RED = ['#B91C1C', '#FEE2E2'];
 
 const PAGE = 25;
 
@@ -52,7 +52,7 @@ export default function PacsBoard({
       : [
         { id: 'all', label: t('cp.g.all'), color: C.ink, test: () => true },
         { id: 'visit', label: t('cp.g.visit'), color: '#166534', test: (s) => !!s.appointmentId },
-        { id: 'patient', label: t('cp.g.patient'), color: '#3730A3', test: (s) => !s.appointmentId && !!s.patientId },
+        { id: 'patient', label: t('cp.g.patient'), color: '#0F52BA', test: (s) => !s.appointmentId && !!s.patientId },
         { id: 'none', label: t('cp.g.none'), color: '#C2410C', test: noPatient },
       ].map(g => ({ ...g, count: n(g.test) }));
   }, [studies, pacsOnly]);
@@ -139,7 +139,7 @@ export default function PacsBoard({
 
   const periodBtn = (id, label) => (
     <button key={id} type="button" aria-pressed={period === id} onClick={() => { setPeriod(id); setPage(1); }}
-      style={{ minHeight: 38, padding: '0 12px', border: 'none', borderRadius: 7, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', background: period === id ? '#1E1B4B' : 'transparent', color: period === id ? 'white' : C.muted, fontWeight: period === id ? 700 : 500 }}>
+      style={{ minHeight: 38, padding: '0 12px', border: 'none', borderRadius: 7, fontSize: 14, fontFamily: 'inherit', cursor: 'pointer', background: period === id ? '#0B3F91' : 'transparent', color: period === id ? 'white' : C.muted, fontWeight: period === id ? 700 : 500 }}>
       {label}
     </button>
   );
@@ -211,16 +211,16 @@ export default function PacsBoard({
 
       {/* Cloud PACS only: the next study to report */}
       {next && (
-        <div data-testid="pacs-next" style={{ marginTop: 16, background: '#1E1B4B', color: 'white', borderRadius: 14, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <div data-testid="pacs-next" style={{ marginTop: 16, background: '#0B3F91', color: 'white', borderRadius: 14, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-            <div style={{ fontSize: 13, color: '#C7D2FE' }}>{t('cp.next')}</div>
+            <div style={{ fontSize: 13, color: '#BCD2F2' }}>{t('cp.next')}</div>
             <div style={{ fontSize: 18, fontWeight: 800 }}>
               {titleCase(next.patientName) || t('cp.unknownPatient')} · {modLabel(modKey(next.modality))}{next.studyDescription ? ` ${titleCase(next.studyDescription)}` : ''}
               <span style={{ fontSize: 14, fontWeight: 600, color: '#FDBA74' }}> · {t('cp.arrived')} {fmtArrived(next.createdAt)}</span>
             </div>
           </div>
           <button type="button" onClick={() => onOpenReport(next)}
-            style={{ border: 'none', background: 'white', color: '#1E1B4B', fontSize: 16, fontWeight: 800, borderRadius: 12, padding: '14px 22px', cursor: 'pointer', fontFamily: 'inherit' }}>
+            style={{ border: 'none', background: 'white', color: '#0B3F91', fontSize: 16, fontWeight: 800, borderRadius: 12, padding: '14px 22px', cursor: 'pointer', fontFamily: 'inherit' }}>
             {t('cp.startThis')}
           </button>
         </div>
@@ -276,7 +276,7 @@ export default function PacsBoard({
           const on = activeMod === m.k;
           return (
             <button key={m.k} type="button" aria-pressed={on} onClick={() => { setMod(m.k); setPage(1); }}
-              style={{ minHeight: 40, padding: '0 14px', borderRadius: 999, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', fontFamily: 'inherit', background: on ? '#1E1B4B' : 'white', color: on ? 'white' : '#374151', border: `1px solid ${on ? '#1E1B4B' : C.lineStrong}` }}>
+              style={{ minHeight: 40, padding: '0 14px', borderRadius: 999, fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', fontFamily: 'inherit', background: on ? '#0B3F91' : 'white', color: on ? 'white' : '#374151', border: `1px solid ${on ? '#0B3F91' : C.lineStrong}` }}>
               <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, marginRight: 6, background: m.k === 'ALL' ? (on ? 'white' : C.ink) : MOD[m.k].ink }} />
               {m.k === 'ALL' ? t('cp.allTypes') : modLabel(m.k)}&nbsp;<span style={{ opacity: 0.7, fontWeight: 500 }}>{m.n}</span>
             </button>
@@ -299,7 +299,7 @@ export default function PacsBoard({
               const cb = (x, solid) => (
                 <button type="button" disabled={x.needsReady && !ready} onClick={(e) => { e.stopPropagation(); x.run(); }}
                   style={{ flex: 1, minHeight: 46, padding: '0 12px', borderRadius: 10, fontSize: 15, fontWeight: 700, fontFamily: 'inherit', opacity: x.needsReady && !ready ? 0.5 : 1,
-                    background: solid ? C.primary : 'white', color: solid ? 'white' : C.primary, border: `1px solid ${solid ? C.primary : '#C7D2FE'}` }}>{x.label}</button>
+                    background: solid ? C.primary : 'white', color: solid ? 'white' : C.primary, border: `1px solid ${solid ? C.primary : '#BCD2F2'}` }}>{x.label}</button>
               );
               return (
                 <div key={s.imagingStudyId} data-testid="pacs-row" style={{ border: `1px solid ${C.line}`, borderRadius: 14, padding: 12, background: 'white', display: 'grid', gap: 10, position: 'relative' }}>
@@ -367,7 +367,7 @@ export default function PacsBoard({
                   <button type="button" disabled={x.needsReady && !ready} onClick={(e) => { e.stopPropagation(); x.run(); }}
                     style={{ minHeight: 40, padding: '0 14px', minWidth: solid != null ? 104 : undefined, borderRadius: 9, fontSize: 14, fontWeight: 700, fontFamily: 'inherit', marginLeft: 6,
                       cursor: x.needsReady && !ready ? 'not-allowed' : 'pointer', opacity: x.needsReady && !ready ? 0.5 : 1,
-                      background: solid ? C.primary : 'white', color: solid ? 'white' : (solid === false ? C.primary : C.ink), border: `1px solid ${solid ? C.primary : solid === false ? '#C7D2FE' : C.lineStrong}` }}>
+                      background: solid ? C.primary : 'white', color: solid ? 'white' : (solid === false ? C.primary : C.ink), border: `1px solid ${solid ? C.primary : solid === false ? '#BCD2F2' : C.lineStrong}` }}>
                     {x.label}
                   </button>
                 );

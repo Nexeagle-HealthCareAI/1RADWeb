@@ -81,7 +81,7 @@ const tokenMatches = (app, q) => {
 const CANCEL_REASONS = ['left', 'later', 'mistake', 'machine', 'cost'];
 
 const STATUS_META = {
-  future:      { get label() { return tr('stage.future'); }, color: '#6366f1', bg: '#eef2ff', glow: 'rgba(99,102,241,0.1)', icon: '🕒' },
+  future:      { get label() { return tr('stage.future'); }, color: '#6366f1', bg: '#EDF3FC', glow: 'rgba(99,102,241,0.1)', icon: '🕒' },
   scheduled:   { get label() { return tr('stage.notArrived'); }, color: '#475569', bg: '#f1f5f9', glow: 'rgba(71,85,105,0.1)', icon: '⏳' },
   booked:      { get label() { return tr('stage.notArrived'); }, color: '#475569', bg: '#f1f5f9', glow: 'rgba(71,85,105,0.1)', icon: '⏳' },
   confirmed:   { get label() { return tr('stage.arrived'); }, color: '#059669', bg: '#ecfdf5', glow: 'rgba(5,150,105,0.15)', icon: '✅' },
@@ -7580,7 +7580,7 @@ export default function AppointmentBoard() {
                                     <span title="The primary service drives the worklist's headline modality" style={{
                                       flexShrink: 0,
                                       fontSize: '7.5px', fontWeight: 900, letterSpacing: '0.4px',
-                                      color: '#0f52ba', background: '#e0e7ff',
+                                      color: '#0f52ba', background: '#DCE8F9',
                                       padding: '1px 5px', borderRadius: '999px',
                                     }}>PRIMARY</span>
                                   )}
@@ -8602,11 +8602,11 @@ export default function AppointmentBoard() {
               type="button"
               onClick={() => setShowMobileFilters(v => !v)}
               aria-expanded={showMobileFilters}
-              style={{ alignSelf: 'flex-start', height: '44px', padding: '0 16px', borderRadius: '999px', border: '1.5px solid #CBD5E1', background: (filters.modality !== 'ALL' || filters.doctor !== 'ALL') ? '#EEF2FF' : 'white', color: '#1E293B', fontSize: '15px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+              style={{ alignSelf: 'flex-start', height: '44px', padding: '0 16px', borderRadius: '999px', border: '1.5px solid #CBD5E1', background: (filters.modality !== 'ALL' || filters.doctor !== 'ALL') ? '#EDF3FC' : 'white', color: '#1E293B', fontSize: '15px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
               {showMobileFilters ? tr('filter.hide') : tr('filter.show')}
-              {(filters.modality !== 'ALL' || filters.doctor !== 'ALL') && <span style={{ width: 8, height: 8, borderRadius: 999, background: '#3730A3' }} />}
+              {(filters.modality !== 'ALL' || filters.doctor !== 'ALL') && <span style={{ width: 8, height: 8, borderRadius: 999, background: '#0F52BA' }} />}
             </button>
 
             {showMobileFilters && (<>

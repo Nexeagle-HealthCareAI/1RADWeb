@@ -148,6 +148,6 @@ html[lang="bn"] body, html[lang="bn"] button, html[lang="bn"] input, html[lang="
 [data-testid="report-workspace"] input[type="search"]:focus-visible,
 input[aria-label="Search by patient name or ID"]:focus-visible,
 [data-testid="report-row"]:focus-visible {
-  outline: 2px solid #3730A3 !important;
+  outline: 2px solid #0F52BA !important;
   outline-offset: 2px;
 }

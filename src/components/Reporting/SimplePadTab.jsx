@@ -539,13 +539,13 @@ export default function SimplePadTab({
             </>
           ) : (
             <>
-              <div style={{ background: '#F8FAFF', border: '1px solid #E0E7FF', borderRadius: 14, padding: 12, display: 'grid', gap: 8 }}>
+              <div style={{ background: '#F8FAFF', border: '1px solid #DCE8F9', borderRadius: 14, padding: 12, display: 'grid', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <label htmlFor="pad-impression" style={{ flex: 1, fontSize: 14, fontWeight: 700, color: C.primary }}>{t('rp.impression')}</label>
-                  {!isFinalized && <button type="button" data-testid="imp-write" onClick={writeImpression} disabled={impDraft.busy} style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #C7D2FE', background: 'white', color: C.primary, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{impDraft.busy ? t('rp.impWriting') : t('rp.impWrite')}</button>}
+                  {!isFinalized && <button type="button" data-testid="imp-write" onClick={writeImpression} disabled={impDraft.busy} style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #BCD2F2', background: 'white', color: C.primary, fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{impDraft.busy ? t('rp.impWriting') : t('rp.impWrite')}</button>}
                 </div>
                 {impDraft.text && (
-                  <div data-testid="imp-draft" style={{ background: 'white', border: '1px solid #C7D2FE', borderRadius: 10, padding: '8px 10px' }}>
+                  <div data-testid="imp-draft" style={{ background: 'white', border: '1px solid #BCD2F2', borderRadius: 10, padding: '8px 10px' }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: C.primary }}>{t('rp.impFrom')}</div>
                     <div style={{ fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-wrap', margin: '2px 0 6px' }}>{impDraft.text}</div>
                     <div style={{ display: 'flex', gap: 8 }}>
@@ -588,7 +588,7 @@ export default function SimplePadTab({
           )}
 
           <button type="button" data-testid="phone-page-toggle" aria-expanded={showPage} onClick={() => setShowPage(x => !x)}
-            style={{ ...big, minHeight: 46, fontSize: 15, fontWeight: 600, background: 'white', color: C.primary, border: '1px solid #C7D2FE' }}>{showPage ? t('ph.hidePage') : t('ph.seePage')}</button>
+            style={{ ...big, minHeight: 46, fontSize: 15, fontWeight: 600, background: 'white', color: C.primary, border: '1px solid #BCD2F2' }}>{showPage ? t('ph.hidePage') : t('ph.seePage')}</button>
           {/* The page itself is always there, so parts and findings can be written on it; it is only shown on request.
               Closed, it is clipped and not hidden: the sign step opens from inside it and must stay visible. */}
           <div data-testid="phone-page" style={showPage ? { flex: 'none', height: '70vh', display: 'flex', flexDirection: 'column', background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, overflow: 'hidden' } : { height: 0, overflow: 'hidden' }}>
@@ -681,13 +681,13 @@ export default function SimplePadTab({
         })()}
         {isTablet && (
           <button type="button" data-testid="open-parts" onClick={() => setDrawer(true)}
-            style={{ minHeight: 46, padding: '0 14px', borderRadius: 12, border: '1px solid #C7D2FE', background: C.primarySoft, color: C.primary, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+            style={{ minHeight: 46, padding: '0 14px', borderRadius: 12, border: '1px solid #BCD2F2', background: C.primarySoft, color: C.primary, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
             {parts.length ? `${t('rp.partsShort')} ${doneCount}/${parts.length}` : t('rp.ready')}
           </button>
         )}
         {!isTablet && !nextTest && (
           <div style={{ flex: services.length > 1 ? '1 1 150px' : '1 1 300px', minWidth: services.length > 1 ? 140 : undefined, maxWidth: 420, position: 'relative' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, border: '2px solid #C7D2FE', background: '#F8FAFF', borderRadius: 12, padding: '0 14px', boxSizing: 'border-box' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, border: '2px solid #BCD2F2', background: '#F8FAFF', borderRadius: 12, padding: '0 14px', boxSizing: 'border-box' }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.primary} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input type="search" data-testid="find-tool" aria-label={t('ft.label')} placeholder={t('ft.hint')} value={toolQ}
                 role="combobox" aria-expanded={toolOpen} aria-controls="find-tool-list"
@@ -823,7 +823,7 @@ export default function SimplePadTab({
                 </div>
                 <div style={{ borderTop: `1px solid ${C.line}`, padding: 10, display: 'grid', gap: 8 }}>
                   <button type="button" onClick={restNormal} disabled={isFinalized || partsLeft === 0}
-                    style={{ width: '100%', minHeight: 46, borderRadius: 12, border: '1px solid #C7D2FE', background: C.primarySoft, color: C.primary, fontSize: 15, fontWeight: 600, cursor: isFinalized || partsLeft === 0 ? 'not-allowed' : 'pointer', opacity: isFinalized || partsLeft === 0 ? 0.55 : 1, fontFamily: 'inherit' }}>
+                    style={{ width: '100%', minHeight: 46, borderRadius: 12, border: '1px solid #BCD2F2', background: C.primarySoft, color: C.primary, fontSize: 15, fontWeight: 600, cursor: isFinalized || partsLeft === 0 ? 'not-allowed' : 'pointer', opacity: isFinalized || partsLeft === 0 ? 0.55 : 1, fontFamily: 'inherit' }}>
                     {t('rp.restNormal')}
                   </button>
                   <button type="button" onClick={() => setPanel('ready')}
@@ -859,12 +859,12 @@ export default function SimplePadTab({
                 <div style={{ borderTop: `1px solid ${C.line}`, padding: 10, display: 'grid', gap: 8 }}>
                   {parts.length > 0 ? (
                     <button type="button" onClick={() => setPanel('parts')}
-                      style={{ width: '100%', minHeight: 44, borderRadius: 10, border: '1px solid #C7D2FE', background: C.primarySoft, color: C.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                      style={{ width: '100%', minHeight: 44, borderRadius: 10, border: '1px solid #BCD2F2', background: C.primarySoft, color: C.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
                       {t('rp.partsTitle')}
                     </button>
                   ) : partSet.source === 'library' && !libraryFits && !isFinalized ? (
                     <button type="button" data-testid="switch-parts" onClick={switchToParts} onBlur={() => setSwitchArmed(false)}
-                      style={{ width: '100%', minHeight: 44, borderRadius: 10, border: `1px solid ${switchArmed ? C.due : '#C7D2FE'}`, background: switchArmed ? C.dueSoft : C.primarySoft, color: switchArmed ? C.dueInk : C.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px' }}>
+                      style={{ width: '100%', minHeight: 44, borderRadius: 10, border: `1px solid ${switchArmed ? C.due : '#BCD2F2'}`, background: switchArmed ? C.dueSoft : C.primarySoft, color: switchArmed ? C.dueInk : C.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', padding: '6px 10px' }}>
                       {switchArmed ? t('rp.switchSure') : t('rp.switchParts')}
                     </button>
                   ) : (
@@ -897,19 +897,19 @@ export default function SimplePadTab({
           </div>
 
           {/* Impression & advice — part of the report, kept as their own fields */}
-          <div style={{ display: 'grid', gridTemplateColumns: isTablet ? '1fr' : '2fr 1fr', gap: 10, background: '#F8FAFF', border: '1px solid #E0E7FF', borderRadius: 14, padding: '8px 12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isTablet ? '1fr' : '2fr 1fr', gap: 10, background: '#F8FAFF', border: '1px solid #DCE8F9', borderRadius: 14, padding: '8px 12px' }}>
             <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <label htmlFor="pad-impression" style={{ fontSize: 13, fontWeight: 700, color: C.primary, flex: 1 }}>{t('rp.impression')}</label>
                 {!isFinalized && (
                   <button type="button" data-testid="imp-write" onClick={writeImpression} disabled={impDraft.busy}
-                    style={{ minHeight: 34, padding: '0 12px', borderRadius: 8, border: '1px solid #C7D2FE', background: 'white', color: C.primary, fontSize: 13, fontWeight: 600, cursor: impDraft.busy ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
+                    style={{ minHeight: 34, padding: '0 12px', borderRadius: 8, border: '1px solid #BCD2F2', background: 'white', color: C.primary, fontSize: 13, fontWeight: 600, cursor: impDraft.busy ? 'wait' : 'pointer', fontFamily: 'inherit' }}>
                     {impDraft.busy ? t('rp.impWriting') : impDraft.text ? t('rp.impAgain') : t('rp.impWrite')}
                   </button>
                 )}
               </div>
               {impDraft.text && (
-                <div data-testid="imp-draft" style={{ background: 'white', border: '1px solid #C7D2FE', borderRadius: 10, padding: '8px 10px' }}>
+                <div data-testid="imp-draft" style={{ background: 'white', border: '1px solid #BCD2F2', borderRadius: 10, padding: '8px 10px' }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: C.primary }}>{t('rp.impFrom')}</div>
                   <div style={{ fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-wrap', margin: '2px 0 6px' }}>{impDraft.text}</div>
                   <div style={{ display: 'flex', gap: 8 }}>

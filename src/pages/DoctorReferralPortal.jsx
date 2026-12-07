@@ -31,7 +31,7 @@ const STATUS_TONE = (s) => {
   if (k.includes('deliver') || k.includes('report') || k.includes('complete')) return { bg: '#dcfce7', fg: '#166534' };
   if (k.includes('scan') || k.includes('progress')) return { bg: '#fef3c7', fg: '#b45309' };
   if (k.includes('cancel')) return { bg: '#fee2e2', fg: '#991b1b' };
-  return { bg: '#e0e7ff', fg: '#3730a3' };
+  return { bg: '#DCE8F9', fg: '#0F52BA' };
 };
 const isDone = (s) => {
   const k = String(s || '').toLowerCase();

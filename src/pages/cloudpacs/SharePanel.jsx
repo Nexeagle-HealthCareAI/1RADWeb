@@ -18,7 +18,7 @@ import { MOD, modKey, titleCase, asUtc } from './studyText';
 
 const PURPOSES = [
   { id: 'REFERRER', title: 'Send to the doctor who sent the patient', sub: 'The signed report with the pictures, in one message', ink: '#166534', bg: '#DCFCE7', d: 'M4 5h16v12H9l-5 4zM8 10h8M8 13h5' },
-  { id: 'ANYONE', title: 'Show it to anyone', sub: 'Patient, family or any doctor. View only, on any phone, no account.', ink: '#3730A3', bg: '#EEF2FF', d: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' },
+  { id: 'ANYONE', title: 'Show it to anyone', sub: 'Patient, family or any doctor. View only, on any phone, no account.', ink: '#0F52BA', bg: '#EDF3FC', d: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' },
   { id: 'OUTSIDE', title: 'Ask another doctor to write the report', sub: 'They see the pictures, write and sign. The report comes back here, signed.', ink: '#9A3412', bg: '#FFEDD5', d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' },
 ];
 const LIVES = { REFERRER: [[24, '24 hours'], [168, '7 days'], [720, '30 days'], [0, 'Until I stop it']], ANYONE: [[24, '24 hours'], [168, '7 days'], [720, '30 days'], [0, 'Until I stop it']], OUTSIDE: [[0, 'Until signed'], [24, '24 hours'], [72, '3 days']] };
@@ -260,7 +260,7 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
               <div role="group" aria-label="How long" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {lives.map(([h, label]) => (
                   <button key={h} type="button" aria-pressed={life === h} onClick={() => { setHours(h); setMade(null); }}
-                    style={{ minHeight: 42, padding: '0 14px', borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', background: life === h ? '#1E1B4B' : 'white', color: life === h ? 'white' : '#374151', border: `1px solid ${life === h ? '#1E1B4B' : C.lineStrong}` }}>{label}</button>
+                    style={{ minHeight: 42, padding: '0 14px', borderRadius: 999, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', background: life === h ? '#0B3F91' : 'white', color: life === h ? 'white' : '#374151', border: `1px solid ${life === h ? '#0B3F91' : C.lineStrong}` }}>{label}</button>
                 ))}
               </div>
             </div>
@@ -305,8 +305,8 @@ export default function SharePanel({ study, pacsOnly, centreName = '', onClose, 
         <aside aria-label="What they will see" style={{ flex: '1 1 260px', maxWidth: 320, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: C.muted }}>On their phone</div>
           <div style={{ borderRadius: 26, border: '8px solid #111827', background: '#F6F7FB', overflow: 'hidden' }}>
-            <div style={{ background: '#1E1B4B', color: 'white', padding: '12px 14px' }}>
-              <div style={{ fontSize: 12, color: '#C7D2FE' }}>{centreName || 'Your centre'}</div>
+            <div style={{ background: '#0B3F91', color: 'white', padding: '12px 14px' }}>
+              <div style={{ fontSize: 12, color: '#BCD2F2' }}>{centreName || 'Your centre'}</div>
               <div style={{ fontSize: 15, fontWeight: 700 }}>{patient} · {scanLine}</div>
             </div>
             <div style={{ padding: 10, display: 'grid', gap: 8 }}>

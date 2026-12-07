@@ -1675,7 +1675,7 @@ export default function AdminBoard() {
       return (
         <div style={{ padding: '120px 20px', textAlign: 'center' }}>
           <div className="pulse-loader" style={{ margin: '0 auto' }}></div>
-          <div style={{ marginTop: '20px', fontSize: '14px', fontWeight: 600, color: '#3730A3' }}>Loading overview…</div>
+          <div style={{ marginTop: '20px', fontSize: '14px', fontWeight: 600, color: '#0F52BA' }}>Loading overview…</div>
         </div>
       );
     }

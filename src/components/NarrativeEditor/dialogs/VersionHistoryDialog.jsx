@@ -279,7 +279,7 @@ export default function VersionHistoryDialog({
         {/* Save snapshot row */}
         <div style={{
           padding: '12px 16px',
-          background: '#eef2ff',
+          background: '#EDF3FC',
           borderBottom: '1px solid #dee2e6',
           display: 'flex',
           gap: '8px',
@@ -296,7 +296,7 @@ export default function VersionHistoryDialog({
               padding: '6px 10px',
               fontSize: '12px',
               fontFamily: '"Segoe UI", system-ui, sans-serif',
-              border: '1px solid #c7d2fe',
+              border: '1px solid #BCD2F2',
               borderRadius: '6px',
               background: '#fff',
               outline: 'none',

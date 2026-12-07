@@ -154,7 +154,7 @@ function OutsideWriter({ token, code, defaultName, centreName, onSigned, onEnded
       <label style={label} htmlFor="ow-findings">Findings</label>
       <textarea id="ow-findings" rows={9} value={findings} onChange={edit(setFindings)} disabled={!loaded} placeholder="What you see, part by part. Leave an empty line between paragraphs." style={area} />
       <label style={label} htmlFor="ow-impression">Impression</label>
-      <textarea id="ow-impression" rows={3} value={impression} onChange={edit(setImpression)} disabled={!loaded} placeholder="The answer for the referring doctor" style={{ ...area, border: '1.5px solid #3730A3', fontWeight: 600 }} />
+      <textarea id="ow-impression" rows={3} value={impression} onChange={edit(setImpression)} disabled={!loaded} placeholder="The answer for the referring doctor" style={{ ...area, border: '1.5px solid #0F52BA', fontWeight: 600 }} />
       <label style={label} htmlFor="ow-advice">Advice (optional)</label>
       <textarea id="ow-advice" rows={2} value={advice} onChange={edit(setAdvice)} disabled={!loaded} style={area} />
 
@@ -287,9 +287,9 @@ export default function SharedStudyPage() {
         <form onSubmit={(e) => { e.preventDefault(); submitPin(); }} style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}>
           <input aria-label="4-digit code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={4} value={pin}
             onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-            style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', height: 60, borderRadius: 14, border: '2px solid #C7D2FE', textAlign: 'center', fontSize: 30, letterSpacing: 12, paddingLeft: 12, fontWeight: 700, fontFamily: 'inherit' }} />
+            style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', height: 60, borderRadius: 14, border: '2px solid #BCD2F2', textAlign: 'center', fontSize: 30, letterSpacing: 12, paddingLeft: 12, fontWeight: 700, fontFamily: 'inherit' }} />
           {pinNote && <div role="alert" style={{ color: '#B91C1C', fontSize: 14, fontWeight: 600 }}>{pinNote}</div>}
-          <button type="submit" disabled={pin.length !== 4 || busy} style={{ width: '100%', boxSizing: 'border-box', minHeight: 52, borderRadius: 12, border: 'none', background: '#3730A3', color: 'white', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', opacity: pin.length !== 4 || busy ? 0.5 : 1 }}>{busy ? 'Checking…' : 'Open'}</button>
+          <button type="submit" disabled={pin.length !== 4 || busy} style={{ width: '100%', boxSizing: 'border-box', minHeight: 52, borderRadius: 12, border: 'none', background: '#0F52BA', color: 'white', fontSize: 17, fontWeight: 700, fontFamily: 'inherit', opacity: pin.length !== 4 || busy ? 0.5 : 1 }}>{busy ? 'Checking…' : 'Open'}</button>
         </form>
       </Message>
     );
@@ -339,7 +339,7 @@ export default function SharedStudyPage() {
       {series.map((s, i) => (
         <button key={i} type="button" aria-pressed={active === i} onClick={() => { setActive(i); setSlice(1); }}
           style={{ flex: 'none', minHeight: 40, padding: '0 12px', borderRadius: vertical ? 12 : 999, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap', maxWidth: vertical ? '100%' : 180, overflow: 'hidden', textOverflow: 'ellipsis',
-            border: active === i ? '1px solid #A5B4FC' : `1px solid ${dark ? '#374151' : '#D1D5DB'}`, background: active === i ? (dark ? '#1E1B4B' : '#EEF2FF') : 'transparent', color: active === i ? (dark ? '#FFFFFF' : '#3730A3') : (dark ? '#E5E7EB' : '#374151'), fontWeight: active === i ? 600 : 400 }}>
+            border: active === i ? '1px solid #A5B4FC' : `1px solid ${dark ? '#374151' : '#D1D5DB'}`, background: active === i ? (dark ? '#0B3F91' : '#EDF3FC') : 'transparent', color: active === i ? (dark ? '#FFFFFF' : '#0F52BA') : (dark ? '#E5E7EB' : '#374151'), fontWeight: active === i ? 600 : 400 }}>
           {titleCase(s.name)}
         </button>
       ))}
@@ -347,7 +347,7 @@ export default function SharedStudyPage() {
   );
 
   if (full && current) {
-    const tbtn = (on) => ({ flex: 1, minHeight: 52, border: on ? 0 : '1px solid #374151', borderRadius: 12, background: on ? '#4F46E5' : 'transparent', color: on ? '#FFFFFF' : '#E5E7EB', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' });
+    const tbtn = (on) => ({ flex: 1, minHeight: 52, border: on ? 0 : '1px solid #374151', borderRadius: 12, background: on ? '#0F52BA' : 'transparent', color: on ? '#FFFFFF' : '#E5E7EB', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' });
     return (
       <div data-testid="shared-full" className="shared-full" style={{ position: 'fixed', inset: 0, background: '#000', color: '#E5E7EB', fontFamily: FONT, display: 'flex', flexDirection: 'column', overflow: 'hidden', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)', boxSizing: 'border-box' }}>
         <style>{`
@@ -391,11 +391,11 @@ export default function SharedStudyPage() {
 
   return (
     <div data-testid="shared-page" style={{ minHeight: '100dvh', background: '#F6F7FB', fontFamily: FONT, color: '#111827', display: 'flex', flexDirection: 'column' }}>
-      <header style={{ background: '#1E1B4B', color: 'white', padding: 'calc(14px + env(safe-area-inset-top)) 16px 14px' }}>
+      <header style={{ background: '#0B3F91', color: 'white', padding: 'calc(14px + env(safe-area-inset-top)) 16px 14px' }}>
         <div style={{ maxWidth: 860, margin: '0 auto' }}>
-          <div style={{ fontSize: 13, color: '#C7D2FE' }}>{[data.centreName, report?.signerName ? `reported by ${report.signerName}` : ''].filter(Boolean).join(' · ') || 'Shared study'}</div>
+          <div style={{ fontSize: 13, color: '#BCD2F2' }}>{[data.centreName, report?.signerName ? `reported by ${report.signerName}` : ''].filter(Boolean).join(' · ') || 'Shared study'}</div>
           <div style={{ fontSize: 19, fontWeight: 700, marginTop: 2 }}>{patient}</div>
-          <div style={{ fontSize: 14, color: '#E0E7FF' }}>{[scan, dayOf(data.studyDate)].filter(Boolean).join(' · ')}</div>
+          <div style={{ fontSize: 14, color: '#DCE8F9' }}>{[scan, dayOf(data.studyDate)].filter(Boolean).join(' · ')}</div>
         </div>
       </header>
 
@@ -425,7 +425,7 @@ export default function SharedStudyPage() {
             )}
             <SharedReportPictures token={token} code={code} pictures={data.reportPictures} />
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <button type="button" onClick={() => setShowAll(v => !v)} style={{ flex: 1, minHeight: 46, borderRadius: 10, border: 0, background: '#3730A3', color: '#FFFFFF', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{showAll ? 'Show less' : 'Read full report'}</button>
+              <button type="button" onClick={() => setShowAll(v => !v)} style={{ flex: 1, minHeight: 46, borderRadius: 10, border: 0, background: '#0F52BA', color: '#FFFFFF', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>{showAll ? 'Show less' : 'Read full report'}</button>
               <button type="button" onClick={() => { setShowAll(true); setTimeout(() => window.print(), 150); }} style={{ flex: 1, minHeight: 46, borderRadius: 10, border: '1px solid #D1D5DB', background: '#FFFFFF', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>Save as PDF</button>
             </div>
           </section>

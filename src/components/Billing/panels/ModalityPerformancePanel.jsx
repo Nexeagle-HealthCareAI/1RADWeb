@@ -81,7 +81,7 @@ export default function ModalityPerformancePanel({ servicePerformanceData }) {
                 return (
                   <tr key={idx} style={{ borderBottom: '1px solid #f8fafc' }}>
                     <td style={{ padding: '15px', fontSize: '11px', fontWeight: 950, color: '#1e293b' }}>
-                      <span style={{ background: '#f1f5f9', color: '#4f46e5', padding: '4px 8px', borderRadius: '6px', fontSize: '9px', marginRight: '10px', fontWeight: 900 }}>{row.modality.slice(0, 3)}</span>
+                      <span style={{ background: '#f1f5f9', color: '#0F52BA', padding: '4px 8px', borderRadius: '6px', fontSize: '9px', marginRight: '10px', fontWeight: 900 }}>{row.modality.slice(0, 3)}</span>
                       {row.modality}
                     </td>
                     <td style={{ padding: '15px', fontSize: '11px', fontWeight: 900, color: '#475569', textAlign: 'center' }}>{row.count}</td>

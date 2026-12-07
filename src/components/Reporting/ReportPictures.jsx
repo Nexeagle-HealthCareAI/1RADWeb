@@ -9,7 +9,7 @@ import PictureMarks from './PictureMarks';
  * The pictures the doctor kept in the viewer, each with a caption and a
  * switch for whether it prints. Changes are saved as they are made.
  */
-const C = { ink: '#111827', muted: '#4B5563', line: '#E5E7EB', lineStrong: '#D1D5DB', primary: '#3730A3', primarySoft: '#EEF2FF', ok: '#166534', okSoft: '#DCFCE7', due: '#9A3412' };
+const C = { ink: '#111827', muted: '#4B5563', line: '#E5E7EB', lineStrong: '#D1D5DB', primary: '#0F52BA', primarySoft: '#EDF3FC', ok: '#166534', okSoft: '#DCFCE7', due: '#9A3412' };
 
 function Thumb({ id, small = false, marksJson = null }) {
   const [src, setSrc] = React.useState(null);   // null = loading, '' = could not be read

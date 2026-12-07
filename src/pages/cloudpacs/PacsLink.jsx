@@ -32,7 +32,7 @@ const sexLetter = (g) => { const s = String(g || '').trim().toUpperCase(); retur
 const who = (p) => [titleCase(p.name), [p.age, sexLetter(p.sex)].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 
 const tagStyle = (ink, bg) => ({ flex: 'none', fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '4px 10px', color: ink, background: bg, whiteSpace: 'nowrap' });
-const TAG = { best: ['#166534', '#DCFCE7'], grey: ['#4B5563', '#F3F4F6'], blue: ['#3730A3', '#EEF2FF'], orange: ['#9A3412', '#FFEDD5'] };
+const TAG = { best: ['#166534', '#DCFCE7'], grey: ['#4B5563', '#F3F4F6'], blue: ['#0F52BA', '#EDF3FC'], orange: ['#9A3412', '#FFEDD5'] };
 
 function Choice({ on, onPick, title, sub, tag, tone, children }) {
   return (
@@ -312,9 +312,9 @@ export default function PacsLink({ pacsOnly, items, fromUpload, studies, uploads
           ) : (
             <>
               {patient && !searching ? (
-                <div role="status" data-testid="link-patient" style={{ background: C.primarySoft || '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: 12, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <div role="status" data-testid="link-patient" style={{ background: C.primarySoft || '#EDF3FC', border: '1px solid #BCD2F2', borderRadius: 12, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 220 }}>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: '#1E1B4B' }}>Patient: {who(patient)}</div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: '#0B3F91' }}>Patient: {who(patient)}</div>
                     <div style={{ fontSize: 13, color: C.primary }}>{[patient.code ? `ID ${patient.code}` : '', patient.mobile || ''].filter(Boolean).join(' · ') || 'From your patient list'}</div>
                   </div>
                   <button type="button" onClick={() => { setSearching(true); setPatient(null); setChoice(null); }} style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid #A5B4FC', background: 'white', color: C.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Not this person, search</button>
@@ -394,7 +394,7 @@ export default function PacsLink({ pacsOnly, items, fromUpload, studies, uploads
                   <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{choice === 'new' ? (titleCase(newP.name) || 'New patient') : titleCase(patient?.name || '')}</span>
                   <span style={{ display: 'block', fontSize: 13, color: C.muted }}>{pickedVisit ? pickedVisit.test : [study ? MOD[modKey(study.modality)].name : '', study?.studyDescription ? titleCase(study.studyDescription) : ''].filter(Boolean).join(' ')}</span>
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: C.primary, border: '1px solid #C7D2FE', borderRadius: 6, padding: '2px 6px' }}>{pacsOnly ? 'To report' : 'Uploaded'}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: C.primary, border: '1px solid #BCD2F2', borderRadius: 6, padding: '2px 6px' }}>{pacsOnly ? 'To report' : 'Uploaded'}</span>
               </div>
             )}
           </div>
