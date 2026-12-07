@@ -475,10 +475,7 @@ export default function LoginPage() {
 
               {!codeSent ? (
                 <div className="lg-field">
-                  <div className="lg-label-row">
-                    <label className="lg-label" htmlFor="lg-pw">{t('lg.password')}</label>
-                    <Link to="/forgot-password" className="lg-link">{t('lg.forgot')}</Link>
-                  </div>
+                  <label className="lg-label" htmlFor="lg-pw">{t('lg.password')}</label>
                   <div className="lg-pw">
                     <input id="lg-pw" type={showPassword ? 'text' : 'password'} className="lg-input" value={password}
                       onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
@@ -486,6 +483,7 @@ export default function LoginPage() {
                       {showPassword ? t('lg.hide') : t('lg.show')}
                     </button>
                   </div>
+                  <p className="lg-under"><Link to="/forgot-password" className="lg-link">{t('lg.forgot')}</Link></p>
                 </div>
               ) : (
                 <div className="lg-field" data-testid="login-code">
