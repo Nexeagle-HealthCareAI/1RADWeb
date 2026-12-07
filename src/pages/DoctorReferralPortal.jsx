@@ -9,6 +9,7 @@
 //  thank-you. Premium, works on mobile + web.
 // ════════════════════════════════════════════════════════════════════════════
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { withShareOff } from '../utils/shareOff';
 import { useParams, useSearchParams } from 'react-router-dom';
 import apiClient from '../api/apiClient';
 import useHomeScreenInstall from '../hooks/useHomeScreenInstall';
@@ -832,7 +833,7 @@ function BookingPanel({ id, token, centreName }) {
   const [loaded, setLoaded] = useState(false);
   const [openForm, setOpenForm] = useState(false);
   const [openHistory, setOpenHistory] = useState(false);
-  const blank = { patientName: '', mobile: '', age: '', gender: '', service: '', preferredDate: '', notes: '' };
+  const blank = { patientName: '', mobile: '', age: '', gender: '', service: '', preferredDate: '', notes: '', shareOff: '' };
   const [form, setForm] = useState(blank);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -898,7 +899,7 @@ function BookingPanel({ id, token, centreName }) {
         modality: form.service ? form.service.split(' — ')[0] : null,
         serviceName: form.service ? form.service.split(' — ')[1] : null,
         preferredDate: form.preferredDate || null,
-        notes: form.notes.trim() || null,
+        notes: withShareOff(form.notes.trim(), form.shareOff) || null,
       }, auth);
       setSaved(true);
       load();
@@ -992,6 +993,17 @@ function BookingPanel({ id, token, centreName }) {
                   <div className="nxpf-field">
                     <label>Notes (optional)</label>
                     <textarea className="nxpf-input" rows={2} placeholder="Anything the front desk should know" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
+                  </div>
+                  <div className="nxpf-field">
+                    <label htmlFor="nxpf-shareoff">Discount for this patient, from your share (optional)</label>
+                    <input id="nxpf-shareoff" className="nxpf-input" inputMode="numeric" placeholder="₹ amount, for example 100" value={form.shareOff} data-testid="portal-shareoff"
+                      onChange={e => setForm(f => ({ ...f, shareOff: e.target.value.replace(/\D/g, '').slice(0, 6) }))} />
+                    {Number(form.shareOff) > 0 && (
+                      <div className="nxpf-help" style={{ marginTop: 8 }} data-testid="portal-shareoff-note">
+                        ₹{Number(form.shareOff).toLocaleString('en-IN')} will come off your share on this patient and off the patient's bill.
+                        If it is more than your share on this test, you get nothing on this patient and the centre has to agree to give the rest.
+                      </div>
+                    )}
                   </div>
                   {err && <div className="nxpf-err">⚠ {err}</div>}
                 </>

@@ -58,8 +58,10 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
   // Fresh form each time a bill is opened: one cash part for what is due.
   React.useEffect(() => {
     if (!open || !bill) return;
-    setOff((Number(bill.centreDiscount) || 0) + (canSender ? (Number(bill.referrerDiscount) || 0) : 0));
-    setWho(canSender && (Number(bill.referrerDiscount) || 0) > 0 ? 'sender' : 'centre');
+    // What the sender asked to give when booking is filled in, for the desk to keep or change.
+    const asked = canSender && !(Number(bill.referrerDiscount) > 0) && !(Number(bill.paidAmount) > 0) ? Math.min(Number(sender.asked) || 0, Number(bill.grossAmount) || 0) : 0;
+    setOff((Number(bill.centreDiscount) || 0) + (canSender ? (Number(bill.referrerDiscount) || 0) : 0) + asked);
+    setWho(canSender && ((Number(bill.referrerDiscount) || 0) > 0 || asked > 0) ? 'sender' : 'centre');
     setReasonKey(''); setReasonText(''); setGave(''); setKeepAdvance(false); setErr('');
     setParts([{ mode: 'CASH', amount: String(balanceOf(bill)), ref: '' }]);
     key.current = newKey();

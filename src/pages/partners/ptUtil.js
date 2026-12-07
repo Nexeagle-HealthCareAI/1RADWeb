@@ -64,3 +64,21 @@ export function currentFy(now = new Date()) {
 }
 
 export const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Commission rows added up by month, newest first: patients, share earned, paid, still owed. */
+export function monthTotals(rows) {
+  const by = new Map();
+  for (const r of rows || []) {
+    const day = String(r.serviceDate || r.createdAt || '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(day)) continue;
+    const st = String(r.status || '').toUpperCase();
+    if (st === 'CANCELLED' || st === 'VOID') continue;
+    const m = by.get(day) || { key: day, patients: 0, earned: 0, paid: 0, owed: 0 };
+    const amt = Number(r.amount) || 0;
+    if (amt > 0) m.patients += 1;
+    m.earned += amt;
+    if (st === 'PAID') m.paid += amt; else m.owed += amt;
+    by.set(day, m);
+  }
+  return [...by.values()].map(m => ({ ...m, earned: Math.round(m.earned), paid: Math.round(m.paid), owed: Math.round(m.owed) })).sort((a, b) => (a.key < b.key ? 1 : -1));
+}

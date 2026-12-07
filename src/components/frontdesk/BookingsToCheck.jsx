@@ -3,6 +3,7 @@ import apiClient from '../../api/apiClient';
 import { t } from '../../i18n';
 import { findDuplicateCandidates } from '../../db/repos/patientsRepo';
 import { digits, bareName, lineFrom, patientBody, visitBody, rupees, testFor, needsLook } from './newVisitRules';
+import { shareOffIn, notesWithoutShareOff } from '../../utils/shareOff';
 import './frontDesk.css';
 
 // Bookings a doctor (or a person who brings patients) sent from their own board.
@@ -111,6 +112,8 @@ export default function BookingsToCheck({ open, onClose, onChange, onBooked, onC
                 const row = testFor(r, serviceRegistry);
                 const why = r.status === 'PENDING' ? needsLook(r, serviceRegistry, referrers, doctors, today) : '';
                 const test = [r.serviceName || r.modality, row ? rupees(row.amount) : ''].filter(Boolean).join(' ');
+                const off = shareOffIn(r.notes);
+                const plain = notesWithoutShareOff(r.notes);
                 return (
                   <article className="bc-card" key={r.id} data-testid="bc-card">
                     <div className="bc-what">
@@ -118,7 +121,8 @@ export default function BookingsToCheck({ open, onClose, onChange, onBooked, onC
                       <div className="bc-name">{[r.patientName, r.age, r.gender ? String(r.gender).toLowerCase() : ''].filter(Boolean).join(', ')}</div>
                       <div>{[r.mobile || t('bc.noMobile'), test || t('bc.noTest'), dayWord(r.preferredDate)].join('. ')}.</div>
                       {row && Number(row.referralCutValue) > 0 && r.referrerName && <div className="fd-quiet fd-small">{t('bc.share', { amount: rupees(row.referralCutValue), name: r.referrerName })}</div>}
-                      {r.notes && <div className="fd-quiet fd-small">{t('bc.note', { text: r.notes })}</div>}
+                      {off > 0 && <div className="bc-off" data-testid="bc-off">{t('bc.off', { name: r.referrerName || t('bc.someone'), amount: rupees(off) })}{row ? ` ${t('bc.offPays', { amount: rupees(Math.max(0, Number(row.amount) - off)) })}` : ''}</div>}
+                      {plain && <div className="fd-quiet fd-small">{t('bc.note', { text: plain })}</div>}
                       {r.status === 'DECLINED' && <div className="fd-bad fd-small">{t('bc.saidNo')}{r.declineReason ? `: ${r.declineReason}` : ''}</div>}
                       {r.status === 'SCHEDULED' && <div className="fd-paid fd-small">{t('bc.accepted')}</div>}
                       {why && !said[r.id] && <div className="bc-why" data-testid="bc-why">{t(why)}</div>}

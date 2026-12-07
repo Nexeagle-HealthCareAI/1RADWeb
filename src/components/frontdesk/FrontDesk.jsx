@@ -9,6 +9,7 @@ import CollectSheet from '../../pages/money/CollectSheet';
 import { formatToken } from '../../utils/tokenFormat';
 import { getServiceLines } from '../../utils/appointmentServices';
 import { STAGES, stageOf, countStages, moneyOf, nextStep, minutesSince, waitText, sexWord, rupees } from './frontDeskRules';
+import { shareOffIn } from '../../utils/shareOff';
 import './frontDesk.css';
 
 // The front desk: the day's list with one next step on each row, and a panel for
@@ -73,7 +74,7 @@ export default function FrontDesk({
     const name = String(app.referredBy || '').trim();
     if (!name || name.toLowerCase() === 'self') return null;
     const share = getServiceLines(app).reduce((s, l) => s + (Number(l.referralCutValue) || 0), 0);
-    return share > 0 ? { name, share } : null;
+    return share > 0 ? { name, share, asked: shareOffIn(app.notes) } : null;
   };
   const take = (app, bill) => { if (bill) setCollect({ bill, sender: senderOf(app) }); else onDetails(app); };
   const afterPay = (res) => {
@@ -145,6 +146,7 @@ export default function FrontDesk({
           {f.money.kind === 'part' && <div className="fd-quiet fd-small">{t('fd.partPaid', { paid: rupees(f.money.paid) })}</div>}
           {f.money.kind === 'noBill' && !cancelled && <div className="fd-quiet fd-small">{t('fd.noBillYet')}</div>}
           <div className="fd-quiet fd-small">{self ? t('fd.self') : t('fd.sentBy', { name: open.referredBy })}{!self && share > 0 ? ` ${t('fd.share', { amount: rupees(share) })}` : ''}</div>
+          {!self && shareOffIn(open.notes) > 0 && f.money.kind !== 'paid' && <div className="fd-asked" data-testid="fd-asked">{t('fd.asked', { name: open.referredBy, amount: rupees(shareOffIn(open.notes)) })}</div>}
           {open.doctor && <div className="fd-quiet fd-small">{t('fd.reportBy', { name: open.doctor })}</div>}
         </div>
 

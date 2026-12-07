@@ -116,3 +116,5 @@
 .fd-btn-bad { background: #fff; color: var(--bad); border-color: var(--bad); }
 .fd-btn:disabled { opacity: .55; cursor: default; }
 @media (max-width: 860px) { .fd-veil { padding: 0; } .fd.fd-sheet { border-radius: 0; min-height: 100dvh; padding: 16px; } }
+.bc-off, .fd-asked { font-weight: 600; color: var(--ink); }
+.fd-asked { font-size: 15px; padding: 8px 10px; background: #fdf3e4; border: 1px solid #ecd2a8; border-radius: 8px; }

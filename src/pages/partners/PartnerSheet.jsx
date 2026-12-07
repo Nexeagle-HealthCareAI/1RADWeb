@@ -9,7 +9,7 @@ import PayoutSheet from './PayoutSheet';
 import ChangeHistory from '../../components/saral/ChangeHistory';
 import PartnerFormSheet from './PartnerFormSheet';
 import { ApprovalSheet, ConfirmSheet, ManualAmountSheet, MergeSheet } from './PartnerActions';
-import { currentFy, longDate, mobileDigits, patientOwes, rowState, shortDate } from './ptUtil';
+import { currentFy, longDate, mobileDigits, monthTotals, patientOwes, rowState, shortDate } from './ptUtil';
 import { printStatement } from './statement';
 import { csvCell, csvNumber, downloadCsv } from '../../utils/csv';
 
@@ -183,6 +183,7 @@ export default function PartnerSheet({ partner: initial, roster, linkStatus, sta
             </div>
           )}
 
+          <More label={t('ps.months')}><MonthByMonth id={id} ver={ver} /></More>
           {isFinance && <More label={t('ps.recentPaid')}><RecentPaid id={id} ver={ver} onUndo={(row) => setApprove({ kind: 'unpay', row })} /></More>}
 
           {isFinance && (
@@ -327,6 +328,42 @@ function Box({ label, value, sub, tone }) {
       <div style={{ fontSize: 15, fontWeight: 700 }}>{label}</div>
       <div style={{ fontSize: 24, fontWeight: 800, color: tone === 'muted' ? C.ink : fg }}>{value}</div>
       {sub && <div style={{ fontSize: 14 }}>{sub}</div>}
+    </div>
+  );
+}
+
+/** The last six months for one partner: patients sent, share earned, paid and still owed. */
+function MonthByMonth({ id, ver }) {
+  const [rows, setRows] = React.useState(null);
+  React.useEffect(() => {
+    let alive = true;
+    const d = new Date(); d.setMonth(d.getMonth() - 5); d.setDate(1);
+    apiClient.get('/referrers/commissions', { params: { referrerId: id, startDate: d.toISOString().slice(0, 10) }, suppressErrorToast: true })
+      .then(r => { if (alive) setRows(Array.isArray(r.data) ? r.data : []); })
+      .catch(() => { if (alive) setRows([]); });
+    return () => { alive = false; };
+  }, [id, ver]);
+  if (rows === null) return <Note>{t('ps.loading')}</Note>;
+  const months = monthTotals(rows);
+  if (!months.length) return <Note>{t('ps.monthsNone')}</Note>;
+  const cell = { padding: '8px 10px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <table data-testid="pt-months" style={{ width: '100%', minWidth: 380, borderCollapse: 'collapse', fontSize: 15 }}>
+        <thead><tr style={{ color: C.muted, fontSize: 14 }}>
+          <th style={{ ...cell, textAlign: 'left', fontWeight: 600 }}>{t('ps.m.month')}</th><th style={{ ...cell, fontWeight: 600 }}>{t('ps.m.patients')}</th>
+          <th style={{ ...cell, fontWeight: 600 }}>{t('ps.m.earned')}</th><th style={{ ...cell, fontWeight: 600 }}>{t('ps.m.paid')}</th><th style={{ ...cell, fontWeight: 600 }}>{t('ps.m.owed')}</th>
+        </tr></thead>
+        <tbody>
+          {months.map(m => (
+            <tr key={m.key} style={{ borderTop: `1px solid ${C.line}` }}>
+              <td style={{ ...cell, textAlign: 'left', fontWeight: 700 }}>{new Date(`${m.key}-15T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</td>
+              <td style={cell}>{m.patients}</td><td style={cell}>{inr(m.earned)}</td><td style={cell}>{inr(m.paid)}</td>
+              <td style={{ ...cell, fontWeight: 800 }}>{m.owed > 0 ? inr(m.owed) : t('ps.m.nothing')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

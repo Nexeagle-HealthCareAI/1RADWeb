@@ -3,6 +3,7 @@
 // native speaker check before a wide roll-out.
 
 export const en = {
+  "ps.months": "Month by month", "ps.monthsNone": "Nothing in the last six months.", "ps.m.month": "Month", "ps.m.patients": "Patients", "ps.m.earned": "Share earned", "ps.m.paid": "Paid", "ps.m.owed": "Owed", "ps.m.nothing": "Nothing",
   'pt.tReadySubBilled': 'Partners: {n} · {amount} of it on bills patients still owe', 'pt.tNoBill': 'No bill yet', 'pt.tNoBillSub': 'Can be paid once the bill is made',
   'pt.noBill': 'No bill yet {amount}', 'pt.patientOwes': '{amount} on unpaid bills', 'pt.patientOwesRow': 'Patient owes',
   'pt.title': 'Partners & payouts', 'pt.sub': 'Who is owed what, paying them, and their portal link',
@@ -75,6 +76,7 @@ export const en = {
 };
 
 export const hi = {
+  "ps.months": "महीने दर महीने", "ps.monthsNone": "पिछले छह महीनों में कुछ नहीं।", "ps.m.month": "महीना", "ps.m.patients": "मरीज़", "ps.m.earned": "हिस्सा बना", "ps.m.paid": "दिया गया", "ps.m.owed": "बाकी", "ps.m.nothing": "कुछ नहीं",
   'pt.tReadySubBilled': 'पार्टनर: {n} · इसमें {amount} उन बिलों पर जिनका पैसा मरीज़ पर बाकी है', 'pt.tNoBill': 'अभी बिल नहीं बना', 'pt.tNoBillSub': 'बिल बनते ही दिया जा सकता है',
   'pt.noBill': 'बिल नहीं बना {amount}', 'pt.patientOwes': 'बकाया बिलों पर {amount}', 'pt.patientOwesRow': 'मरीज़ पर बाकी',
   'pt.title': 'पार्टनर और भुगतान', 'pt.sub': 'किसे कितना देना है, भुगतान, और उनका पोर्टल लिंक',
@@ -147,6 +149,7 @@ export const hi = {
 };
 
 export const bn = {
+  "ps.months": "মাস অনুযায়ী", "ps.monthsNone": "গত ছয় মাসে কিছু নেই।", "ps.m.month": "মাস", "ps.m.patients": "রোগী", "ps.m.earned": "ভাগ হয়েছে", "ps.m.paid": "দেওয়া হয়েছে", "ps.m.owed": "বাকি", "ps.m.nothing": "কিছু নয়",
   'pt.tReadySubBilled': 'পার্টনার: {n} · এর মধ্যে {amount} এমন বিলে যার টাকা রোগীর বাকি', 'pt.tNoBill': 'এখনও বিল হয়নি', 'pt.tNoBillSub': 'বিল হলেই দেওয়া যাবে',
   'pt.noBill': 'বিল হয়নি {amount}', 'pt.patientOwes': 'বাকি বিলে {amount}', 'pt.patientOwesRow': 'রোগীর বাকি',
   'pt.title': 'পার্টনার ও পেমেন্ট', 'pt.sub': 'কাকে কত দিতে হবে, পেমেন্ট, আর তাঁদের পোর্টাল লিংক',
