@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stageOf, countStages, billBalance, moneyOf, nextStep, minutesSince, waitText } from './frontDeskRules';
+import { stageOf, countStages, billBalance, moneyOf, nextStep, minutesSince, waitText, groupOf, groupRows } from './frontDeskRules';
 
 describe('where a visit is', () => {
   it('groups the server states into six places', () => {
@@ -53,5 +53,34 @@ describe('the one next step', () => {
     // no zone on the time means UTC, as the server sends it
     expect(minutesSince('2026-12-07T09:48:00.4776466', now)).toBe(11);
     expect(minutesSince('2026-12-07T15:18:00+05:30', now)).toBe(12);
+  });
+});
+
+describe('the list in groups', () => {
+  it('puts a visit in the group that says what the desk should do', () => {
+    expect(groupOf({ status: 'confirmed' }, 'pay')).toBe('needs');
+    expect(groupOf({ status: 'reported' }, 'give')).toBe('needs');
+    expect(groupOf({ status: 'scheduled' }, 'arrive')).toBe('coming');
+    expect(groupOf({ status: 'scheduled' }, null)).toBe('coming');
+    expect(groupOf({ status: 'confirmed' }, null)).toBe('busy');
+    expect(groupOf({ status: 'scanned' }, null)).toBe('busy');
+    expect(groupOf({ status: 'delivered' }, null)).toBe('done');
+    expect(groupOf({ status: 'cancelled' }, null)).toBe('done');
+  });
+  it('orders each group: urgent first then longest wait; coming by booked time', () => {
+    const rows = [
+      { appointmentId: 'late', status: 'confirmed', arrivedAt: '2026-12-07T09:10:00Z', priority: 'ROUTINE' },
+      { appointmentId: 'early', status: 'confirmed', arrivedAt: '2026-12-07T08:40:00Z', priority: 'ROUTINE' },
+      { appointmentId: 'urgent', status: 'reported', arrivedAt: '2026-12-07T09:30:00Z', priority: 'URGENT' },
+      { appointmentId: 'stat', status: 'confirmed', arrivedAt: '2026-12-07T09:50:00Z', priority: 'STAT' },
+      { appointmentId: 'noon', status: 'scheduled', dateTime: '2026-12-07T12:15:00Z' },
+      { appointmentId: 'eleven', status: 'scheduled', dateTime: '2026-12-07T11:00:00Z' },
+      { appointmentId: 'with', status: 'confirmed', arrivedAt: '2026-12-07T09:00:00Z' },
+      { appointmentId: 'gone', status: 'delivered' },
+    ];
+    const step = { late: 'pay', early: 'pay', urgent: 'give', stat: 'pay', noon: 'arrive', eleven: 'arrive' };
+    const out = groupRows(rows, (a) => step[a.appointmentId] || null);
+    expect(out.map((r) => r.app.appointmentId)).toEqual(['stat', 'urgent', 'early', 'late', 'eleven', 'noon', 'with', 'gone']);
+    expect(out.map((r) => r.group)).toEqual(['needs', 'needs', 'needs', 'needs', 'coming', 'coming', 'busy', 'done']);
   });
 });

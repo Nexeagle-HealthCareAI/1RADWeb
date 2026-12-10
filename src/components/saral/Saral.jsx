@@ -106,10 +106,10 @@ export function Sheet({ open, onClose, title, children, footer, wide }) {
       display: 'flex', alignItems: phone ? 'flex-end' : 'center', justifyContent: 'center', fontFamily: FONT }}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}
         style={{ background: C.ground, width: phone ? '100%' : (wide ? 720 : 520), maxWidth: '100%',
-          maxHeight: phone ? '94vh' : '90vh', borderRadius: phone ? '22px 22px 0 0' : 22, display: 'flex', flexDirection: 'column',
-          outline: 'none', boxShadow: '0 20px 60px rgba(0,0,0,0.25)', overflow: 'hidden' }}>
+          maxHeight: phone ? '94vh' : '90vh', borderRadius: phone ? '10px 10px 0 0' : 10, display: 'flex', flexDirection: 'column',
+          outline: 'none', boxShadow: '0 18px 48px rgba(22,33,43,0.35)', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', background: 'white', borderBottom: `1px solid ${C.line}` }}>
-          <div style={{ flex: 1, fontSize: 21, fontWeight: 800, color: C.ink }}>{title}</div>
+          <div style={{ flex: 1, fontSize: 22, fontWeight: 600, color: C.ink }}>{title}</div>
           <button type="button" onClick={onClose} aria-label="Close"
             style={{ width: 44, height: 44, borderRadius: 12, border: 'none', background: '#F3F4F6', color: C.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <Icon name="close" />

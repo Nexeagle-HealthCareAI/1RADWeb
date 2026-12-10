@@ -21,6 +21,8 @@ const MODES = ['CASH', 'UPI', 'CARD', 'BANK'];
 const modeWord = (m) => t(`mn.pay.${m.toLowerCase()}`);
 const REASONS = ['senior', 'staff', 'regular', 'camp', 'doctor', 'other'];
 const PCTS = [0, 5, 10, 15, 20];
+const field = { ...fieldStyle, borderRadius: 8 };
+const chip = { borderRadius: 8 };
 const num = (v) => Math.max(0, Math.round((Number(String(v).replace(/[^\d.]/g, '')) || 0) * 100) / 100);
 
 export default function CollectSheet({ open, bill, role, settings, sender, onClose, onDone }) {
@@ -132,7 +134,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
     } catch (e) { setErr(apiError(e) || t('mn.fix.failed')); } finally { setBusy(false); }
   };
 
-  const lab = { fontSize: 13, fontWeight: 800, letterSpacing: 1, color: C.faint, textTransform: 'uppercase' };
+  const lab = { fontSize: 14, fontWeight: 600, color: C.muted };
   const pctOf = gross > 0 ? Math.round((off / gross) * 1000) / 10 : 0;
 
   return (
@@ -152,42 +154,43 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
           )}
         </div>
       )}>
-      <div style={{ display: 'grid', gap: 16 }}>
-        {/* Who and what */}
-        <div style={{ background: 'white', borderRadius: 16, padding: '12px 14px', border: `1px solid ${C.line}` }}>
-          <div style={{ fontSize: 19, fontWeight: 800 }}>{bill.patientName}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+        {/* Who and what: on the right when there is room */}
+        <div style={{ order: 2, flex: '1 1 260px', maxWidth: 340, background: 'white', borderRadius: 10, padding: 16, border: `1px solid ${C.line}` }}>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>{bill.patientName}</div>
           {(bill.items || []).map((it, i) => (
             <div key={i} style={{ display: 'flex', fontSize: 15, color: C.muted, padding: '2px 0' }}>
               <span style={{ flex: 1 }}>{it.description}{it.isFree ? ` · ${t('mn.tag.free')}` : ''}</span><span>{inr(it.amount * (it.quantity || 1))}</span>
             </div>
           ))}
-          <div style={{ display: 'flex', marginTop: 6, fontSize: 16, fontWeight: 800 }}>
+          <div style={{ display: 'flex', marginTop: 6, fontSize: 16, fontWeight: 700 }}>
             <span style={{ flex: 1 }}>{t('mn.bill.total')}</span><span>{inr(total)}</span>
           </div>
           {hasMoney && <div style={{ display: 'flex', fontSize: 15, color: C.ok, fontWeight: 700 }}><span style={{ flex: 1 }}>{t('mn.bill.paid')}</span><span>{inr(paid)}</span></div>}
-          <div style={{ display: 'flex', fontSize: 17, fontWeight: 800, color: C.due }}><span style={{ flex: 1 }}>{t('mn.bill.left')}</span><span>{inr(due)}</span></div>
+          <div style={{ display: 'flex', alignItems: 'baseline', fontSize: 17, fontWeight: 700, color: C.due, marginTop: 4 }}><span style={{ flex: 1 }}>{t('mn.bill.left')}</span><span style={{ fontSize: 28 }}>{inr(due)}</span></div>
         </div>
 
+        <div style={{ order: 1, flex: '999 1 360px', minWidth: 0, display: 'grid', gap: 16 }}>
         {/* Discount (not after money was taken: that is a correction) */}
         {!hasMoney && gross > 0 && (
           <div style={{ display: 'grid', gap: 8 }}>
             <div style={lab}>{t('mn.pay.discount')}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {PCTS.map(p => (
-                <Chip key={p} on={Math.abs(pctOf - p) < 0.05} onClick={() => setDisc(Math.round(gross * p) / 100)}>
+                <Chip style={chip} key={p} on={Math.abs(pctOf - p) < 0.05} onClick={() => setDisc(Math.round(gross * p) / 100)}>
                   {p === 0 ? t('mn.pay.none') : `${p}%`}
                 </Chip>
               ))}
               <input inputMode="decimal" aria-label={t('mn.pay.rupees')} placeholder={t('mn.pay.rupees')}
                 value={off ? String(off) : ''} onChange={e => setDisc(Math.min(gross, num(e.target.value)))} data-testid="pay-off"
-                style={{ ...fieldStyle, width: 130, height: 44 }} />
+                style={{ ...field, width: 130, height: 44 }} />
             </div>
             {canSender && off > 0 && (
               <div style={{ display: 'grid', gap: 8 }} data-testid="pay-who">
                 <div style={lab}>{t('mn.pay.who')}</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Chip on={who === 'centre'} onClick={() => setWho('centre')}>{t('mn.pay.who.centre')}</Chip>
-                  <Chip on={who === 'sender'} onClick={() => setWho('sender')}>{t('mn.pay.who.sender', { name: sender.name })}</Chip>
+                  <Chip style={chip} on={who === 'centre'} onClick={() => setWho('centre')}>{t('mn.pay.who.centre')}</Chip>
+                  <Chip style={chip} on={who === 'sender'} onClick={() => setWho('sender')}>{t('mn.pay.who.sender', { name: sender.name })}</Chip>
                 </div>
                 {who === 'sender' && (
                   <div style={{ fontSize: 15, color: C.muted }} data-testid="pay-who-line">
@@ -204,11 +207,11 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
               <>
                 <div style={lab}>{t('mn.pay.why')}</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {REASONS.map(r => <Chip key={r} on={reasonKey === r} onClick={() => setReasonKey(r)}>{t(`mn.pay.r.${r}`)}</Chip>)}
+                  {REASONS.map(r => <Chip style={chip} key={r} on={reasonKey === r} onClick={() => setReasonKey(r)}>{t(`mn.pay.r.${r}`)}</Chip>)}
                 </div>
                 {reasonKey === 'other' && (
                   <input aria-label={t('mn.pay.otherReason')} placeholder={t('mn.pay.otherReason')} value={reasonText}
-                    onChange={e => setReasonText(e.target.value.slice(0, 200))} style={fieldStyle} />
+                    onChange={e => setReasonText(e.target.value.slice(0, 200))} style={field} />
                 )}
               </>
             )}
@@ -220,13 +223,13 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
           <div style={{ display: 'grid', gap: 10 }}>
             <div style={lab}>{t('mn.pay.with')}</div>
             {parts.map((p, i) => (
-              <div key={i} style={{ background: 'white', border: `1px solid ${C.line}`, borderRadius: 14, padding: 10, display: 'grid', gap: 8 }}>
+              <div key={i} style={{ background: 'white', border: `1px solid ${C.line}`, borderRadius: 10, padding: 12, display: 'grid', gap: 8 }}>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  {MODES.map(m => <Chip key={m} on={p.mode === m} onClick={() => setPart(i, { mode: m })} style={{ minHeight: 40 }}>{modeWord(m)}</Chip>)}
+                  {MODES.map(m => <Chip style={chip} key={m} on={p.mode === m} onClick={() => setPart(i, { mode: m })} style={chip}>{modeWord(m)}</Chip>)}
                   <span style={{ flex: 1 }} />
                   <input inputMode="decimal" aria-label={`${modeWord(p.mode)} ₹`} value={p.amount}
                     onChange={e => setPart(i, { amount: e.target.value.replace(/[^\d.]/g, '') })}
-                    style={{ ...fieldStyle, width: 130, height: 44, fontWeight: 800, textAlign: 'right' }} />
+                    style={{ ...field, width: 130, height: 44, fontWeight: 700, textAlign: 'right' }} />
                   {parts.length > 1 && (
                     <button type="button" onClick={() => removePart(i)} aria-label={t('mn.pay.remove')}
                       style={{ width: 40, height: 40, borderRadius: 10, border: `1.5px solid ${C.lineStrong}`, background: 'white', cursor: 'pointer', fontSize: 18 }}>×</button>
@@ -234,7 +237,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
                 </div>
                 {p.mode !== 'CASH' && (
                   <input aria-label={t('mn.pay.ref')} placeholder={t('mn.pay.ref')} value={p.ref}
-                    onChange={e => setPart(i, { ref: e.target.value.slice(0, 60) })} style={{ ...fieldStyle, height: 44 }} />
+                    onChange={e => setPart(i, { ref: e.target.value.slice(0, 60) })} style={{ ...field, height: 44 }} />
                 )}
               </div>
             ))}
@@ -244,7 +247,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <label style={{ fontSize: 15, fontWeight: 700 }} htmlFor="mn-gave">{t('mn.pay.gave')}</label>
                 <input id="mn-gave" inputMode="decimal" value={gave} onChange={e => setGave(e.target.value.replace(/[^\d.]/g, ''))}
-                  style={{ ...fieldStyle, width: 130, height: 44 }} />
+                  style={{ ...field, width: 130, height: 44 }} />
                 {change > 0 && !keepAdvance && <strong style={{ color: C.due, fontSize: 17 }}>{t('mn.pay.change', { amount: inr(change) })}</strong>}
                 {change > 0 && (
                   <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 15 }}>
@@ -261,6 +264,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
             </div>
           </div>
         )}
+        </div>
       </div>
     </Sheet>
   );

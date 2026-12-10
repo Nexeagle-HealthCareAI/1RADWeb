@@ -118,3 +118,16 @@
 @media (max-width: 860px) { .fd-veil { padding: 0; } .fd.fd-sheet { border-radius: 0; min-height: 100dvh; padding: 16px; } }
 .bc-off, .fd-asked { font-weight: 600; color: var(--ink); }
 .fd-asked { font-size: 15px; padding: 8px 10px; background: #fdf3e4; border: 1px solid #ecd2a8; border-radius: 8px; }
+
+/* Today's list in groups: who needs the desk now comes first */
+.fd-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 20px 14px 8px; border-top: 1px solid var(--soft); background: #fff; cursor: default; }
+.fd-head + .fd-group { border-top: 0; padding-top: 14px; }
+.fd-group b { font-size: 18px; font-weight: 600; }
+.fd-group i { font-style: normal; font-weight: 700; color: var(--quiet); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.fd-group small { font-size: 14px; color: var(--quiet); }
+
+/* A soft change on hover and press, and none for people who turn motion off */
+.fd-btn, .fd-link, .fd-in, .fd-row, .fd-seg button, .fd-stages button { transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.fd-btn:hover { filter: brightness(.94); }
+.fd-btn:active { filter: brightness(.88); }
+@media (prefers-reduced-motion: reduce) { .fd-btn, .fd-link, .fd-in, .fd-row, .fd-seg button, .fd-stages button { transition: none; } }

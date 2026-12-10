@@ -52,6 +52,36 @@ export function nextStep(app, money, isToday) {
   return null;
 }
 
+// The list on today's day is read in four groups, so the desk sees first what needs a person.
+export const GROUPS = ['needs', 'coming', 'busy', 'done'];
+export function groupOf(app, step) {
+  if (step === 'pay' || step === 'give') return 'needs';
+  const stage = stageOf(app?.status);
+  if (stage === 'notArrived') return 'coming';
+  if (stage === 'waiting' || stage === 'testDone' || stage === 'ready') return 'busy';
+  return 'done';
+}
+// A time from the server with no zone is UTC, as in minutesSince.
+const timeOf = (iso) => {
+  if (!iso) return null;
+  const text = String(iso);
+  const ms = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(text) ? text : `${text}Z`).getTime();
+  return Number.isFinite(ms) ? ms : null;
+};
+const late = (v) => (v == null ? Number.MAX_SAFE_INTEGER : v);
+const urgency = (app) => { const p = lc(app?.priority); return p === 'stat' ? 0 : p === 'urgent' ? 1 : 2; };
+const byArrival = (a, b) => late(timeOf(a.arrivedAt)) - late(timeOf(b.arrivedAt));
+const byBooked = (a, b) => late(timeOf(a.dateTime)) - late(timeOf(b.dateTime));
+/** Rows in group order, each as { app, group }: who needs the desk now (emergency and urgent first, then the longest wait), who is coming, who is with the scanner or doctor, and what is finished. */
+export function groupRows(rows, stepOf) {
+  const buckets = { needs: [], coming: [], busy: [], done: [] };
+  for (const app of rows || []) buckets[groupOf(app, stepOf(app))].push(app);
+  buckets.needs.sort((a, b) => urgency(a) - urgency(b) || byArrival(a, b));
+  buckets.coming.sort(byBooked);
+  buckets.busy.sort(byArrival);
+  return GROUPS.flatMap((g) => buckets[g].map((app) => ({ app, group: g })));
+}
+
 export function minutesSince(iso, now = Date.now()) {
   if (!iso) return null;
   // The server sends these times in UTC without saying so; a time with no zone is read as UTC.

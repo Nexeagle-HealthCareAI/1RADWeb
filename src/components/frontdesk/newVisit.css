@@ -139,3 +139,26 @@
   .nv-seg-3 .nv-seg-b:last-child { border-bottom: 0; }
   .nv-in-mobile { max-width: none; }
 }
+
+/* The new design: a softer row of choices, blue for a chosen test or doctor, a clear shadow under the sheet */
+.nv-sheet { border-radius: 10px; box-shadow: 0 18px 48px rgba(22, 33, 43, .35); }
+.nv-top { padding-bottom: 16px; border-bottom: 1px solid var(--soft); }
+.nv-top h2 { font-size: 22px; font-weight: 600; letter-spacing: 0; }
+.nv-x { min-height: 44px; display: inline-flex; align-items: center; color: #3a4651; }
+.nv-label { margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: #3a4651; }
+.nv-seg { gap: 2px; padding: 3px; border: 0; background: #eef1f4; }
+.nv-seg-b { border: 0; border-radius: 6px; padding: 0 8px; }
+.nv-seg-b:hover { color: var(--ink); }
+.nv-seg-b.is-on { background: var(--ink); color: #fff; }
+.nv-pick { min-height: 44px; border-radius: 8px; }
+.nv-pick:hover { border-color: var(--act); }
+.nv-pick.is-on { background: var(--c-main-soft); border-color: var(--act); color: var(--c-main-dark); }
+.nv-pick.is-on span { color: var(--quiet); }
+.nv-found { padding: 10px 14px; background: var(--c-main-soft); border: 1px solid var(--c-main-ring); border-radius: 8px; }
+.nv-note { border: 1px solid var(--c-main-ring); border-radius: 8px; }
+.nv-error { border: 1px solid #ecc3bf; border-radius: 8px; }
+.nv-total b { font-size: 28px; }
+.nv-btn-go:hover { background: #155530; }
+.nv-btn-line:hover { background: var(--c-main-soft); }
+.nv-btn, .nv-pick, .nv-seg-b, .nv-link, .nv-in { transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease; }
+@media (prefers-reduced-motion: reduce) { .nv-btn, .nv-pick, .nv-seg-b, .nv-link, .nv-in { transition: none; } }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { t } from '../../i18n';
 import useAuth from '../../auth/useAuth';
@@ -8,7 +8,7 @@ import { moneyRole } from '../../pages/money/mnUtil';
 import CollectSheet from '../../pages/money/CollectSheet';
 import { formatToken } from '../../utils/tokenFormat';
 import { getServiceLines } from '../../utils/appointmentServices';
-import { STAGES, stageOf, countStages, moneyOf, nextStep, minutesSince, waitText, sexWord, rupees } from './frontDeskRules';
+import { STAGES, stageOf, countStages, moneyOf, nextStep, minutesSince, waitText, sexWord, rupees, groupRows } from './frontDeskRules';
 import { shareOffIn } from '../../utils/shareOff';
 import './frontDesk.css';
 
@@ -35,6 +35,7 @@ export default function FrontDesk({
   const [collect, setCollect] = useState(null);
   const [notice, setNotice] = useState('');
   const [now, setNow] = useState(() => Date.now());
+  const searchRef = useRef(null);
 
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(id); }, []);
 
@@ -64,10 +65,29 @@ export default function FrontDesk({
 
   const counts = useMemo(() => countStages(rows), [rows]);
   const list = useMemo(() => (stage === 'all' ? rows : rows.filter((r) => stageOf(r.status) === stage)), [rows, stage]);
-  const visible = list.slice(0, shown);
   const open = useMemo(() => rows.find((r) => r.appointmentId === openId) || null, [rows, openId]);
   const lateCount = useMemo(() => (isOverdue ? rows.filter((r) => isOverdue(r.appointmentId)).length : 0), [rows, isOverdue]);
   const isToday = tab === 'TODAY' && filters.date === today;
+  // Today's list is read in groups, starting with who needs the desk now. Any other day, or one stage on its own, stays a plain list.
+  const ordered = useMemo(() => (isToday && stage === 'all'
+    ? groupRows(list, (app) => nextStep(app, moneyOf(app, bills.get(app.appointmentId) || null, paidIds), isToday))
+    : list.map((app) => ({ app, group: null }))), [list, bills, paidIds, isToday, stage]);
+  const visible = ordered.slice(0, shown);
+  const groupCount = useMemo(() => { const n = {}; for (const r of ordered) if (r.group) n[r.group] = (n[r.group] || 0) + 1; return n; }, [ordered]);
+
+  // N opens a new visit and / goes to the search box, unless something is open or a box is being typed in.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || collect) return;
+      const el = e.target;
+      if (el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); onNew?.(); }
+      else if (e.key === '/') { e.preventDefault(); searchRef.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [collect, onNew]);
 
   const facts = (app) => {
     const bill = bills.get(app.appointmentId) || null;
@@ -205,7 +225,7 @@ export default function FrontDesk({
         {notice && <div className="fd-done" role="status" data-testid="fd-notice">{notice}</div>}
 
         <div className="fd-find">
-          <input className="fd-in fd-search" value={search} onChange={(e) => { onSearch(e.target.value); setShown(PAGE); }} placeholder={t('fd.find')} aria-label={t('fd.find')} data-testid="fd-search" />
+          <input ref={searchRef} className="fd-in fd-search" value={search} onChange={(e) => { onSearch(e.target.value); setShown(PAGE); }} placeholder={t('fd.find')} aria-label={t('fd.find')} data-testid="fd-search" />
           <select className="fd-in" value={filters.modality} onChange={(e) => onFilters({ ...filters, modality: e.target.value })} aria-label={t('filter.testType')} data-testid="fd-kind">
             <option value="ALL">{t('ab.allTests')}</option>{modalities.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
@@ -230,14 +250,21 @@ export default function FrontDesk({
                 <span role="columnheader">{t('ab.col.token')}</span><span role="columnheader">{t('ab.col.patient')}</span><span role="columnheader">{t('ab.col.tests')}</span>
                 <span role="columnheader">{t('fd.col.where')}</span><span role="columnheader" className="fd-r">{t('fd.toPay')}</span><span role="columnheader" className="fd-r">{t('fd.col.next')}</span>
               </div>
-              {visible.map((app) => {
+              {visible.map(({ app, group }, i) => {
                 const f = facts(app);
+                const head = group && group !== visible[i - 1]?.group ? (
+                  <div className="fd-group" role="row" data-testid={`fd-group-${group}`}>
+                    <span role="rowheader"><b>{t(`fd.group.${group}`)}</b> <i>{groupCount[group]}</i></span><small>{t(`fd.group.${group}.sub`)}</small>
+                  </div>
+                ) : null;
                 const tok = app.tokenNo ?? app.dailyTokenNumber;
                 const tests = getServiceLines(app).map((l) => l.serviceName).filter(Boolean);
                 const late = isOverdue?.(app.appointmentId);
                 const self = !app.referredBy || String(app.referredBy).trim().toLowerCase() === 'self';
                 return (
-                  <div key={app.appointmentId} role="row" tabIndex={0} data-testid="fd-row"
+                  <Fragment key={app.appointmentId}>
+                  {head}
+                  <div role="row" tabIndex={0} data-testid="fd-row"
                     className={`fd-row${openId === app.appointmentId ? ' is-open' : ''}${f.stage === 'cancelled' ? ' is-cancelled' : ''}`}
                     onClick={() => setOpenId(app.appointmentId)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) setOpenId(app.appointmentId); }}>
                     <span role="cell" className="fd-tok">{tok != null ? formatToken(tok) : <span className="fd-quiet">{t('fd.noTokenShort')}</span>}</span>
@@ -251,12 +278,13 @@ export default function FrontDesk({
                     <span role="cell" className="fd-r fd-money">{moneyCell(f)}</span>
                     <span role="cell" className="fd-r fd-next" onClick={(e) => e.stopPropagation()}>{stepButton(app, f, false)}</span>
                   </div>
+                  </Fragment>
                 );
               })}
             </div>
           )}
         {list.length > shown && <button type="button" className="fd-link fd-more" onClick={() => setShown((n) => n + PAGE)} data-testid="fd-more">{t('fd.showMore', { n: list.length - shown })}</button>}
-        <p className="fd-foot">{t('fd.hint')} {oldListHref && <a className="fd-link fd-quiet" href={oldListHref} data-testid="fd-old">{t('fd.oldList')}</a>}</p>
+        <p className="fd-foot">{t('fd.hint')} {t('fd.keys')} {oldListHref && <a className="fd-link fd-quiet" href={oldListHref} data-testid="fd-old">{t('fd.oldList')}</a>}</p>
       </div>
       {panel}
       <CollectSheet open={!!collect} bill={collect?.bill || null} sender={collect?.sender || null} role={role} settings={settings} centre={activeCenter} onClose={() => setCollect(null)} onDone={afterPay} />
