@@ -131,3 +131,24 @@
 .fd-btn:hover { filter: brightness(.94); }
 .fd-btn:active { filter: brightness(.88); }
 @media (prefers-reduced-motion: reduce) { .fd-btn, .fd-link, .fd-in, .fd-row, .fd-seg button, .fd-stages button { transition: none; } }
+
+/* Buttons that used to look like links: each is now a real button with an outline.
+   The one filled button on a screen stays the main action. */
+.fd-link { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; background: #fff; border: 1.5px solid var(--line); border-radius: 8px; text-decoration: none; text-align: center; line-height: 1.2; box-shadow: 0 1px 0 rgba(22, 33, 43, .06); }
+.fd-link:hover { background: var(--c-main-soft, #eef3fc); border-color: var(--act); }
+.fd-link:active { background: #dfe9fa; }
+.fd-link.fd-quiet { color: #3a4651; }
+.fd-link.fd-quiet:hover { color: var(--ink); border-color: #9aa7b2; background: #f1f3f5; }
+.fd-link.fd-bad { color: var(--bad); }
+.fd-link.fd-bad:hover { background: #fbeceb; border-color: var(--bad); }
+.fd-links { gap: 8px; }
+.fd-line-acts { gap: 8px; flex-wrap: wrap; }
+.fd-panel-close { padding: 0 14px; }
+.fd-more { min-height: 44px; }
+.fd-foot .fd-link { min-height: 32px; padding: 0 10px; font-size: 14px; margin-left: 4px; }
+/* Day buttons and stage tabs: a visible border, a clear hover, and the chosen one in ink */
+.fd-seg button { min-height: 44px; }
+.fd-seg button:not(.is-on):hover { background: #eef1f4; color: var(--ink); }
+.fd-stages button { border: 1.5px solid var(--line); background: #fff; border-radius: 8px; }
+.fd-stages button:not(.is-on):hover { background: #eef1f4; color: var(--ink); border-color: #9aa7b2; }
+.fd-stages button.is-on { border-color: var(--ink); }

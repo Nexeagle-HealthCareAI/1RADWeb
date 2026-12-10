@@ -42,6 +42,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
 
   const [off, setOff] = React.useState(already);           // everything taken off: centre and sender together
   const [who, setWho] = React.useState('centre');
+  const [adj, setAdj] = React.useState('full');             // full bill, discount, part now, or a free visit
   const [reasonKey, setReasonKey] = React.useState('');
   const [reasonText, setReasonText] = React.useState('');
   const [parts, setParts] = React.useState([]);
@@ -64,6 +65,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
     const asked = canSender && !(Number(bill.referrerDiscount) > 0) && !(Number(bill.paidAmount) > 0) ? Math.min(Number(sender.asked) || 0, Number(bill.grossAmount) || 0) : 0;
     setOff((Number(bill.centreDiscount) || 0) + (canSender ? (Number(bill.referrerDiscount) || 0) : 0) + asked);
     setWho(canSender && ((Number(bill.referrerDiscount) || 0) > 0 || asked > 0) ? 'sender' : 'centre');
+    setAdj(((Number(bill.centreDiscount) || 0) + (canSender ? (Number(bill.referrerDiscount) || 0) : 0) + asked) > 0 ? 'discount' : 'full');
     setReasonKey(''); setReasonText(''); setGave(''); setKeepAdvance(false); setErr('');
     setParts([{ mode: 'CASH', amount: String(balanceOf(bill)), ref: '' }]);
     key.current = newKey();
@@ -134,7 +136,13 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
     } catch (e) { setErr(apiError(e) || t('mn.fix.failed')); } finally { setBusy(false); }
   };
 
+  const pickAdj = (k) => {
+    setAdj(k); setErr(''); setReasonKey(''); setReasonText('');
+    if (k === 'free') setOff(Math.max(0, gross - otherOff));
+    else if (k !== 'discount') { setOff(already); setWho('centre'); }
+  };
   const lab = { fontSize: 14, fontWeight: 600, color: C.muted };
+  const adjBtn = (on) => ({ flex: '1 1 120px', minHeight: 44, border: 0, borderRadius: 6, padding: '0 10px', fontFamily: 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer', background: on ? '#16212B' : 'transparent', color: on ? '#fff' : '#55626E' });
   const pctOf = gross > 0 ? Math.round((off / gross) * 1000) / 10 : 0;
 
   return (
@@ -171,11 +179,24 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
         </div>
 
         <div style={{ order: 1, flex: '999 1 360px', minWidth: 0, display: 'grid', gap: 16 }}>
-        {/* Discount (not after money was taken: that is a correction) */}
+        {/* How much of the bill: one choice, and its details open below on this same screen */}
         {!hasMoney && gross > 0 && (
           <div style={{ display: 'grid', gap: 8 }}>
-            <div style={lab}>{t('mn.pay.discount')}</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={lab}>{t('mn.pay.adj')}</div>
+            <div role="group" aria-label={t('mn.pay.adj')} data-testid="pay-adj" style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: 3, borderRadius: 8, background: '#EEF1F4' }}>
+              {['full', 'discount', 'part', 'free'].map(k => (
+                <button key={k} type="button" aria-pressed={adj === k} data-testid={`pay-adj-${k}`} onClick={() => pickAdj(k)} style={adjBtn(adj === k)}>{t(`mn.pay.adj.${k}`)}</button>
+              ))}
+            </div>
+            {adj === 'part' && <div style={{ fontSize: 15, color: C.muted }}>{t('mn.pay.adj.partNote')}</div>}
+            {adj === 'free' && <div style={{ fontSize: 15, color: C.muted }}>{t('mn.pay.adj.freeNote')}</div>}
+          </div>
+        )}
+        {/* Discount (not after money was taken: that is a correction) */}
+        {!hasMoney && gross > 0 && (adj === 'discount' || adj === 'free') && (
+          <div style={{ display: 'grid', gap: 8, background: 'white', border: `1px solid ${C.line}`, borderRadius: 10, padding: 16 }}>
+            {adj === 'discount' && <div style={lab}>{t('mn.pay.discount')}</div>}
+            {adj === 'discount' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {PCTS.map(p => (
                 <Chip style={chip} key={p} on={Math.abs(pctOf - p) < 0.05} onClick={() => setDisc(Math.round(gross * p) / 100)}>
                   {p === 0 ? t('mn.pay.none') : `${p}%`}
@@ -184,7 +205,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
               <input inputMode="decimal" aria-label={t('mn.pay.rupees')} placeholder={t('mn.pay.rupees')}
                 value={off ? String(off) : ''} onChange={e => setDisc(Math.min(gross, num(e.target.value)))} data-testid="pay-off"
                 style={{ ...field, width: 130, height: 44 }} />
-            </div>
+            </div>}
             {canSender && off > 0 && (
               <div style={{ display: 'grid', gap: 8 }} data-testid="pay-who">
                 <div style={lab}>{t('mn.pay.who')}</div>

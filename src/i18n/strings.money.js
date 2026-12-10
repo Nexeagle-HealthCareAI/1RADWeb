@@ -78,6 +78,8 @@ export const en = {
   'mn.ev.CREDIT_NOTE': 'Credit note', 'mn.ev.REFUND_VOUCHER': 'Refund voucher', 'mn.ev.APPROVAL_ASKED': 'Sent to owner', 'mn.ev.APPROVAL_DONE': 'Owner answered', 'mn.ev.CANCELLED': 'Bill cancelled',
   'mn.ev.approved': 'approved', 'mn.ev.rejected': 'said no',
 
+  'mn.pay.adj': 'How much of the bill?', 'mn.pay.adj.full': 'Full bill', 'mn.pay.adj.discount': 'Discount', 'mn.pay.adj.part': 'Part now, rest later', 'mn.pay.adj.free': 'Free visit',
+  'mn.pay.adj.partNote': 'Type the amount taken now below. The rest stays to pay on this bill.', 'mn.pay.adj.freeNote': 'The whole bill is waived. Say why.',
   'mn.pay.title': 'Take money', 'mn.pay.discount': 'Discount', 'mn.pay.none': 'None', 'mn.pay.rupees': '₹ amount', 'mn.pay.why': 'Why?',
   'mn.pay.r.senior': 'Senior citizen', 'mn.pay.r.staff': 'Staff or family', 'mn.pay.r.regular': 'Regular patient', 'mn.pay.r.camp': 'Camp or charity', 'mn.pay.r.doctor': 'Doctor asked', 'mn.pay.r.other': 'Other',
   'mn.pay.otherReason': 'Write the reason', 'mn.pay.limit': 'Your limit is {pct}% ({amount}).',
@@ -183,6 +185,8 @@ export const hi = {
   'mn.ev.CREDIT_NOTE': 'क्रेडिट नोट', 'mn.ev.REFUND_VOUCHER': 'रिफ़ंड वाउचर', 'mn.ev.APPROVAL_ASKED': 'मालिक को भेजा', 'mn.ev.APPROVAL_DONE': 'मालिक का जवाब', 'mn.ev.CANCELLED': 'बिल रद्द',
   'mn.ev.approved': 'मंज़ूर', 'mn.ev.rejected': 'मना किया',
 
+  'mn.pay.adj': 'बिल का कितना हिस्सा?', 'mn.pay.adj.full': 'पूरा बिल', 'mn.pay.adj.discount': 'छूट', 'mn.pay.adj.part': 'अभी कुछ, बाकी बाद में', 'mn.pay.adj.free': 'मुफ़्त जाँच',
+  'mn.pay.adj.partNote': 'अभी जितना लिया, नीचे लिखें। बाकी इसी बिल पर बाकी रहेगा।', 'mn.pay.adj.freeNote': 'पूरा बिल माफ़ होगा। कारण बताएँ।',
   'mn.pay.title': 'पैसा लें', 'mn.pay.discount': 'छूट', 'mn.pay.none': 'कोई नहीं', 'mn.pay.rupees': '₹ रकम', 'mn.pay.why': 'क्यों?',
   'mn.pay.r.senior': 'वरिष्ठ नागरिक', 'mn.pay.r.staff': 'स्टाफ़ या परिवार', 'mn.pay.r.regular': 'पुराना मरीज़', 'mn.pay.r.camp': 'कैंप या सेवा', 'mn.pay.r.doctor': 'डॉक्टर ने कहा', 'mn.pay.r.other': 'अन्य',
   'mn.pay.otherReason': 'कारण लिखें', 'mn.pay.limit': 'आपकी सीमा {pct}% ({amount}) है।',
@@ -288,6 +292,8 @@ export const bn = {
   'mn.ev.CREDIT_NOTE': 'ক্রেডিট নোট', 'mn.ev.REFUND_VOUCHER': 'রিফান্ড ভাউচার', 'mn.ev.APPROVAL_ASKED': 'মালিককে পাঠানো', 'mn.ev.APPROVAL_DONE': 'মালিকের উত্তর', 'mn.ev.CANCELLED': 'বিল বাতিল',
   'mn.ev.approved': 'অনুমোদিত', 'mn.ev.rejected': 'না বলেছেন',
 
+  'mn.pay.adj': 'বিলের কতটা?', 'mn.pay.adj.full': 'পুরো বিল', 'mn.pay.adj.discount': 'ছাড়', 'mn.pay.adj.part': 'এখন কিছু, বাকি পরে', 'mn.pay.adj.free': 'বিনামূল্যে পরীক্ষা',
+  'mn.pay.adj.partNote': 'এখন যত নিলেন তা নিচে লিখুন। বাকিটা এই বিলে বাকি থাকবে।', 'mn.pay.adj.freeNote': 'পুরো বিল মাফ হবে। কারণ লিখুন।',
   'mn.pay.title': 'টাকা নিন', 'mn.pay.discount': 'ছাড়', 'mn.pay.none': 'নেই', 'mn.pay.rupees': '₹ পরিমাণ', 'mn.pay.why': 'কেন?',
   'mn.pay.r.senior': 'প্রবীণ নাগরিক', 'mn.pay.r.staff': 'স্টাফ বা পরিবার', 'mn.pay.r.regular': 'পুরনো রোগী', 'mn.pay.r.camp': 'ক্যাম্প বা সেবা', 'mn.pay.r.doctor': 'ডাক্তার বলেছেন', 'mn.pay.r.other': 'অন্য',
   'mn.pay.otherReason': 'কারণ লিখুন', 'mn.pay.limit': 'আপনার সীমা {pct}% ({amount})।',

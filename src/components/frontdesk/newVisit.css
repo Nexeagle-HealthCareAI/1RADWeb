@@ -162,3 +162,11 @@
 .nv-btn-line:hover { background: var(--c-main-soft); }
 .nv-btn, .nv-pick, .nv-seg-b, .nv-link, .nv-in { transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease; }
 @media (prefers-reduced-motion: reduce) { .nv-btn, .nv-pick, .nv-seg-b, .nv-link, .nv-in { transition: none; } }
+
+/* Buttons that used to look like links in the New visit and Take money sheets */
+.nv-link, .nv-x { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; background: #fff; border: 1.5px solid var(--line, #c9d1d8); border-radius: 8px; text-decoration: none; white-space: normal; text-align: center; box-shadow: 0 1px 0 rgba(22, 33, 43, .06); }
+.nv-link:hover, .nv-x:hover { background: var(--c-main-soft, #eef3fc); border-color: var(--act); }
+.nv-link-quiet, .nv-x { color: #3a4651; }
+.nv-link-quiet:hover, .nv-x:hover { color: var(--ink); border-color: #9aa7b2; background: #f1f3f5; }
+.nv-more-b { margin-top: 18px; justify-self: start; }
+.nv-remove { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; background: #fff; border: 1.5px solid var(--bad); border-radius: 8px; text-decoration: none; }

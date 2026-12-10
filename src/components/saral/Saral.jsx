@@ -42,7 +42,7 @@ const BTN = {
   outlineMoney: { background: 'white', color: C.due, border: `2px solid ${C.due}` },
   quiet: { background: '#F9FAFB', color: C.ink, border: `1.5px solid ${C.lineStrong}` },
   ok: { background: '#15803D', color: 'white', border: 'none' },
-  ghost: { background: 'transparent', color: C.primary, border: 'none' },
+  ghost: { background: '#fff', color: C.primary, border: '1.5px solid #c9d1d8' },
   outlineDanger: { background: 'white', color: C.danger, border: `2px solid ${C.danger}` },
 };
 
