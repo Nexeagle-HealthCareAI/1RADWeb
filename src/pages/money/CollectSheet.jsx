@@ -142,7 +142,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
     else if (k !== 'discount') { setOff(already); setWho('centre'); }
   };
   const lab = { fontSize: 14, fontWeight: 600, color: C.muted };
-  const adjBtn = (on) => ({ flex: '1 1 120px', minHeight: 44, border: 0, borderRadius: 6, padding: '0 10px', fontFamily: 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer', background: on ? '#16212B' : 'transparent', color: on ? '#fff' : '#55626E' });
+  const adjBtn = (on) => ({ minHeight: 44, border: 0, borderRadius: 6, padding: '4px 8px', fontFamily: 'inherit', fontSize: 15, lineHeight: 1.2, fontWeight: 600, cursor: 'pointer', background: on ? '#16212B' : 'transparent', color: on ? '#fff' : '#55626E' });
   const pctOf = gross > 0 ? Math.round((off / gross) * 1000) / 10 : 0;
 
   return (
@@ -183,7 +183,7 @@ export default function CollectSheet({ open, bill, role, settings, sender, onClo
         {!hasMoney && gross > 0 && (
           <div style={{ display: 'grid', gap: 8 }}>
             <div style={lab}>{t('mn.pay.adj')}</div>
-            <div role="group" aria-label={t('mn.pay.adj')} data-testid="pay-adj" style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: 3, borderRadius: 8, background: '#EEF1F4' }}>
+            <div role="group" aria-label={t('mn.pay.adj')} data-testid="pay-adj" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 2, padding: 3, borderRadius: 8, background: '#EEF1F4' }}>
               {['full', 'discount', 'part', 'free'].map(k => (
                 <button key={k} type="button" aria-pressed={adj === k} data-testid={`pay-adj-${k}`} onClick={() => pickAdj(k)} style={adjBtn(adj === k)}>{t(`mn.pay.adj.${k}`)}</button>
               ))}

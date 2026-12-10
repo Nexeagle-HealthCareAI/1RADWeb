@@ -139,7 +139,6 @@ const FinanceManager = ({
         {financeViewMode === 'REGISTRY' && (
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', width: isMobile ? '100%' : 'auto', justifyContent: isMobile ? 'center' : 'flex-end' }}>
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: isMobile ? 1 : 'none' }}>
-              <span style={{ position: 'absolute', left: '10px', fontSize: '12px', color: '#94a3b8', pointerEvents: 'none' }}>🔍</span>
               <input
                 type="text"
                 value={regSearch}
@@ -190,7 +189,7 @@ const FinanceManager = ({
                 background: '#ecfdf5', color: '#059669', fontSize: '13px', fontWeight: 600, cursor: 'pointer',
               }}
             >
-              📥 Export Excel
+              Export Excel
             </button>
 
             <button
@@ -230,7 +229,7 @@ const FinanceManager = ({
 
       {/* ── SERVICES TAB ── */}
       {financeViewMode === 'REGISTRY' && (
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 260px', gap: '24px', alignItems: 'flex-start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '24px', alignItems: 'flex-start' }}>
 
           {/* Service price table */}
           <div style={{ background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
@@ -308,7 +307,7 @@ const FinanceManager = ({
           </div>
 
           {/* Billing settings */}
-          <div style={{ background: 'white', border: '1px solid #e2e8f0', padding: '24px', borderRadius: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <div style={{ background: 'white', border: '1px solid #e2e8f0', padding: '24px', borderRadius: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', maxWidth: 460 }}>
             <div style={{ fontSize: '13px', fontWeight: 600, color: '#374151', marginBottom: '24px' }}>Billing Settings</div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>

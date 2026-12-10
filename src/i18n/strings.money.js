@@ -55,7 +55,7 @@ export const en = {
   'mn.cb.recount': 'Count again', 'mn.cb.future': 'This day has not come yet.', 'mn.cb.kept': 'Kept for tomorrow', 'mn.cb.handed': 'Handed over',
   'mn.title': 'Money',
   'mn.nav.overview': 'Overview', 'mn.nav.counter': 'Today at the counter', 'mn.nav.bills': 'Bills', 'mn.nav.book': 'Cash book',
-  'mn.nav.partners': 'Partners', 'mn.nav.exp': 'Expenses', 'mn.nav.reports': 'Reports', 'mn.nav.setup': 'Setup',
+  'mn.nav.partners': 'Partners', 'mn.nav.exp': 'Expenses', 'mn.nav.reports': 'Reports', 'mn.nav.setup': 'Setup', 'mn.nav.prices': 'Price list',
   'mn.oldScreen': 'This part still uses the old screen. It is being redesigned.',
 
   'mn.search': 'Bill number, name or mobile',
@@ -162,7 +162,7 @@ export const hi = {
   'mn.cb.recount': 'फिर से गिनें', 'mn.cb.future': 'यह दिन अभी आया नहीं।', 'mn.cb.kept': 'कल के लिए रखा', 'mn.cb.handed': 'सौंपा',
   'mn.title': 'पैसा',
   'mn.nav.overview': 'सारांश', 'mn.nav.counter': 'आज काउंटर पर', 'mn.nav.bills': 'बिल', 'mn.nav.book': 'कैश बुक',
-  'mn.nav.partners': 'पार्टनर', 'mn.nav.exp': 'खर्च', 'mn.nav.reports': 'रिपोर्ट', 'mn.nav.setup': 'सेटअप',
+  'mn.nav.partners': 'पार्टनर', 'mn.nav.exp': 'खर्च', 'mn.nav.reports': 'रिपोर्ट', 'mn.nav.setup': 'सेटअप', 'mn.nav.prices': 'दाम सूची',
   'mn.oldScreen': 'यह हिस्सा अभी पुरानी स्क्रीन पर है। इसे नया बनाया जा रहा है।',
 
   'mn.search': 'बिल नंबर, नाम या मोबाइल',
@@ -269,7 +269,7 @@ export const bn = {
   'mn.cb.recount': 'আবার গুনুন', 'mn.cb.future': 'এই দিন এখনও আসেনি।', 'mn.cb.kept': 'কালকের জন্য রাখা', 'mn.cb.handed': 'জমা দেওয়া',
   'mn.title': 'টাকা',
   'mn.nav.overview': 'সারাংশ', 'mn.nav.counter': 'আজ কাউন্টারে', 'mn.nav.bills': 'বিল', 'mn.nav.book': 'ক্যাশ বই',
-  'mn.nav.partners': 'পার্টনার', 'mn.nav.exp': 'খরচ', 'mn.nav.reports': 'রিপোর্ট', 'mn.nav.setup': 'সেটআপ',
+  'mn.nav.partners': 'পার্টনার', 'mn.nav.exp': 'খরচ', 'mn.nav.reports': 'রিপোর্ট', 'mn.nav.setup': 'সেটআপ', 'mn.nav.prices': 'দামের তালিকা',
   'mn.oldScreen': 'এই অংশটি এখনও পুরনো স্ক্রিনে। নতুন করে তৈরি হচ্ছে।',
 
   'mn.search': 'বিল নম্বর, নাম বা মোবাইল',

@@ -34,6 +34,7 @@ const AREAS = [
   { id: 'partners', icon: '⚭', roles: ['owner', 'acc'], partners: true },
   { id: 'exp', icon: '⊖', roles: ['owner', 'acc'] },
   { id: 'reports', icon: '⤓', roles: ['owner', 'acc'] },
+  { id: 'prices', icon: '₹', roles: ['owner', 'acc'] },
   { id: 'setup', icon: '⚙', roles: ['owner'] },
   // Every tool of the older billing screen, so nothing is lost while the new screens take over.
   { id: 'tools', icon: '☰', roles: ['owner', 'acc'] },
@@ -94,6 +95,15 @@ export default function MoneyPage() {
     if (cur.id === 'check') return <CheckArea vp={vp} />;
     if (cur.id === 'exp') return <ExpensesArea toast={toast} vp={vp} />;
     if (cur.id === 'reports') return <ReportsArea toast={toast} vp={vp} printCtx={printCtx} />;
+    if (cur.id === 'prices') {
+      return (
+        <div style={{ flex: 1, overflowY: 'auto', padding: vp.phone ? '10px 12px' : '14px 22px' }}>
+          <React.Suspense fallback={<div style={{ padding: 20, color: C.faint }}>…</div>}>
+            <BillingPage embedded initialView="FINANCE" />
+          </React.Suspense>
+        </div>
+      );
+    }
     if (cur.id === 'setup') return <SetupArea centre={activeCenter} toast={toast} vp={vp} />;
     if (cur.id === 'tools') {
       const tab = new URLSearchParams(location.search).get('tab');
